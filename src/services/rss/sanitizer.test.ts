@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeHtml, safeHttpUrl, stripHtmlToText } from './sanitizer';
+import { sanitizeHtml, safeHttpUrl, sanitizeStoredArticle, stripHtmlToText } from './sanitizer';
 
 const parse = (html: string) => {
   const root = document.createElement('div');
@@ -93,5 +93,24 @@ describe('stripHtmlToText', () => {
   });
   it('returns an empty string for empty input', () => {
     expect(stripHtmlToText('')).toBe('');
+  });
+});
+
+describe('sanitizeStoredArticle state fields', () => {
+  it('drops malformed folder, notes and timestamps so they cannot crash the Saved page or reader', () => {
+    const a = sanitizeStoredArticle({
+      id: 'a1', title: 'T', sourceId: 's', url: 'https://example.com/a',
+      bookmarkFolder: { x: 1 }, bookmarkNotes: ['n'], readAt: 42, customTags: 'x',
+    })!;
+    expect(a.bookmarkFolder).toBeUndefined();
+    expect(a.bookmarkNotes).toBeUndefined();
+    expect(a.readAt).toBeUndefined();
+    expect(a.customTags).toEqual([]);
+  });
+
+  it('keeps valid folder and notes', () => {
+    const a = sanitizeStoredArticle({ id: 'a1', title: 'T', sourceId: 's', bookmarkFolder: 'Work', bookmarkNotes: 'note' })!;
+    expect(a.bookmarkFolder).toBe('Work');
+    expect(a.bookmarkNotes).toBe('note');
   });
 });
