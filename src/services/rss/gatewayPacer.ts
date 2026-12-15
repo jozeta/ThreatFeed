@@ -6,8 +6,9 @@
  * - requests are spaced at least `spacingMs` apart (adaptive: doubles on rate limiting,
  *   shrinks 10% per success),
  * - a 429 pauses the gateway entirely until its cooldown ends (Retry-After if the gateway
- *   sends one, in full, otherwise exponential backoff with jitter, capped at 30 s).
+ *   sends one, up to 15 minutes, otherwise exponential backoff with jitter, capped at 30 s).
  * A gateway paused for longer than MAX_GATEWAY_WAIT_MS is skipped by the fetcher instead of waited for.
+ * Only shared proxies are paced here; a 429 from a feed's own server (direct fetch) affects that feed only.
  */
 
 const MIN_SPACING_MS = 100;
@@ -16,6 +17,11 @@ const BASE_BACKOFF_MS = 1000;
 const MAX_BACKOFF_MS = 30000;
 /** Longest cooldown a fetch waits out; a gateway paused for longer is skipped until it reopens. */
 export const MAX_GATEWAY_WAIT_MS = 30000;
+/**
+ * Longest cooldown a Retry-After can impose. A proxy may pass an upstream site's 429 through, so one feed's
+ * answer must not close the gateway for every feed for longer than this.
+ */
+export const MAX_COOLDOWN_MS = 15 * 60 * 1000;
 
 interface GatewayState {
   nextAllowedAt: number;
@@ -59,19 +65,25 @@ export async function acquireGatewaySlot(gateway: string): Promise<boolean> {
 /** Parses a Retry-After header (delta-seconds or HTTP date) into milliseconds. */
 export function parseRetryAfter(header: string | null | undefined): number | undefined {
   if (!header) return undefined;
-  const seconds = Number(header.trim());
-  if (!isNaN(seconds)) return Math.max(0, seconds * 1000);
-  const date = Date.parse(header);
-  return isNaN(date) ? undefined : Math.max(0, date - Date.now());
+  const trimmed = header.trim();
+  // Delta-seconds: a finite, non-negative number ("Infinity", "-5" and "1e400" are rejected)
+  if (/^[\d.eE+-]+$/.test(trimmed) || /^[+-]?Infinity$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : undefined;
+  }
+  const date = Date.parse(trimmed);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : undefined;
 }
 
 /** Records a 429 and returns how long the gateway is now paused for. */
 export function reportRateLimited(gateway: string, retryAfterMs?: number): number {
   const state = stateFor(gateway);
   state.spacingMs = Math.min(MAX_SPACING_MS, state.spacingMs * 2);
-  const backoff = retryAfterMs ?? Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** state.consecutiveRateLimits);
+  const backoff = retryAfterMs !== undefined && !isNaN(retryAfterMs) && retryAfterMs >= 0
+    ? Math.min(MAX_COOLDOWN_MS, retryAfterMs)
+    : Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** state.consecutiveRateLimits);
   state.consecutiveRateLimits++;
-  // The gateway's own Retry-After is honoured in full; only our guessed backoff is capped.
+  // The gateway's own Retry-After is honoured up to MAX_COOLDOWN_MS; our guessed backoff is capped at 30 s.
   // Jitter so workers released together don't hit the gateway in the same instant
   const pause = backoff + Math.random() * 250;
   state.cooldownUntil = Math.max(state.cooldownUntil, Date.now() + pause);

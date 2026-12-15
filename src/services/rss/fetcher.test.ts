@@ -72,4 +72,24 @@ describe('fetchAllFeeds via a rate-limited proxy', () => {
       vi.useRealTimers();
     }
   });
+
+  it("pauses only the feed whose own server answers 429, not other feeds", async () => {
+    resetGatewayPacing();
+    const calls: Record<string, number> = {};
+    vi.stubGlobal('fetch', async (url: string) => {
+      calls[url] = (calls[url] ?? 0) + 1;
+      if (url.startsWith('https://busy.example/')) {
+        return new Response('slow down', { status: 429, headers: { 'Retry-After': '3600' } });
+      }
+      return new Response(feedXml(url), { status: 200 });
+    });
+    const feeds = [
+      feed({ id: 'busy', url: 'https://busy.example/feed' }),
+      ...Array.from({ length: 4 }, (_, i) => feed({ id: `ok${i}`, url: `https://ok${i}.example/feed` })),
+    ];
+    const { healthMap } = await fetchAllFeeds(feeds, 'direct', undefined, undefined, 25, 0);
+    expect(healthMap.busy.status).toBe('http_error');
+    expect(calls['https://busy.example/feed']).toBe(1);
+    expect(feeds.slice(1).every(f => healthMap[f.id].status === 'healthy')).toBe(true);
+  });
 });
