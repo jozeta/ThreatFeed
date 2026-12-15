@@ -27,9 +27,10 @@ import { createSnapshotLoader, type LoadedFor } from '../services/snapshotLoader
 import { loadArticleContent } from '../services/articleContent';
 import { safeHttpUrl, sanitizeStoredArticle } from '../services/rss/sanitizer';
 import { fetchAllFeeds, fetchFeed, resolveCanonicalFeedUrl } from '../services/rss/fetcher';
+import { withHealthHistory } from '../services/rss/feedHealth';
 import { rescoreArticle } from '../services/rss/parser';
 import { deduplicateArticles } from '../services/articles/deduplication';
-import { bookmarkedFirst, bookmarksMissingText } from '../services/articles/merge';
+import { bookmarkedFirst, bookmarksMissingText, fromCurrentFeeds } from '../services/articles/merge';
 import { isRefreshDue, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey } from '../services/refreshPlanning';
 import { feedsInUse, inUse, withoutDisabledCategories } from '../services/articles/categories';
 import { applyMergeResult, findDemoBookmarks, isExpired, mergeFetchedArticles } from '../services/articles/merge';
@@ -215,6 +216,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.warn('Could not load /data/feeds.json:', fetchErr);
       }
       storedFeeds = storedFeeds || [];
+      feedsRef.current = storedFeeds;
       setFeeds(storedFeeds);
 
       // 2. Load health
@@ -339,16 +341,14 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const feedById = new Map(feedsRef.current.map(f => [f.id, f]));
 
-    // Each feed's health also tracks how many refreshes in a row it has failed
-    const withFailureCount = (h: FeedHealth): FeedHealth => ({
-      ...h,
-      consecutiveFailures: h.status === 'healthy' ? 0 : (feedHealthRef.current[h.feedId]?.consecutiveFailures ?? 0) + 1,
-    });
+    // Each feed's health also tracks how many refreshes in a row it has failed, and when it last worked
+    const withPreviousHealth = (h: FeedHealth): FeedHealth => withHealthHistory(h, feedHealthRef.current[h.feedId]);
 
     const applyFetched = async (fetchedItems: Article[]) => {
       // Score CVE-bearing articles with the latest KEV/EPSS data
       const intel = cveIntelRef.current;
-      const newItems = fetchedItems.map(a => (a.cves?.length ? rescoreArticle(a, feedById.get(a.sourceId), intel) : a));
+      // A feed removed while this refresh ran must not have its articles re-added
+      const newItems = fromCurrentFeeds(fetchedItems, feedsRef.current).map(a => (a.cves?.length ? rescoreArticle(a, feedById.get(a.sourceId), intel) : a));
       // Merge once, from the ref snapshot, and use that one result for the DB changes and for state
       const before = articlesRef.current;
       // Articles of turned-off categories stay in state but never win a near-duplicate check over shown ones
@@ -390,7 +390,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
           maxAgeDays
         );
         
-        const counted = withFailureCount(health);
+        const counted = withPreviousHealth(health);
         await saveFeedHealthToDB(counted);
         setFeedHealth(prev => ({ ...prev, [feed.id]: counted }));
 
@@ -457,7 +457,9 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
               flushTimer = null;
             }
             const items = pendingArticles;
-            const healths = pendingHealth;
+            // Nor its health record (removeFeed deleted it)
+            const currentIds = new Set(feedsRef.current.map(f => f.id));
+            const healths = pendingHealth.filter(h => currentIds.has(h.feedId));
             pendingArticles = [];
             pendingHealth = [];
             // Chained so DB writes from consecutive flushes never interleave
@@ -481,7 +483,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
             (completed, total, latestHealth, feedArticles) => {
               const curFeed = feedsToFetch.find(f => f.id === latestHealth.feedId);
               setRefreshProgress({ completed, total, currentFeedName: curFeed?.name });
-              pendingHealth.push(withFailureCount(latestHealth));
+              pendingHealth.push(withPreviousHealth(latestHealth));
               pendingArticles.push(...feedArticles);
               if (!flushTimer) flushTimer = setTimeout(flush, 1000);
             },
@@ -589,6 +591,8 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     if (added.length === 0) return 0;
 
+    // Updated at once so the refresh below doesn't drop the new feeds' articles before the next render
+    feedsRef.current = [...feedsRef.current, ...added];
     setFeeds(prev => [...prev, ...added]);
     for (const feed of added) {
       await saveSingleFeedToDB(feed);
@@ -612,6 +616,8 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const removeFeed = useCallback(async (feedId: string) => {
+    // Updated at once, not on the next render: a refresh still running checks it before applying results
+    feedsRef.current = feedsRef.current.filter(f => f.id !== feedId);
     setFeeds(prev => prev.filter(f => f.id !== feedId));
     await deleteFeedFromDB(feedId);
     setFeedHealth(prev => {
@@ -632,6 +638,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.ok) {
         const data = await res.json();
         const defaultFeeds: Feed[] = data.feeds || [];
+        feedsRef.current = defaultFeeds;
         setFeeds(defaultFeeds);
         await saveFeedsToDB(defaultFeeds);
         refreshFeedsInternal(defaultFeeds, undefined, { queueIfBusy: true });

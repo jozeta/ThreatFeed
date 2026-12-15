@@ -1,6 +1,8 @@
 import { Article, Feed, FeedHealth, ProxyMode } from '../../types';
 import { parseFeedXml, parseRss2Json } from './parser';
-import { acquireGatewaySlot, parseRetryAfter, reportRateLimited, reportSlow, reportSuccess } from './gatewayPacer';
+import {
+  acquireGatewaySlot, MAX_GATEWAY_WAIT_MS, parseRetryAfter, reportRateLimited, reportSlow, reportSuccess
+} from './gatewayPacer';
 
 // CORSFix reports an unreachable site after ~10s; wait long enough to get that answer instead of a bare timeout
 const PROXY_TIMEOUT_MS = 12000;
@@ -371,10 +373,11 @@ export async function fetchFeed(
     // Proxies are shared and rate-limited, so they're paced; direct fetches each hit a different site
     const gateway = tier.type === 'direct' ? null : tier.type;
     let rateLimitRetries = 0;
-    let res: AttemptResult;
+    let res: AttemptResult | undefined;
 
     for (;;) {
-      if (gateway) await acquireGatewaySlot(gateway);
+      // A gateway closed for longer than we'd wait (a long Retry-After) is skipped, not waited for
+      if (gateway && !(await acquireGatewaySlot(gateway))) break;
       res = await fetchAttempt(
         feed, tier.url, tier.type, tier.timeoutMs,
         maxArticlesPerFeed > 0 ? maxArticlesPerFeed : undefined
@@ -382,8 +385,8 @@ export async function fetchFeed(
       if (!gateway) break;
 
       if (res.httpStatus === 429) {
-        reportRateLimited(gateway, res.retryAfterMs);
-        if (rateLimitRetries < MAX_RATE_LIMIT_RETRIES) {
+        const pause = reportRateLimited(gateway, res.retryAfterMs);
+        if (rateLimitRetries < MAX_RATE_LIMIT_RETRIES && pause <= MAX_GATEWAY_WAIT_MS) {
           rateLimitRetries++;
           continue;
         }
@@ -393,6 +396,11 @@ export async function fetchFeed(
         reportSuccess(gateway);
       }
       break;
+    }
+    if (!res) {
+      attemptedGateways.push(`${tier.label} [Rate-limited, skipped]`);
+      if (!lastResult) lastResult = { success: false, articles: [], latencyMs: 0, httpStatus: 429, errorMessage: 'Rate-limited by the gateway' };
+      continue;
     }
     lastResult = res;
     if (res.proxyUnreachable && !unreachableVia) unreachableVia = tier.label;

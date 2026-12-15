@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeUrl, parseFeedXml } from './parser';
+import { normalizeUrl, parseFeedXml, parseRss2Json } from './parser';
+import { hasFallbackDate } from '../articles/merge';
 import { sanitizeStoredArticle } from './sanitizer';
 import { feed, rss, rssItem } from '../../test/fixtures';
 
@@ -23,10 +24,36 @@ describe('parseFeedXml', () => {
   });
 });
 
+describe('undated items', () => {
+  it('get the fetch time as their date, marked as a fallback', () => {
+    const undated = '<item><title>No date</title><link>https://e.com/x</link><guid>nd-1</guid></item>';
+    const dated = rssItem('Dated', 'x', [], new Date(Date.UTC(2026, 9, 1)));
+    const [a, b] = parseFeedXml(rss(undated + dated), feed());
+    const noDate = [a, b].find(x => x.title === 'No date')!;
+    const withDate = [a, b].find(x => x.title === 'Dated')!;
+    expect(hasFallbackDate(noDate)).toBe(true);
+    expect(hasFallbackDate(withDate)).toBe(false);
+    const atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>A</title><id>urn:1</id><link href="https://e.com/a"/></entry></feed>';
+    expect(hasFallbackDate(parseFeedXml(atom, feed())[0])).toBe(true);
+    expect(hasFallbackDate(parseRss2Json({ items: [{ title: 'J', link: 'https://e.com/j', guid: 'j-1' }] }, feed())[0])).toBe(true);
+  });
+});
+
 describe('URL safety', () => {
   it('drops non-http links and strips tracking parameters', () => {
     expect(normalizeUrl('javascript:alert(1)')).toBe('');
     expect(normalizeUrl('https://e.com/a/?utm_source=x')).toBe('https://e.com/a');
+  });
+
+  it('resolves relative item links against the feed URL, never against the app', () => {
+    expect(normalizeUrl('/2026/12/post.html', 'https://blog.example/feed.xml')).toBe('https://blog.example/2026/12/post.html');
+    expect(normalizeUrl('/2026/12/post.html')).toBe('');
+    expect(normalizeUrl('javascript:alert(1)', 'https://blog.example/feed.xml')).toBe('');
+    const item = '<item><title>Rel</title><link>/2026/12/post.html</link><guid>rel-1</guid></item>';
+    const [a] = parseFeedXml(rss(item), feed({ url: 'https://blog.example/feed.xml' }));
+    expect(a.url).toBe('https://blog.example/2026/12/post.html');
+    const atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>A</title><id>urn:1</id><link href="posts/a"/></entry></feed>';
+    expect(parseFeedXml(atom, feed({ url: 'https://blog.example/atom/feed.xml' }))[0].url).toBe('https://blog.example/atom/posts/a');
   });
 
   it('sanitizes imported articles', () => {
