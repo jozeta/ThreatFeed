@@ -27,6 +27,7 @@ import { createSnapshotLoader, type LoadedFor } from '../services/snapshotLoader
 import { loadArticleContent } from '../services/articleContent';
 import { safeHttpUrl, sanitizeStoredArticle } from '../services/rss/sanitizer';
 import { fetchAllFeeds, fetchFeed, resolveCanonicalFeedUrl } from '../services/rss/fetcher';
+import { withHealthHistory } from '../services/rss/feedHealth';
 import { rescoreArticle } from '../services/rss/parser';
 import { deduplicateArticles } from '../services/articles/deduplication';
 import { bookmarkedFirst, bookmarksMissingText } from '../services/articles/merge';
@@ -339,11 +340,8 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const feedById = new Map(feedsRef.current.map(f => [f.id, f]));
 
-    // Each feed's health also tracks how many refreshes in a row it has failed
-    const withFailureCount = (h: FeedHealth): FeedHealth => ({
-      ...h,
-      consecutiveFailures: h.status === 'healthy' ? 0 : (feedHealthRef.current[h.feedId]?.consecutiveFailures ?? 0) + 1,
-    });
+    // Each feed's health also tracks how many refreshes in a row it has failed, and when it last worked
+    const withPreviousHealth = (h: FeedHealth): FeedHealth => withHealthHistory(h, feedHealthRef.current[h.feedId]);
 
     const applyFetched = async (fetchedItems: Article[]) => {
       // Score CVE-bearing articles with the latest KEV/EPSS data
@@ -390,7 +388,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
           maxAgeDays
         );
         
-        const counted = withFailureCount(health);
+        const counted = withPreviousHealth(health);
         await saveFeedHealthToDB(counted);
         setFeedHealth(prev => ({ ...prev, [feed.id]: counted }));
 
@@ -481,7 +479,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
             (completed, total, latestHealth, feedArticles) => {
               const curFeed = feedsToFetch.find(f => f.id === latestHealth.feedId);
               setRefreshProgress({ completed, total, currentFeedName: curFeed?.name });
-              pendingHealth.push(withFailureCount(latestHealth));
+              pendingHealth.push(withPreviousHealth(latestHealth));
               pendingArticles.push(...feedArticles);
               if (!flushTimer) flushTimer = setTimeout(flush, 1000);
             },
