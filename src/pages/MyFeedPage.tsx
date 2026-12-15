@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Article, VulnData } from '../types';
+import React, { useCallback, useMemo } from 'react';
+import { Article, VulnData, OpenArticle } from '../types';
 import { useFeeds } from '../context/FeedContext';
 import { useSettings } from '../context/SettingsContext';
 import { useTabInk } from '../hooks/useTabInk';
@@ -82,7 +82,7 @@ const VulnRow: React.FC<{ row: AlertRow; vulns: VulnData | null; onOpen: () => v
   );
 };
 
-export const MyFeedPage: React.FC<{ onOpenArticle: (article: Article) => void }> = ({ onOpenArticle }) => {
+export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArticle }) => {
   const { articles } = useFeeds();
   const vulns = useVulns();
   const { settings } = useSettings();
@@ -113,6 +113,9 @@ export const MyFeedPage: React.FC<{ onOpenArticle: (article: Article) => void }>
     () => (newsLayout === 'list' ? [] : rows.map((r) => articleById.get(r.ref)!)),
     [newsLayout, rows, articleById]
   );
+  // The reader's Next/Prev walk the stories as shown here
+  const openFromLayout = useCallback((article: Article) => onOpenArticle(article, layoutArticles), [onOpenArticle, layoutArticles]);
+  const listedArticles = rows.slice(0, visibleCount).flatMap((r) => (r.kind === 'vulns' ? [] : [articleById.get(r.ref)!]));
 
   const subTabs: { id: Sub; label: string; icon: React.ReactNode }[] = [
     { id: 'news', label: 'News', icon: <Newspaper className="w-4 h-4" /> },
@@ -189,8 +192,8 @@ export const MyFeedPage: React.FC<{ onOpenArticle: (article: Article) => void }>
         // The layout views bring their own page padding; cancel ours so the widths line up
         <div className="-mx-4 sm:-mx-6 lg:-mx-8">
           {newsLayout === 'newspaper'
-            ? <NewspaperView articles={layoutArticles} isLoading={false} onOpenArticle={onOpenArticle} chronological />
-            : <ListThumbnailView articles={layoutArticles} isLoading={false} onOpenArticle={onOpenArticle} />}
+            ? <NewspaperView articles={layoutArticles} isLoading={false} onOpenArticle={openFromLayout} chronological />
+            : <ListThumbnailView articles={layoutArticles} isLoading={false} onOpenArticle={openFromLayout} />}
         </div>
       ) : (
         <div className="rounded-lg border border-theme-border bg-theme-card overflow-hidden">
@@ -199,7 +202,7 @@ export const MyFeedPage: React.FC<{ onOpenArticle: (article: Article) => void }>
             const article = articleById.get(row.ref)!;
             return (
               <div key={row.ref}>
-                <ListArticle article={article} onOpen={() => onOpenArticle(article)} />
+                <ListArticle article={article} onOpen={() => onOpenArticle(article, listedArticles)} />
                 <div className="flex items-center gap-2 px-4 pb-2 -mt-1 border-b border-theme-border/60">
                   {row.isNew && <NewTag />}
                   <RuleLabels row={row} />

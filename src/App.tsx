@@ -15,7 +15,8 @@ import { ReaderModal } from './components/Reader/ReaderModal';
 import { KeyboardShortcutsModal } from './components/Common/KeyboardShortcutsModal';
 import { useKeyboardNavigation } from './hooks/useKeyboardNavigation';
 import { formatMastheadDate } from './utils/date';
-import { ActiveNavTab, Article } from './types';
+import { ActiveNavTab, Article, OpenArticle } from './types';
+import { readerOrderFor } from './services/readerOrder';
 import { AlertMonitor } from './components/AlertMonitor';
 import { CveWatchMonitor } from './components/CveWatchMonitor';
 import { closeAllPanels, closePanel, PANEL_PARAMS, panelParam, redirectRemovedPage, useHashRoute } from './hooks/useHashRoute';
@@ -176,14 +177,16 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleOpenArticle = (article: Article) => {
-    setReaderOrder(displayArticles.map((a) => a.id));
+  // Next/Prev walk the list the article was opened from (each page passes the one it shows)
+  const handleOpenArticle: OpenArticle = (article, list) => {
+    setReaderOrder(readerOrderFor(article, list));
     setActiveArticle(article);
   };
+  const openFromFrontPage = (article: Article) => handleOpenArticle(article, displayArticles);
   // Reading an article from a panel closes every panel first, so none is left hidden under the reader
-  const openArticleFromPanel = (article: Article) => {
+  const openArticleFromPanel: OpenArticle = (article, list) => {
     closeAllPanels();
-    handleOpenArticle(article);
+    handleOpenArticle(article, list);
   };
 
   const handleSelectFeedFromSources = (feedId: string) => {
@@ -234,7 +237,7 @@ export const App: React.FC = () => {
       <main className="flex-grow pb-16 sm:pb-8">
         {(activeTab === 'newspaper' || activeTab === 'unread') && (() => {
           const layout = settings.layout;
-          const viewProps = { articles: displayArticles, isLoading: isRefreshing, onOpenArticle: handleOpenArticle };
+          const viewProps = { articles: displayArticles, isLoading: isRefreshing, onOpenArticle: openFromFrontPage };
           const earlierProps = { earlierId };
           return layout === 'newspaper' ? <NewspaperView key={activeTab} {...viewProps} {...earlierProps} onSearch={handleSearch} chronological={chronological} />
             : layout === 'list-thumbnails' ? <ListThumbnailView {...viewProps} {...earlierProps} />

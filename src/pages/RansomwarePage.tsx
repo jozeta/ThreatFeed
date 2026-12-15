@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Article } from '../types';
+import { OpenArticle } from '../types';
 import { useFeeds } from '../context/FeedContext';
 import { useTabInk } from '../hooks/useTabInk';
 import { useRansomwareIntel } from '../hooks/useVulns';
@@ -16,7 +16,7 @@ import { Skull, Database, Newspaper, Megaphone, Bitcoin, Users } from 'lucide-re
 const TABS = ['victims', 'groups', 'reports', 'breaches', 'payments', 'news'] as const;
 type Tab = (typeof TABS)[number];
 
-export const RansomwarePage: React.FC<{ onOpenArticle: (article: Article) => void }> = ({ onOpenArticle }) => {
+export const RansomwarePage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArticle }) => {
   const { articles, incidents } = useFeeds();
   const intel = useRansomwareIntel();
 

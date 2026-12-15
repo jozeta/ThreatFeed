@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Article, VulnData } from '../types';
+import { Article, VulnData, OpenArticle } from '../types';
 import { cleanTag, dailyCounts, tagMatches, TagVuln } from '../services/intelligence/tags';
 import { formatRelativeTime } from '../utils/date';
 import { SectionTitle } from '../pages/incidents/shared';
@@ -21,7 +21,7 @@ const MoreButton: React.FC<{ remaining: number; onClick: () => void }> = ({ rema
   </button>
 );
 
-const ArticleRows: React.FC<{ articles: Article[]; onOpen: (a: Article) => void }> = ({ articles, onOpen }) => {
+const ArticleRows: React.FC<{ articles: Article[]; onOpen: OpenArticle }> = ({ articles, onOpen }) => {
   const [shown, setShown] = useState(PAGE);
   return (
     <>
@@ -30,7 +30,7 @@ const ArticleRows: React.FC<{ articles: Article[]; onOpen: (a: Article) => void 
           <li key={a.id} className="lift -mx-2 px-2 py-2.5 rounded space-y-0.5">
             <div className="flex items-start gap-2">
               <SeverityBadge severity={a.severity} score={a.severityScore} className="shrink-0 mt-0.5" />
-              <button onClick={() => onOpen(a)} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent leading-snug">{a.title}</button>
+              <button onClick={() => onOpen(a, articles.slice(0, shown))} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent leading-snug">{a.title}</button>
             </div>
             {/* The title opens the article; names in the summary open their panels */}
             {a.description && <p className="text-xs font-serif text-theme-text-muted line-clamp-2"><EntityText text={a.description} context={a.title} /></p>}
@@ -70,7 +70,7 @@ interface TagPanelProps {
   tag: string;
   articles: Article[];
   vulns: VulnData | null;
-  onOpenArticle: (a: Article) => void;
+  onOpenArticle: OpenArticle;
   onOpenCve: (cve: string) => void;
   onClose: () => void;
 }

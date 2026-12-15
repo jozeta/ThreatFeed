@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Article, GroupIntel, LeakSiteVictim, RansomwareGroupProfile } from '../../types';
+import { Article, GroupIntel, LeakSiteVictim, RansomwareGroupProfile, OpenArticle } from '../../types';
 import { containsTerm } from '../../utils/textMatch';
 import { isLeakSitePost } from '../../services/intelligence/incidents';
 import { CountryCode } from '../../components/Common/CountryCode';
@@ -24,7 +24,7 @@ interface GroupPanelProps {
   intel?: GroupIntel; // techniques, tools, ATT&CK, CVEs, payments (data/ransomware.json)
   articles: Article[];
   weekly?: { week: string; count: number }[]; // news mentions per week, from the trends history
-  onOpenArticle: (article: Article) => void;
+  onOpenArticle: OpenArticle;
   onClose: () => void;
 }
 
@@ -128,7 +128,7 @@ export const GroupPanel: React.FC<GroupPanelProps> = ({ group, victims, profile,
           <ul>
             {news.map((a) => (
               <li key={a.id} className="lift -mx-2 px-2 py-1 rounded">
-                <button onClick={() => onOpenArticle(a)} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
+                <button onClick={() => onOpenArticle(a, news)} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
                 <p className="text-[11px] font-mono text-theme-text-muted">{a.sourceName} · {formatRelativeTime(a.publishedAt)}</p>
               </li>
             ))}

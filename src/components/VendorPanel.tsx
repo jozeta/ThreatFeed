@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { setVendorShown, vendorVisible } from '../services/intelligence/vendorFilter';
-import { Article, MsrcData, VulnData } from '../types';
+import { Article, MsrcData, VulnData, OpenArticle } from '../types';
 import { useFeeds } from '../context/FeedContext';
 import { useSettings } from '../context/SettingsContext';
 import { useMsrc, useTrends, useVulns } from '../hooks/useVulns';
@@ -51,11 +51,11 @@ const BandChart: React.FC<{ bands: VendorSummary['cvssBands'] }> = ({ bands }) =
   );
 };
 
-const ArticleList: React.FC<{ articles: Article[]; onOpen: (a: Article) => void }> = ({ articles, onOpen }) => (
+const ArticleList: React.FC<{ articles: Article[]; onOpen: OpenArticle }> = ({ articles, onOpen }) => (
   <ul>
     {articles.map((a) => (
       <li key={a.id} className="lift -mx-2 px-2 py-1 rounded">
-        <button onClick={() => onOpen(a)} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
+        <button onClick={() => onOpen(a, articles)} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
         <p className="text-[11px] font-mono text-theme-text-muted">{a.sourceName} · {formatRelativeTime(a.publishedAt)}</p>
       </li>
     ))}
@@ -95,7 +95,7 @@ interface VendorPanelProps {
   onToggleHidden?: () => void; // only for vendors the KEV catalog lists by name
   onOpenCve: (cve: string) => void;
   onOpenProduct: (vendor: string, product: string) => void;
-  onOpenArticle: (a: Article) => void;
+  onOpenArticle: OpenArticle;
   onClose: () => void;
   loading: boolean;
 }
@@ -259,7 +259,7 @@ const WithMsrc: React.FC<{ children: (msrc: MsrcData | null) => React.ReactNode 
 
 interface HostProps {
   vendor: string;
-  onOpenArticle: (a: Article) => void;
+  onOpenArticle: OpenArticle;
 }
 
 /** Mounted once by the app for ?vendor=…; closing removes the parameter, and a CVE opened from it is the app's CVE host's */

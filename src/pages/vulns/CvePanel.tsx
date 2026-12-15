@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Article, VulnData } from '../../types';
+import { Article, VulnData, OpenArticle } from '../../types';
 import { nvdUrl, severityFromScore } from '../../services/intelligence/vulns';
 import { fetchCveDescription } from '../../services/intelligence/cvss';
 import { fetchEpssHistory } from '../../services/intelligence/cveWatch';
@@ -18,7 +18,7 @@ interface CvePanelProps {
   news: Article[]; // articles mentioning this CVE, newest first
   watched: boolean;
   onToggleWatch: () => void;
-  onOpenArticle: (article: Article) => void;
+  onOpenArticle: OpenArticle;
   onClose: () => void;
 }
 
@@ -181,7 +181,7 @@ export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, news, watched, o
           <ul>
             {news.slice(0, 15).map((a) => (
               <li key={a.id} className="lift -mx-2 px-2 py-1 rounded">
-                <button onClick={() => onOpenArticle(a)} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
+                <button onClick={() => onOpenArticle(a, news.slice(0, 15))} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
                 <p className="text-[11px] font-mono text-theme-text-muted">{a.sourceName} · {formatRelativeTime(a.publishedAt)}</p>
               </li>
             ))}

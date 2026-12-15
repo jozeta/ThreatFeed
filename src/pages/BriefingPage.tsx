@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Article } from '../types';
+import { OpenArticle } from '../types';
 import { useFeeds } from '../context/FeedContext';
 import { useVulns } from '../hooks/useVulns';
 import { buildHash } from '../hooks/useHashRoute';
@@ -20,7 +20,7 @@ import { storiesByCategory, storiesPerDayBySeverity, topVendorsThisWeek } from '
 import { ClipboardList, Copy, Check, Download, FileText, ShieldAlert, Target, Layers, Skull, TrendingUp, Server, Database } from 'lucide-react';
 
 interface BriefingPageProps {
-  onOpenArticle: (article: Article) => void;
+  onOpenArticle: OpenArticle;
   onSearch: (query: string) => void;
 }
 
@@ -99,13 +99,14 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
   const handleDownloadHtml = () => downloadText(`threatfeed-briefing-${briefing.generatedAt.slice(0, 10)}.html`, briefingToHtml(briefing), 'text/html');
   const handleDownload = () => downloadText(`threatfeed-briefing-${briefing.generatedAt.slice(0, 10)}.md`, markdown(), 'text/markdown');
 
-  const storyRow = (s: BriefingStory, terms: string[] = []) => {
+  // `section` is the list the row sits in, which the reader's Next/Prev then walk
+  const storyRow = (s: BriefingStory, section: BriefingStory[], terms: string[] = []) => {
     const p = s.cluster.primaryArticle;
     return (
       <li key={s.cluster.id} className="py-2.5 flex flex-col gap-1">
         <div className="flex items-start gap-2">
           <SeverityBadge severity={p.severity} score={p.severityScore} />
-          <button onClick={() => onOpenArticle(p)} className="text-left font-serif font-bold text-theme-text hover:text-theme-accent transition-colors leading-snug">
+          <button onClick={() => onOpenArticle(p, section.map((x) => x.cluster.primaryArticle))} className="text-left font-serif font-bold text-theme-text hover:text-theme-accent transition-colors leading-snug">
             {p.title}
           </button>
         </div>
@@ -178,17 +179,17 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-10">
         <div className="lg:col-span-2">
           <Section icon={<ShieldAlert className="w-4 h-4 text-rose-500" />} title="Critical & High Severity" count={briefing.topStories.length}>
-            {briefing.topStories.length ? <ul className="divide-y divide-theme-border/60">{briefing.topStories.map((s) => storyRow(s))}</ul> : <Empty text="No critical or high severity stories in this window." />}
+            {briefing.topStories.length ? <ul className="divide-y divide-theme-border/60">{briefing.topStories.map((s) => storyRow(s, briefing.topStories))}</ul> : <Empty text="No critical or high severity stories in this window." />}
           </Section>
 
           <Section icon={<Target className="w-4 h-4 text-amber-500" />} title="Watchlist Hits" count={briefing.watchlist.length}>
-            {briefing.watchlist.length ? <ul className="divide-y divide-theme-border/60">{briefing.watchlist.map((s) => storyRow(s, s.watchlistTerms))}</ul> : <Empty text="Nothing matched your watchlist." />}
+            {briefing.watchlist.length ? <ul className="divide-y divide-theme-border/60">{briefing.watchlist.map((s) => storyRow(s, briefing.watchlist, s.watchlistTerms))}</ul> : <Empty text="Nothing matched your watchlist." />}
           </Section>
 
           <Section icon={<Server className="w-4 h-4 text-theme-accent" />} title="Relevant to Your Stack" count={briefing.stack.length}>
             {settings.stackKeywords.length === 0
               ? <Empty text='Add the products you run under Settings → "My Stack" to see stories that affect you.' />
-              : briefing.stack.length ? <ul className="divide-y divide-theme-border/60">{briefing.stack.map((s) => storyRow(s, s.stackTerms))}</ul> : <Empty text="No stories mention your stack." />}
+              : briefing.stack.length ? <ul className="divide-y divide-theme-border/60">{briefing.stack.map((s) => storyRow(s, briefing.stack, s.stackTerms))}</ul> : <Empty text="No stories mention your stack." />}
           </Section>
 
           <Section icon={<ShieldAlert className="w-4 h-4 text-rose-500" />} title="Vulnerabilities in Your Stack" count={stackVulnCount}>
