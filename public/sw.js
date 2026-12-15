@@ -128,3 +128,20 @@ self.addEventListener('fetch', (event) => {
   // Icon, manifest and other static files
   event.respondWith(staleWhileRevalidate(event.request));
 });
+
+// Alert notifications the page shows through this worker (Android Chrome has no Notification constructor):
+// a click focuses the open app and tells it the route to show, or opens the app at that route
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const data = event.notification.data;
+  const hash = data && typeof data.hash === 'string' && /^#\/[^\s]*$/.test(data.hash) ? data.hash : '#/';
+  const scope = self.registration.scope;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const app = windows.find((client) => client.url.startsWith(scope));
+      if (!app) return self.clients.openWindow(scope + hash);
+      app.postMessage({ type: 'threatfeed:notification-click', hash });
+      return app.focus();
+    })
+  );
+});

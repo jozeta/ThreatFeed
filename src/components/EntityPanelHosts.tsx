@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Article } from '../types';
+import { OpenArticle } from '../types';
 import { useFeeds } from '../context/FeedContext';
 import { useActors, useRansomwareIntel, useTrends, useVulns } from '../hooks/useVulns';
 import { useLeakSiteVictims } from '../hooks/useLeakSiteVictims';
@@ -20,7 +20,7 @@ import { TagPanel } from './TagPanel';
 const openProfile = (key: 'actor' | 'malware', id: string) => openPanel(key, id);
 const openCve = (cve: string) => openPanel('cve', cve);
 
-type Props = { id: string; onOpenArticle: (article: Article) => void };
+type Props = { id: string; onOpenArticle: OpenArticle };
 
 // The trends history keys an entity by the name the vocabulary has for it, which may be any of its aliases
 const historyKeys = (kinds: string[], names: string[]) => kinds.flatMap((k) => names.map((n) => `${k}:${n}`));

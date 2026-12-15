@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Article } from '../../types';
+import { Article, OpenArticle } from '../../types';
 import { useFeeds } from '../../context/FeedContext';
 import { useNpmAdvisories } from '../../hooks/useNpmAdvisories';
 import { useNpmMatches } from '../../hooks/useNpmMatches';
@@ -112,7 +112,7 @@ interface NpmAdvisoryPanelProps {
   hits: AffectedEntry[];
   results: PackageResult[];
   news: Article[];
-  onOpenArticle: (article: Article) => void;
+  onOpenArticle: OpenArticle;
   onClose: () => void;
 }
 
@@ -233,7 +233,7 @@ export const NpmAdvisoryPanel: React.FC<NpmAdvisoryPanelProps> = ({ id, found, l
           <ul>
             {news.slice(0, 15).map((n) => (
               <li key={n.id} className="lift -mx-2 px-2 py-1 rounded">
-                <button onClick={() => onOpenArticle(n)} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{n.title}</button>
+                <button onClick={() => onOpenArticle(n, news.slice(0, 15))} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{n.title}</button>
                 <p className="text-[11px] font-mono text-theme-text-muted">{n.sourceName} · {formatRelativeTime(n.publishedAt)}</p>
               </li>
             ))}
@@ -245,7 +245,7 @@ export const NpmAdvisoryPanel: React.FC<NpmAdvisoryPanelProps> = ({ id, found, l
 };
 
 /** The npm advisory panel (?advisory=GHSA-…), mounted once by the app over any page; the npm data only loads once one is opened */
-export const NpmAdvisoryPanelHost: React.FC<{ id: string; onOpenArticle: (a: Article) => void }> = ({ id, onOpenArticle }) => {
+export const NpmAdvisoryPanelHost: React.FC<{ id: string; onOpenArticle: OpenArticle }> = ({ id, onOpenArticle }) => {
   const { articles } = useFeeds();
   const { advisories, malware, failed } = useNpmAdvisories();
   const { results, affecting } = useNpmMatches(advisories, malware); // also loads the watched ecosystems' files

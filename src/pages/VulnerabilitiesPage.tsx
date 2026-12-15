@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { vendorVisible } from '../services/intelligence/vendorFilter';
-import { Article } from '../types';
+import { OpenArticle } from '../types';
 import { useFeeds } from '../context/FeedContext';
 import { useSettings } from '../context/SettingsContext';
 import { useTabInk } from '../hooks/useTabInk';
@@ -42,7 +42,7 @@ const NpmView: React.FC<{ onOpenCve: (cve: string) => void; noData: React.ReactN
   return canShowTab(files.data) || eco !== '' ? <NpmTab advisories={advisories} malware={malware} matches={matches} files={files} onOpenCve={onOpenCve} /> : <>{noData}</>;
 };
 
-export const VulnerabilitiesPage: React.FC<{ onOpenArticle: (article: Article) => void }> = ({ onOpenArticle }) => {
+export const VulnerabilitiesPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArticle }) => {
   const { articles, feeds, cveIntel } = useFeeds();
   const vulns = useVulns();
   const { settings, updateSettings } = useSettings();

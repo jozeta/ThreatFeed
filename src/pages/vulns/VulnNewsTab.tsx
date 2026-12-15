@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Article, Feed } from '../../types';
+import { Article, Feed, OpenArticle } from '../../types';
 import { clusterArticles } from '../../services/articles/clustering';
 import { SeverityBadge } from '../../components/Common/ThreatBadges';
 import { formatRelativeTime } from '../../utils/date';
@@ -25,7 +25,7 @@ export function classifyVulnArticle(article: Article, feed: Feed | undefined, ke
   return null;
 }
 
-export const VulnNewsTab: React.FC<{ articles: Article[]; feeds: Feed[]; kevIds: Set<string>; onOpenArticle: (a: Article) => void }> = ({ articles, feeds, kevIds, onOpenArticle }) => {
+export const VulnNewsTab: React.FC<{ articles: Article[]; feeds: Feed[]; kevIds: Set<string>; onOpenArticle: OpenArticle }> = ({ articles, feeds, kevIds, onOpenArticle }) => {
   const [days, setDays] = useState(7);
 
   const columns = useMemo(() => {
@@ -46,13 +46,13 @@ export const VulnNewsTab: React.FC<{ articles: Article[]; feeds: Feed[]; kevIds:
     <div>
       <SectionTitle>{title} ({stories.length})</SectionTitle>
       <ul className="divide-y divide-theme-border/60">
-        {stories.slice(0, 40).map((s) => {
+        {stories.slice(0, 40).map((s, _i, shown) => {
           const p = s.primaryArticle;
           return (
             <li key={s.id} className="py-2.5">
               <div className="flex items-start gap-2">
                 <SeverityBadge severity={p.severity} score={p.severityScore} />
-                <button onClick={() => onOpenArticle(p)} className="text-left font-serif font-bold text-sm text-theme-text hover:text-theme-accent leading-snug">{p.title}</button>
+                <button onClick={() => onOpenArticle(p, shown.map((x) => x.primaryArticle))} className="text-left font-serif font-bold text-sm text-theme-text hover:text-theme-accent leading-snug">{p.title}</button>
               </div>
               <p className="text-[11px] font-mono text-theme-text-muted mt-0.5 pl-1">
                 {p.sourceName}{s.clusterSize > 1 && <span className="text-theme-accent"> +{s.clusterSize - 1} sources</span>} · {formatRelativeTime(p.publishedAt)}

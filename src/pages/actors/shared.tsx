@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ActorsData, Article } from '../../types';
+import { ActorsData, Article, OpenArticle } from '../../types';
 import { Mentions } from '../../services/intelligence/actors';
 import { Sparkline } from '../../components/Common/Sparkline';
 import { formatRelativeTime } from '../../utils/date';
@@ -65,14 +65,14 @@ export const CvesAlongside: React.FC<{ articles: Article[]; onOpenCve: (cve: str
 };
 
 /** The latest articles in the feeds that name the profile */
-export const Coverage: React.FC<{ articles: Article[]; onOpenArticle: (article: Article) => void }> = ({ articles, onOpenArticle }) => (
+export const Coverage: React.FC<{ articles: Article[]; onOpenArticle: OpenArticle }> = ({ articles, onOpenArticle }) => (
   <div>
     <SectionTitle>In your feeds, last 30 days ({articles.length})</SectionTitle>
     {articles.length ? (
       <ul>
         {articles.slice(0, 12).map((a) => (
           <li key={a.id} className="lift -mx-2 px-2 py-1 rounded">
-            <button onClick={() => onOpenArticle(a)} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
+            <button onClick={() => onOpenArticle(a, articles.slice(0, 12))} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
             <p className="text-[11px] font-mono text-theme-text-muted">{a.sourceName} · {formatRelativeTime(a.publishedAt)}</p>
           </li>
         ))}

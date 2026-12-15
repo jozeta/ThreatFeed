@@ -142,7 +142,8 @@ const bump = (m: Map<string, number>, key: string | undefined) => key && m.set(k
 
 /** Per-day severity counts plus top CWEs and CNAs, attack vectors and CISA's exploitation ratings */
 export function summarizeNvd(records: CveRecord[], from: Date, to: Date): NvdStats {
-  const days = Math.max(1, Math.round((to.getTime() - from.getTime()) / DAY_MS));
+  // Every day the window touches, so a window ending this morning still has today (`to` itself is exclusive)
+  const days = Math.max(1, Math.ceil((to.getTime() - from.getTime()) / DAY_MS));
   const daily: CveDayCount[] = Array.from({ length: days }, (_, i) => ({
     date: new Date(from.getTime() + i * DAY_MS).toISOString().slice(0, 10),
     critical: 0, high: 0, medium: 0, low: 0, unscored: 0,

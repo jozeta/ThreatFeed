@@ -7,7 +7,7 @@ const { runInNewContext } = (globalThis as any).process.getBuiltinModule('node:v
 
 type Network = (url: string) => Promise<Response>;
 
-function loadWorker(network: Network) {
+function loadWorker(network: Network, clients: Record<string, unknown> = {}) {
   const store = new Map<string, Response>();
   const caches = {
     open: async () => ({
@@ -24,7 +24,10 @@ function loadWorker(network: Network) {
     delete: async () => true,
   };
   const listeners: Record<string, (event: any) => void> = {};
-  const self = { addEventListener: (type: string, fn: (e: any) => void) => (listeners[type] = fn), skipWaiting() {}, clients: { claim() {} } };
+  const self = {
+    addEventListener: (type: string, fn: (e: any) => void) => (listeners[type] = fn), skipWaiting() {},
+    clients: { claim() {}, ...clients }, registration: { scope: `${ORIGIN}/ThreatFeed/` },
+  };
   const fetchSpy = vi.fn((req: Request) => network(req.url));
   // A sandboxed context holding only the worker's globals (no eval or new Function)
   runInNewContext(source, { self, caches, fetch: fetchSpy, location: new URL(ORIGIN), URL, setTimeout, clearTimeout, console });
@@ -39,7 +42,13 @@ function loadWorker(network: Network) {
   };
   const settled = () => Promise.all(waits);
   const seed = (path: string, body: string) => store.set(`${ORIGIN}${path}`, new Response(body));
-  return { request, seed, fetchSpy, store, settled };
+  // A click on a notification the page showed through the worker
+  const clickNotification = (data: unknown) => {
+    const close = vi.fn();
+    listeners.notificationclick({ notification: { data, close }, waitUntil: (p: Promise<unknown>) => waits.push(p) });
+    return close;
+  };
+  return { request, seed, fetchSpy, store, settled, clickNotification };
 }
 
 const ok = (body: string) => async () => new Response(body);
@@ -118,5 +127,29 @@ describe('service worker caching', () => {
     expect(await (await sw.request('/ThreatFeed/manifest.webmanifest'))!.text()).toBe('static');
     await new Promise(r => setTimeout(r, 0));
     expect(sw.store.size).toBe(1);
+  });
+});
+
+describe('service worker notification clicks', () => {
+  const windowClient = (url: string) => ({ url, focus: vi.fn(async function (this: unknown) { return this; }), postMessage: vi.fn() });
+
+  it("focuses the open app and passes it the notification's route", async () => {
+    const app = windowClient(`${ORIGIN}/ThreatFeed/#/`);
+    const sw = loadWorker(offline, { matchAll: vi.fn(async () => [windowClient('https://example.test/'), app]), openWindow: vi.fn() });
+    const close = sw.clickNotification({ hash: '#/feed/vulns' });
+    await sw.settled();
+    expect(close).toHaveBeenCalled();
+    expect(app.focus).toHaveBeenCalled();
+    expect(app.postMessage).toHaveBeenCalledWith({ type: 'threatfeed:notification-click', hash: '#/feed/vulns' });
+  });
+
+  it('opens the app at that route when no window is open, and only ever an app route', async () => {
+    const openWindow = vi.fn(async () => null);
+    const sw = loadWorker(offline, { matchAll: vi.fn(async () => []), openWindow });
+    sw.clickNotification({ hash: '#/feed/news' });
+    sw.clickNotification({ hash: 'javascript:alert(1)' });
+    await sw.settled();
+    expect(openWindow).toHaveBeenNthCalledWith(1, `${ORIGIN}/ThreatFeed/#/feed/news`);
+    expect(openWindow).toHaveBeenNthCalledWith(2, `${ORIGIN}/ThreatFeed/#/`);
   });
 });

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Article } from '../types';
+import { OpenArticle } from '../types';
 import { useFeeds } from '../context/FeedContext';
 import { useSettings, DEFAULT_BOOKMARK_FOLDERS } from '../context/SettingsContext';
 import { ThumbnailArticle } from '../components/ArticleCard/ThumbnailArticle';
@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 
 interface BookmarksPageProps {
-  onOpenArticle: (article: Article) => void;
+  onOpenArticle: OpenArticle;
 }
 
 export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) => {
@@ -310,7 +310,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
                   <div className="p-4 flex-grow">
                     <ThumbnailArticle
                       article={article}
-                      onOpen={() => onOpenArticle(article)}
+                      onOpen={() => onOpenArticle(article, filtered)}
                       showBorder={false}
                     />
                   </div>

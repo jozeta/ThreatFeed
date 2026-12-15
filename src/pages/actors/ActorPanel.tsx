@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ActorProfile, ActorsData, Article } from '../../types';
+import { ActorProfile, ActorsData, OpenArticle } from '../../types';
 import { Mentions } from '../../services/intelligence/actors';
 import { CountryCode } from '../../components/Common/CountryCode';
 import { countryName } from '../../utils/countries';
@@ -18,7 +18,7 @@ interface ActorPanelProps {
   weekly?: { week: string; count: number }[]; // news mentions per week, from the trends history
   onOpenMalware: (id: string) => void;
   onOpenCve: (cve: string) => void;
-  onOpenArticle: (article: Article) => void;
+  onOpenArticle: OpenArticle;
   onClose: () => void;
 }
 
