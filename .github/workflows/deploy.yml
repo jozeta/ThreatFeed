@@ -9,10 +9,10 @@ on:
     - cron: '7,37 * * * *'
   workflow_dispatch:
 
+# Read-only by default: the build job runs npm ci and parses untrusted upstream data. Only the deploy job gets
+# the Pages and OIDC permissions that actions/deploy-pages needs
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -235,6 +235,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
