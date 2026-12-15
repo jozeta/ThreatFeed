@@ -6,13 +6,16 @@
  * - requests are spaced at least `spacingMs` apart (adaptive: doubles on rate limiting,
  *   shrinks 10% per success),
  * - a 429 pauses the gateway entirely until its cooldown ends (Retry-After if the gateway
- *   sends one, otherwise exponential backoff with jitter).
+ *   sends one, in full, otherwise exponential backoff with jitter, capped at 30 s).
+ * A gateway paused for longer than MAX_GATEWAY_WAIT_MS is skipped by the fetcher instead of waited for.
  */
 
 const MIN_SPACING_MS = 100;
 const MAX_SPACING_MS = 2000;
 const BASE_BACKOFF_MS = 1000;
 const MAX_BACKOFF_MS = 30000;
+/** Longest cooldown a fetch waits out; a gateway paused for longer is skipped until it reopens. */
+export const MAX_GATEWAY_WAIT_MS = 30000;
 
 interface GatewayState {
   nextAllowedAt: number;
@@ -35,17 +38,19 @@ function stateFor(gateway: string): GatewayState {
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
- * Waits until this gateway may receive another request, then claims the slot.
- * Re-checks after every sleep: a 429 seen by another worker meanwhile extends the wait.
+ * Waits until this gateway may receive another request, then claims the slot and returns true.
+ * Re-checks after every sleep: a 429 seen by another worker meanwhile extends the wait. Returns false
+ * without waiting when the gateway is paused for longer than MAX_GATEWAY_WAIT_MS (a long Retry-After).
  */
-export async function acquireGatewaySlot(gateway: string): Promise<void> {
+export async function acquireGatewaySlot(gateway: string): Promise<boolean> {
   const state = stateFor(gateway);
   for (;;) {
     const now = Date.now();
+    if (state.cooldownUntil - now > MAX_GATEWAY_WAIT_MS) return false;
     const wait = Math.max(state.cooldownUntil, state.nextAllowedAt) - now;
     if (wait <= 0) {
       state.nextAllowedAt = now + state.spacingMs;
-      return;
+      return true;
     }
     await sleep(wait);
   }
@@ -66,8 +71,9 @@ export function reportRateLimited(gateway: string, retryAfterMs?: number): numbe
   state.spacingMs = Math.min(MAX_SPACING_MS, state.spacingMs * 2);
   const backoff = retryAfterMs ?? Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** state.consecutiveRateLimits);
   state.consecutiveRateLimits++;
+  // The gateway's own Retry-After is honoured in full; only our guessed backoff is capped.
   // Jitter so workers released together don't hit the gateway in the same instant
-  const pause = Math.min(MAX_BACKOFF_MS, backoff) + Math.random() * 250;
+  const pause = backoff + Math.random() * 250;
   state.cooldownUntil = Math.max(state.cooldownUntil, Date.now() + pause);
   return pause;
 }
