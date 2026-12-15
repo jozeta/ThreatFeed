@@ -9,10 +9,10 @@ on:
     - cron: '7,37 * * * *'
   workflow_dispatch:
 
+# Read-only by default: the build job runs npm ci and parses untrusted upstream data. Only the deploy job gets
+# the Pages and OIDC permissions that actions/deploy-pages needs
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -125,13 +125,16 @@ jobs:
           if [ "$code" = 404 ]; then echo "No stats.json published yet"; exit 0; fi
           echo "::error::stats.json is missing and the published copy couldn't be fetched (HTTP $code); not deploying, so the history isn't lost"
           exit 1
-      # If a failed snapshot left msrc.json, actors.json, entities.json, the npm and other ecosystems' advisory files, npm-malware.json or popular-packages.json missing
-      # or empty, deploy the published copies rather than a site without Patch Tuesday, actor data, entity links or npm data. Best effort: this step never fails the run.
-      - name: Keep the published Patch Tuesday, actor, entity and npm advisory data
+      # If a failed snapshot left snapshot.json, ransomware.json, vulns.json, nvd-cache.json, msrc.json, actors.json, entities.json, the npm and other
+      # ecosystems' advisory files, npm-malware.json or popular-packages.json missing or empty, deploy the published copies rather than a site without
+      # them. The snapshot also leaves snapshot.json and ransomware.json unwritten on purpose when it couldn't read their published copies (their
+      # victim history and group intel would be truncated), and vulns.json when it had no KEV catalog (neither CISA's nor the published list).
+      # Best effort: this step never fails the run.
+      - name: Keep the published snapshot, vulnerability, ransomware, Patch Tuesday, actor, entity and npm advisory data
         continue-on-error: true
         run: |
           mkdir -p public/data
-          for name in msrc actors entities npm-advisories npm-malware advisories-pypi advisories-maven advisories-go advisories-nuget advisories-cargo popular-packages; do
+          for name in snapshot ransomware vulns nvd-cache msrc actors entities npm-advisories npm-malware advisories-pypi advisories-maven advisories-go advisories-nuget advisories-cargo popular-packages; do
             f=public/data/$name.json
             [ -s "$f" ] && continue
             if curl -sS -fL --retry 3 --retry-delay 15 --max-time 120 -o "$f.tmp" "https://jozeta.github.io/ThreatFeed/data/$name.json" && [ -s "$f.tmp" ]; then
@@ -232,6 +235,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
