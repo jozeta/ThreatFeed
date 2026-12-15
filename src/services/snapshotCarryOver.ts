@@ -6,7 +6,7 @@
  * write that output, since what it would build without the history is truncated, and the next run would
  * carry the truncated copy over for good. The deploy workflow restores the published copy instead.
  */
-import type { RansomwareIntel } from '../types';
+import type { KevEntry, RansomwareIntel } from '../types';
 
 export interface PreviousRead<T> {
   data: T | null;
@@ -47,4 +47,40 @@ export function decodePreviousSnapshot(raw: unknown): Record<string, any> | null
 export function decodePreviousIntel(raw: unknown): RansomwareIntel | null {
   const groups = (raw as { groups?: unknown } | null)?.groups;
   return raw && typeof raw === 'object' && groups && typeof groups === 'object' ? (raw as RansomwareIntel) : null;
+}
+
+/**
+ * The kev list of the previous vulns.json, for a run where the CISA catalog can't be read. Only the catalog's
+ * own fields are kept (EPSS, CVSS and NVD data are added again by the run); null when it has no valid entry.
+ */
+export function decodePreviousKev(raw: unknown): KevEntry[] | null {
+  const list = (raw as { kev?: unknown } | null)?.kev;
+  if (!Array.isArray(list)) return null;
+  const entries: KevEntry[] = [];
+  for (const k of list) {
+    if (!k || typeof k.cve !== 'string' || !/^CVE-\d{4}-\d{4,}$/.test(k.cve) || typeof k.dateAdded !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(k.dateAdded)) continue;
+    if (typeof k.vendor !== 'string' || typeof k.product !== 'string' || typeof k.name !== 'string') continue;
+    entries.push({
+      cve: k.cve,
+      vendor: k.vendor,
+      product: k.product,
+      name: k.name,
+      dateAdded: k.dateAdded,
+      dueDate: typeof k.dueDate === 'string' ? k.dueDate : undefined,
+      ransomware: k.ransomware === true,
+      cwes: Array.isArray(k.cwes) ? k.cwes.filter((c: unknown): c is string => typeof c === 'string') : [],
+    });
+  }
+  return entries.length ? entries : null;
+}
+
+/**
+ * The KEV entries of this run: the fresh catalog (null when it couldn't be read), else the published list. With
+ * neither, vulns.json isn't written: an empty list would show every CVE as not exploited, so the workflow keeps
+ * the published file instead.
+ */
+export function pickKev(fresh: KevEntry[] | null, previous: PreviousRead<KevEntry[]>): { entries: KevEntry[]; source: 'fresh' | 'previous' | 'none'; write: boolean } {
+  if (fresh?.length) return { entries: fresh, source: 'fresh', write: true };
+  if (previous.data?.length) return { entries: previous.data, source: 'previous', write: true };
+  return { entries: [], source: 'none', write: false };
 }

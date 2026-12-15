@@ -39,7 +39,7 @@ const { countEntitiesByDay, mergeTrends, pickPreviousTrends, trendsVocab, decode
 const { normalizeGhsa, normalizeGhsaMalware, mergeNpmData, mergeNpmMalware, decodeNpmData, decodeNpmMalware, NPM_RECENT_DAYS, NPM_MALWARE_DAYS } = await import('../src/services/npm/advisories');
 const { ECOSYSTEMS } = await import('../src/services/packages/ecosystems');
 const { buildPopular, decodePopular } = await import('../src/services/packages/popular');
-const { readPrevious, decodePreviousSnapshot, decodePreviousIntel } = await import('../src/services/snapshotCarryOver');
+const { readPrevious, decodePreviousSnapshot, decodePreviousIntel, decodePreviousKev, pickKev } = await import('../src/services/snapshotCarryOver');
 const { npmHighImpact, npmTopDependents, npmTopDownloads } = await import('npm-high-impact');
 type Feed = import('../src/types').Feed;
 type FeedHealth = import('../src/types').FeedHealth;
@@ -146,17 +146,30 @@ async function snapshotFeed(feed: Feed): Promise<{ articles: Article[]; health: 
   }
 }
 
-async function loadKev(): Promise<KevEntry[]> {
+/**
+ * The CISA KEV catalog. When it can't be read, the published vulns.json's list is used; with neither, `write` is
+ * false and vulns.json isn't written (an empty list would show every CVE as not exploited), so the workflow keeps
+ * the published one.
+ */
+async function loadKev(): Promise<{ entries: KevEntry[]; write: boolean }> {
+  const label = 'CISA KEV catalog';
+  let error: string;
   try {
     const { status, text } = await fetchText('https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', 'application/json');
     if (status !== 200) throw new Error(`HTTP ${status}`);
     const entries = (JSON.parse(text).vulnerabilities || []).map(normalizeKev).filter((k: KevEntry | null): k is KevEntry => k !== null);
-    report({ id: 'kev', label: 'CISA KEV catalog', status: 'ok', count: entries.length });
-    return entries;
+    if (!entries.length) throw new Error('no entries in the catalog');
+    report({ id: 'kev', label, status: 'ok', count: entries.length });
+    return pickKev(entries, { data: null });
   } catch (err) {
-    report({ id: 'kev', label: 'CISA KEV catalog', status: 'failed', detail: errorText(err) });
-    return [];
+    error = errorText(err);
   }
+  const previous = await readPrevious(url => getJson(url, 60000), PREVIOUS_BASE && `${PREVIOUS_BASE}vulns.json`, decodePreviousKev);
+  const pick = pickKev(null, previous);
+  report(pick.source === 'previous'
+    ? { id: 'kev', label, status: 'cached', count: pick.entries.length, detail: `${error}; kept the published list` }
+    : { id: 'kev', label, status: 'failed', detail: `${error}; no published list to keep (${previous.error ?? 'none published'}), vulns.json not written` });
+  return pick;
 }
 
 async function loadEpss(cves: string[]): Promise<Map<string, { epss: number; percentile: number }>> {
@@ -822,7 +835,8 @@ const previousShardsPromise = PREVIOUS_BASE
   : Promise.resolve({ shards: new Map<string, Record<string, string>>(), failed: [] });
 const dailyPromise = Promise.all([rlPromise, previousActorsPromise])
   .then(([rl, previousActors]) => loadDailySources(previousIntel, rl.updates, !previousActors?.actors.length));
-const kevEntries = await loadKev();
+const kevLoad = await loadKev();
+const kevEntries = kevLoad.entries;
 const vulnSourcesPromise = Promise.all([loadNvdData(new Set(kevEntries.map(k => k.cve))), loadAdvisories(), loadEpssTop()]);
 const npmPromise = fetchAdvisories('npm');
 // One ecosystem at a time (after npm): a first backfill is many pages, and GitHub's API likes serial requests
@@ -1107,7 +1121,7 @@ const snapshotArticles = articles.map(({ content: _content, ...a }) => ({
 const json = JSON.stringify({ version: 1, generatedAt, feedHealth, sources, cveIntel, incidents, articles: snapshotArticles });
 if (!previousSnapshotRead.error) writeFileSync(OUT, json);
 const vulnsJson = JSON.stringify({ version: 1, generatedAt, ...vulns });
-writeFileSync(VULNS_OUT, vulnsJson);
+if (kevLoad.write) writeFileSync(VULNS_OUT, vulnsJson);
 const ransomwareJson = JSON.stringify({ version: 1, generatedAt, ...ransomwareIntel });
 if (!previousIntelRead.error) writeFileSync(RANSOMWARE_OUT, ransomwareJson);
 const msrc = await msrcPromise;
@@ -1183,7 +1197,7 @@ console.log(`Snapshot: ${healthy}/${feeds.length} feeds healthy, ${articles.leng
 console.log(contentShards
   ? `Content shards: ${contentShards.shards.size} days, ${contentShards.fresh} articles from this run, ${contentShards.carried} carried over${PREVIOUS_BASE ? '' : ' (no PREVIOUS_SNAPSHOT_URL)'}, ${(contentBytes / 1024).toFixed(0)} KB`
   : `Content shards: not written, previous shards unreadable (${previousShards.failed.map(f => `${f.day}: ${f.error}`).join(', ')}); the workflow keeps the published ones`);
-console.log(`Vulnerabilities: ${vulns.kev.length} KEV entries (${vulns.kev.filter(k => k.cvss).length} with CVSS, ${vulns.kev.filter(k => k.ssvc).length} with SSVC), ${vulns.nvd?.total ?? 'no'} NVD CVEs (${NVD_DAYS}d, ${notable.length} critical), ${watchable.length} CVSS 7–8.9 (${mb(JSON.stringify(vulns.watchable))}), ${advisories.length} GitHub advisories (${ADVISORY_DAYS}d), ${epssTop.length} top-EPSS CVEs, ${Object.keys(exploits).length} with public exploits, ${mb(vulnsJson)}`);
+console.log(`Vulnerabilities: ${vulns.kev.length} KEV entries (${vulns.kev.filter(k => k.cvss).length} with CVSS, ${vulns.kev.filter(k => k.ssvc).length} with SSVC), ${vulns.nvd?.total ?? 'no'} NVD CVEs (${NVD_DAYS}d, ${notable.length} critical), ${watchable.length} CVSS 7–8.9 (${mb(JSON.stringify(vulns.watchable))}), ${advisories.length} GitHub advisories (${ADVISORY_DAYS}d), ${epssTop.length} top-EPSS CVEs, ${Object.keys(exploits).length} with public exploits, ${mb(vulnsJson)}${kevLoad.write ? '' : ' (vulns.json not written: no KEV catalog)'}`);
 console.log(`Ransomware: ${victims.length} leak-site victims (${VICTIM_DAYS}d), ${Object.keys(groups).length} group profiles, ${Object.values(intelGroups).filter(g => g.ttps).length} with TTPs, ${Object.values(intelGroups).filter(g => g.leakSites).length} with leak-site status, ${Object.values(intelGroups).filter(g => g.attack).length} in ATT&CK, ${Object.values(intelGroups).filter(g => g.references).length} in Malpedia, ${Object.values(intelGroups).filter(g => g.cves).length} with CVEs, ${ransomwareIntel.attacks.length} public reports, ${payments?.families.length ?? 0} payment families, ${breaches.length} HIBP breaches, ${mb(ransomwareJson)}${previousIntelRead.error ? ' (ransomware.json not written: the previous one couldn\'t be read)' : ''}`);
 console.log(`Patch Tuesday: ${msrc.months.map(m => `${m.id} ${m.cves.length} CVEs (${m.cves.filter(c => c.exploited).length} exploited)`).join(', ') || 'no data'}, ${mb(msrcJson)}`);
 console.log(`Actors: ${actors.actors.length} threat actors (${actors.actors.filter(a => a.country).length} with a country), ${actors.malware.length} malware and tools (${actors.malware.filter(m => m.malpediaUrl).length} in Malpedia, ${actors.malware.filter(m => !m.attackId).length} Malpedia-only from the news), ${(actorsJson.length / 1024).toFixed(0)} KB${actorsJson.length > 400 * 1024 ? ' (over the 400 KB budget)' : ''}`);

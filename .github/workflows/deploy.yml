@@ -128,7 +128,8 @@ jobs:
       # If a failed snapshot left snapshot.json, ransomware.json, vulns.json, nvd-cache.json, msrc.json, actors.json, entities.json, the npm and other
       # ecosystems' advisory files, npm-malware.json or popular-packages.json missing or empty, deploy the published copies rather than a site without
       # them. The snapshot also leaves snapshot.json and ransomware.json unwritten on purpose when it couldn't read their published copies (their
-      # victim history and group intel would be truncated). Best effort: this step never fails the run.
+      # victim history and group intel would be truncated), and vulns.json when it had no KEV catalog (neither CISA's nor the published list).
+      # Best effort: this step never fails the run.
       - name: Keep the published snapshot, vulnerability, ransomware, Patch Tuesday, actor, entity and npm advisory data
         continue-on-error: true
         run: |

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { decodePreviousIntel, decodePreviousSnapshot, readPrevious } from './snapshotCarryOver';
+import { decodePreviousIntel, decodePreviousKev, decodePreviousSnapshot, pickKev, readPrevious } from './snapshotCarryOver';
+import type { KevEntry } from '../types';
 
 const fast = { retryDelayMs: 0 };
 const asIs = (raw: unknown) => (raw && typeof raw === 'object' ? raw : null);
@@ -53,5 +54,35 @@ describe('decodePreviousIntel', () => {
     expect(decodePreviousIntel({ groups: null })).toBeNull();
     expect(decodePreviousIntel({})).toBeNull();
     expect(decodePreviousIntel(null)).toBeNull();
+  });
+});
+
+const kev = (cve: string): KevEntry => ({ cve, vendor: 'Acme', product: 'Widget', name: `${cve} flaw`, dateAdded: '2026-12-01', ransomware: false, cwes: ['CWE-79'] });
+
+describe('decodePreviousKev', () => {
+  it('reads the kev list of a published vulns.json, keeping the catalog fields and dropping the enrichment', () => {
+    const published = { version: 1, kev: [{ ...kev('CVE-2026-0001'), epss: 0.5, cvss: 9.8, products: ['Acme Widget'] }, { cve: 'nope' }, null] };
+    expect(decodePreviousKev(published)).toEqual([kev('CVE-2026-0001')]);
+  });
+
+  it('rejects a file without KEV entries', () => {
+    expect(decodePreviousKev({ version: 1, kev: [] })).toBeNull();
+    expect(decodePreviousKev({ version: 1 })).toBeNull();
+    expect(decodePreviousKev(null)).toBeNull();
+  });
+});
+
+describe('pickKev', () => {
+  it('uses the fresh catalog when CISA answered', () => {
+    expect(pickKev([kev('CVE-2026-0001')], { data: [kev('CVE-2025-0001')] })).toEqual({ entries: [kev('CVE-2026-0001')], source: 'fresh', write: true });
+  });
+
+  it('falls back to the published list when CISA failed, instead of marking every CVE not exploited', () => {
+    expect(pickKev(null, { data: [kev('CVE-2025-0001')] })).toEqual({ entries: [kev('CVE-2025-0001')], source: 'previous', write: true });
+  });
+
+  it('has no entries and does not write vulns.json when neither could be read', () => {
+    expect(pickKev(null, { data: null, error: 'HTTP 503' })).toEqual({ entries: [], source: 'none', write: false });
+    expect(pickKev(null, { data: null })).toEqual({ entries: [], source: 'none', write: false });
   });
 });
