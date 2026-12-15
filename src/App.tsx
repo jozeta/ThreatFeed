@@ -23,6 +23,7 @@ import { closeAllPanels, closePanel, PANEL_PARAMS, panelParam, redirectRemovedPa
 import { useFeedDeepLinks } from './hooks/useFeedDeepLinks';
 import { DeepLinkNotice } from './components/Common/DeepLinkNotice';
 import { usePanelLevels } from './hooks/usePanelLevels';
+import { useReaderHistory } from './hooks/useReaderHistory';
 import { PanelLevel } from './components/Common/SidePanel';
 import { exitTv, tvFromParams } from './components/tv/tvRoute';
 
@@ -189,6 +190,10 @@ export const App: React.FC = () => {
     handleOpenArticle(article, list);
   };
 
+  // The reader has a history entry: Back closes it, and a page change underneath does too
+  const closeReader = useCallback(() => setActiveArticle(null), [setActiveArticle]);
+  useReaderHistory(Boolean(activeArticle), closeReader, route.page);
+
   const handleSelectFeedFromSources = (feedId: string) => {
     updateFilter('selectedSourceId', feedId);
     setActiveTab('newspaper');
@@ -291,7 +296,7 @@ export const App: React.FC = () => {
       {activeArticle && (
         <ReaderModal
           article={activeArticle}
-          onClose={() => setActiveArticle(null)}
+          onClose={closeReader}
           onNext={handleNextArticle}
           onPrev={handlePrevArticle}
           hasNext={activeArticleIndex >= 0 && activeArticleIndex < readerOrder.length - 1}
