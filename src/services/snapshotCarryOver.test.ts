@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { decodePreviousIntel, decodePreviousKev, decodePreviousSnapshot, pickKev, readPrevious } from './snapshotCarryOver';
-import type { KevEntry } from '../types';
+import { decodePreviousIntel, decodePreviousKev, decodePreviousSnapshot, hasActorsData, hasMsrcData, pickKev, readPrevious } from './snapshotCarryOver';
+import type { ActorProfile, KevEntry, PatchMonth } from '../types';
 
 const fast = { retryDelayMs: 0 };
 const asIs = (raw: unknown) => (raw && typeof raw === 'object' ? raw : null);
@@ -84,5 +84,14 @@ describe('pickKev', () => {
   it('has no entries and does not write vulns.json when neither could be read', () => {
     expect(pickKev(null, { data: null, error: 'HTTP 503' })).toEqual({ entries: [], source: 'none', write: false });
     expect(pickKev(null, { data: null })).toEqual({ entries: [], source: 'none', write: false });
+  });
+});
+
+describe('hasActorsData / hasMsrcData', () => {
+  it('say an empty result (nothing built, nothing carried over) is not worth writing over the published file', () => {
+    expect(hasActorsData({ actors: [], malware: [], updates: {} })).toBe(false);
+    expect(hasActorsData({ actors: [{ id: 'G0001' } as ActorProfile], malware: [] })).toBe(true);
+    expect(hasMsrcData({ months: [], updates: {}, attempts: { '2026-Dec': '2026-12-10T00:00:00Z' } })).toBe(false);
+    expect(hasMsrcData({ months: [{ id: '2026-Dec' } as PatchMonth] })).toBe(true);
   });
 });

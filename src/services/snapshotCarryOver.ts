@@ -6,7 +6,7 @@
  * write that output, since what it would build without the history is truncated, and the next run would
  * carry the truncated copy over for good. The deploy workflow restores the published copy instead.
  */
-import type { KevEntry, RansomwareIntel } from '../types';
+import type { ActorsData, KevEntry, MsrcData, RansomwareIntel } from '../types';
 
 export interface PreviousRead<T> {
   data: T | null;
@@ -84,3 +84,11 @@ export function pickKev(fresh: KevEntry[] | null, previous: PreviousRead<KevEntr
   if (previous.data?.length) return { entries: previous.data, source: 'previous', write: true };
   return { entries: [], source: 'none', write: false };
 }
+
+/**
+ * Whether this run's actors.json / msrc.json has anything in it. Empty means the upstream fetch failed and there
+ * was nothing to carry over (the published copy couldn't be read): the file is then not written, so the deploy
+ * workflow restores the published one instead of shipping an empty, valid-looking file.
+ */
+export const hasActorsData = (data: ActorsData) => data.actors.length > 0 || data.malware.length > 0;
+export const hasMsrcData = (data: MsrcData) => data.months.length > 0;

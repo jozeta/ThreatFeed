@@ -39,7 +39,7 @@ const { countEntitiesByDay, mergeTrends, pickPreviousTrends, trendsVocab, decode
 const { normalizeGhsa, normalizeGhsaMalware, mergeNpmData, mergeNpmMalware, decodeNpmData, decodeNpmMalware, NPM_RECENT_DAYS, NPM_MALWARE_DAYS } = await import('../src/services/npm/advisories');
 const { ECOSYSTEMS } = await import('../src/services/packages/ecosystems');
 const { buildPopular, decodePopular } = await import('../src/services/packages/popular');
-const { readPrevious, decodePreviousSnapshot, decodePreviousIntel, decodePreviousKev, pickKev } = await import('../src/services/snapshotCarryOver');
+const { readPrevious, decodePreviousSnapshot, decodePreviousIntel, decodePreviousKev, pickKev, hasActorsData, hasMsrcData } = await import('../src/services/snapshotCarryOver');
 const { npmHighImpact, npmTopDependents, npmTopDownloads } = await import('npm-high-impact');
 type Feed = import('../src/types').Feed;
 type FeedHealth = import('../src/types').FeedHealth;
@@ -1126,9 +1126,10 @@ const ransomwareJson = JSON.stringify({ version: 1, generatedAt, ...ransomwareIn
 if (!previousIntelRead.error) writeFileSync(RANSOMWARE_OUT, ransomwareJson);
 const msrc = await msrcPromise;
 const msrcJson = JSON.stringify({ version: 1, generatedAt, ...msrc });
-writeFileSync(MSRC_OUT, msrcJson);
+// Empty only when the fetch failed and the published copy couldn't be read: the workflow restores that copy instead
+if (hasMsrcData(msrc)) writeFileSync(MSRC_OUT, msrcJson);
 const actorsJson = JSON.stringify({ version: 1, ...encodeActors({ ...actors, generatedAt }) });
-writeFileSync(ACTORS_OUT, actorsJson);
+if (hasActorsData(actors)) writeFileSync(ACTORS_OUT, actorsJson);
 const entities = buildEntities({
   kevVendors: kevEntries.map(k => k.vendor),
   groups: Object.entries(intelGroups).map(([key, g]) => ({ key, name: g.name, aliases: g.altNames ?? [] })),
@@ -1199,8 +1200,8 @@ console.log(contentShards
   : `Content shards: not written, previous shards unreadable (${previousShards.failed.map(f => `${f.day}: ${f.error}`).join(', ')}); the workflow keeps the published ones`);
 console.log(`Vulnerabilities: ${vulns.kev.length} KEV entries (${vulns.kev.filter(k => k.cvss).length} with CVSS, ${vulns.kev.filter(k => k.ssvc).length} with SSVC), ${vulns.nvd?.total ?? 'no'} NVD CVEs (${NVD_DAYS}d, ${notable.length} critical), ${watchable.length} CVSS 7–8.9 (${mb(JSON.stringify(vulns.watchable))}), ${advisories.length} GitHub advisories (${ADVISORY_DAYS}d), ${epssTop.length} top-EPSS CVEs, ${Object.keys(exploits).length} with public exploits, ${mb(vulnsJson)}${kevLoad.write ? '' : ' (vulns.json not written: no KEV catalog)'}`);
 console.log(`Ransomware: ${victims.length} leak-site victims (${VICTIM_DAYS}d), ${Object.keys(groups).length} group profiles, ${Object.values(intelGroups).filter(g => g.ttps).length} with TTPs, ${Object.values(intelGroups).filter(g => g.leakSites).length} with leak-site status, ${Object.values(intelGroups).filter(g => g.attack).length} in ATT&CK, ${Object.values(intelGroups).filter(g => g.references).length} in Malpedia, ${Object.values(intelGroups).filter(g => g.cves).length} with CVEs, ${ransomwareIntel.attacks.length} public reports, ${payments?.families.length ?? 0} payment families, ${breaches.length} HIBP breaches, ${mb(ransomwareJson)}${previousIntelRead.error ? ' (ransomware.json not written: the previous one couldn\'t be read)' : ''}`);
-console.log(`Patch Tuesday: ${msrc.months.map(m => `${m.id} ${m.cves.length} CVEs (${m.cves.filter(c => c.exploited).length} exploited)`).join(', ') || 'no data'}, ${mb(msrcJson)}`);
-console.log(`Actors: ${actors.actors.length} threat actors (${actors.actors.filter(a => a.country).length} with a country), ${actors.malware.length} malware and tools (${actors.malware.filter(m => m.malpediaUrl).length} in Malpedia, ${actors.malware.filter(m => !m.attackId).length} Malpedia-only from the news), ${(actorsJson.length / 1024).toFixed(0)} KB${actorsJson.length > 400 * 1024 ? ' (over the 400 KB budget)' : ''}`);
+console.log(`Patch Tuesday: ${msrc.months.map(m => `${m.id} ${m.cves.length} CVEs (${m.cves.filter(c => c.exploited).length} exploited)`).join(', ') || 'no data, msrc.json not written'}, ${mb(msrcJson)}`);
+console.log(`Actors: ${actors.actors.length} threat actors (${actors.actors.filter(a => a.country).length} with a country), ${actors.malware.length} malware and tools (${actors.malware.filter(m => m.malpediaUrl).length} in Malpedia, ${actors.malware.filter(m => !m.attackId).length} Malpedia-only from the news), ${(actorsJson.length / 1024).toFixed(0)} KB${actorsJson.length > 400 * 1024 ? ' (over the 400 KB budget)' : ''}${hasActorsData(actors) ? '' : ', actors.json not written (no data)'}`);
 console.log(`Entities: ${entities.vendors.length} vendors, ${entities.groups.length} groups, ${entities.actors.length} actors, ${entities.malware.length} malware and tools, ${(entitiesJson.length / 1024).toFixed(0)} KB${entitiesJson.length > 80 * 1024 ? ' (over the 80 KB budget)' : ''}`);
 console.log(feedsError
   ? `RSS feeds: not written, ${feedsError}`
