@@ -13,9 +13,16 @@ function simpleHash(str: string): string {
   return Math.abs(hash).toString(36);
 }
 
-export function normalizeUrl(rawUrl: string): string {
+/**
+ * Normalizes an article link. A relative link is resolved against `baseUrl` (the feed's URL); without one it
+ * is dropped, since as an href it would point into the app's own origin. Only http(s) links come out, else ''.
+ */
+export function normalizeUrl(rawUrl: string, baseUrl?: string): string {
+  const trimmed = rawUrl.trim();
+  // new URL('', base) is the base itself: an item without a link must not link to its feed
+  if (!trimmed) return '';
   try {
-    const url = new URL(rawUrl.trim());
+    const url = new URL(trimmed, baseUrl);
     // Strip common tracking parameters
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid', 'gclid'].forEach(param => {
       url.searchParams.delete(param);
@@ -25,7 +32,7 @@ export function normalizeUrl(rawUrl: string): string {
     // Remove trailing slash for normalization consistency
     return url.origin + url.pathname.replace(/\/$/, '') + (url.search || '') + (url.hash || '');
   } catch {
-    return rawUrl.trim();
+    return '';
   }
 }
 
@@ -141,7 +148,7 @@ function buildArticle(feed: Feed, raw: RawFeedItem): Article {
     id: generateArticleId(feed.id, raw.guid, raw.url, raw.title),
     guid: raw.guid,
     title: cleanTitle,
-    url: normalizeUrl(raw.url),
+    url: normalizeUrl(raw.url, feed.url),
     sourceId: feed.id,
     sourceName: feed.name,
     description: cleanSummary.slice(0, 450),

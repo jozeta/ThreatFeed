@@ -29,6 +29,17 @@ describe('URL safety', () => {
     expect(normalizeUrl('https://e.com/a/?utm_source=x')).toBe('https://e.com/a');
   });
 
+  it('resolves relative item links against the feed URL, never against the app', () => {
+    expect(normalizeUrl('/2026/12/post.html', 'https://blog.example/feed.xml')).toBe('https://blog.example/2026/12/post.html');
+    expect(normalizeUrl('/2026/12/post.html')).toBe('');
+    expect(normalizeUrl('javascript:alert(1)', 'https://blog.example/feed.xml')).toBe('');
+    const item = '<item><title>Rel</title><link>/2026/12/post.html</link><guid>rel-1</guid></item>';
+    const [a] = parseFeedXml(rss(item), feed({ url: 'https://blog.example/feed.xml' }));
+    expect(a.url).toBe('https://blog.example/2026/12/post.html');
+    const atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>A</title><id>urn:1</id><link href="posts/a"/></entry></feed>';
+    expect(parseFeedXml(atom, feed({ url: 'https://blog.example/atom/feed.xml' }))[0].url).toBe('https://blog.example/atom/posts/a');
+  });
+
   it('sanitizes imported articles', () => {
     const a = sanitizeStoredArticle({
       id: 'x', title: '<b>T</b>', sourceId: 's', url: 'javascript:alert(1)', image: 'data:image/png;base64,AAA',
