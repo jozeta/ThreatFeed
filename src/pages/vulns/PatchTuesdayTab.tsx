@@ -38,6 +38,21 @@ const ThreatBadges: React.FC<{ c: PatchCve }> = ({ c }) => (
   </>
 );
 
+/** An exploited or disclosed CVE as a chip; it may shrink to the column, truncating the title, so a phone doesn't scroll sideways */
+export const FlaggedCveChip: React.FC<{ c: PatchCve; onOpenCve: (cve: string) => void }> = ({ c, onOpenCve }) => (
+  <li className="min-w-0 max-w-full">
+    <button
+      onClick={() => onOpenCve(c.cve)}
+      title={c.title}
+      className={`flex min-w-0 max-w-full items-center gap-1.5 px-2 py-1 rounded border text-xs font-mono hover:border-theme-accent ${c.exploited ? 'border-rose-500/50 bg-rose-500/10' : 'border-orange-500/40 bg-orange-500/5'}`}
+    >
+      <span className="font-bold text-theme-accent">{c.cve}</span>
+      <span className="min-w-0 shrink max-w-[16rem] truncate font-serif text-theme-text">{c.title.replace(/ Vulnerability$/, '')}</span>
+      <ThreatBadges c={c} />
+    </button>
+  </li>
+);
+
 const MsSeverity: React.FC<{ severity?: string }> = ({ severity }) =>
   severity ? <span className={`inline-block px-1.5 rounded border text-[10px] font-bold uppercase ${SEVERITY_COLOR[severity]}`}>{severity}</span> : <span className="text-theme-text-muted">—</span>;
 
@@ -154,19 +169,7 @@ export const PatchTuesdayTab: React.FC<{ months: PatchMonth[]; stackKeywords: st
         <div>
           <SectionTitle>Exploited or disclosed ({flagged.length})</SectionTitle>
           <ul className="flex flex-wrap gap-2">
-            {flagged.map((c) => (
-              <li key={c.cve}>
-                <button
-                  onClick={() => onOpenCve(c.cve)}
-                  title={c.title}
-                  className={`flex items-center gap-1.5 px-2 py-1 rounded border text-xs font-mono hover:border-theme-accent ${c.exploited ? 'border-rose-500/50 bg-rose-500/10' : 'border-orange-500/40 bg-orange-500/5'}`}
-                >
-                  <span className="font-bold text-theme-accent">{c.cve}</span>
-                  <span className="max-w-[16rem] truncate font-serif text-theme-text">{c.title.replace(/ Vulnerability$/, '')}</span>
-                  <ThreatBadges c={c} />
-                </button>
-              </li>
-            ))}
+            {flagged.map((c) => <FlaggedCveChip key={c.cve} c={c} onOpenCve={onOpenCve} />)}
           </ul>
         </div>
       )}
