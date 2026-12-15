@@ -6,6 +6,8 @@ import { cleanPackageList } from '../npm/packageList';
 import { cleanEcosystemList } from '../packages/entries';
 import { cleanTyposquatDismissed } from '../packages/typosquat';
 import { keepBookmarkText } from '../articles/merge';
+import { FEED_LOG_KEY, feedLogAfterDelete, feedLogAfterSave, feedLogForImport, feedsToDropOnSync } from '../sync/feedSync';
+import { cleanEvents, mergeEvents, type Events } from '../sync/syncLog';
 import { sanitizeArticleState, withSanitizedStateFields, type ArticleStateRecord } from './articleState';
 
 interface ThreatFeedDB extends DBSchema {
@@ -237,26 +239,45 @@ export async function getFeedsFromDB(): Promise<Feed[]> {
   return db.getAll('feeds');
 }
 
+// Feeds that weren't stored before get an add event in the feed log, so a re-added feed beats an older removal in sync
 export async function saveFeedsToDB(feeds: Feed[]): Promise<void> {
   const db = await getDB();
-  const tx = db.transaction('feeds', 'readwrite');
-  await tx.store.clear();
+  const tx = db.transaction(['feeds', 'settings'], 'readwrite');
+  const feedStore = tx.objectStore('feeds');
+  const settingsStore = tx.objectStore('settings');
+  const storedIds = await feedStore.getAllKeys();
+  await feedStore.clear();
   for (const feed of feeds) {
-    await tx.store.put(feed);
+    await feedStore.put(feed);
   }
+  const current = (await settingsStore.get(FEED_LOG_KEY))?.value;
+  await settingsStore.put({ key: FEED_LOG_KEY, value: feedLogAfterSave(current, storedIds, feeds.map(f => f.id), new Date()) });
   await tx.done;
 }
 
 export async function saveSingleFeedToDB(feed: Feed): Promise<void> {
   const db = await getDB();
-  await db.put('feeds', feed);
+  const tx = db.transaction(['feeds', 'settings'], 'readwrite');
+  const feedStore = tx.objectStore('feeds');
+  const settingsStore = tx.objectStore('settings');
+  const isNew = !(await feedStore.getKey(feed.id));
+  await feedStore.put(feed);
+  if (isNew) {
+    const current = (await settingsStore.get(FEED_LOG_KEY))?.value;
+    await settingsStore.put({ key: FEED_LOG_KEY, value: feedLogAfterSave(current, [], [feed.id], new Date()) });
+  }
+  await tx.done;
 }
 
+// Records the removal in the feed log, so Gist sync doesn't bring the feed back from another device
 export async function deleteFeedFromDB(feedId: string): Promise<void> {
   const db = await getDB();
-  const tx = db.transaction(['feeds', 'feedHealth'], 'readwrite');
+  const tx = db.transaction(['feeds', 'feedHealth', 'settings'], 'readwrite');
   await tx.objectStore('feeds').delete(feedId);
   await tx.objectStore('feedHealth').delete(feedId);
+  const settingsStore = tx.objectStore('settings');
+  const current = (await settingsStore.get(FEED_LOG_KEY))?.value;
+  await settingsStore.put({ key: FEED_LOG_KEY, value: feedLogAfterDelete(current, feedId, new Date()) });
   await tx.done;
 }
 
@@ -330,6 +351,7 @@ export async function exportAllThreatFeedData() {
   const feeds = await db.getAll('feeds');
   const articleStates = await db.getAll('articleState');
   const settingsEntry = await db.get('settings', SETTINGS_KEY);
+  const feedLog: Events = cleanEvents((await db.get('settings', FEED_LOG_KEY))?.value) ?? {};
   // Bookmarked articles are included in full: once they drop out of their feed,
   // the state record alone can't bring them back on another device.
   const bookmarkedArticles = (await db.getAll('articles')).filter(a => a.bookmarked);
@@ -338,6 +360,7 @@ export async function exportAllThreatFeedData() {
     version: '1.1',
     exportDate: new Date().toISOString(),
     feeds,
+    feedLog, // feed add/remove events for Gist sync; older backups have none
     articleStates,
     bookmarkedArticles,
     settings: settingsEntry?.value || null,
@@ -380,13 +403,26 @@ export async function importThreatFeedData(data: any, { fromSync = false }: { fr
     : [];
 
   const db = await getDB();
-  const tx = db.transaction(['feeds', 'articleState', 'articles', 'settings'], 'readwrite');
+  const tx = db.transaction(['feeds', 'feedHealth', 'articleState', 'articles', 'settings'], 'readwrite');
 
-  // Import feeds
+  // Import feeds. A sync also deletes feeds removed on another device or replaced by a same-address duplicate
   const feedStore = tx.objectStore('feeds');
+  const settingsStoreForLog = tx.objectStore('settings');
+  const now = new Date();
+  const currentFeedLog = (await settingsStoreForLog.get(FEED_LOG_KEY))?.value;
+  const feedLog = fromSync
+    ? mergeEvents(cleanEvents(currentFeedLog, now), cleanEvents(data.feedLog, now), now)
+    : feedLogForImport(currentFeedLog, data.feedLog, feeds.map((f: Feed) => f.id), now);
+  if (fromSync) {
+    for (const id of feedsToDropOnSync(await feedStore.getAll(), feeds, feedLog)) {
+      await feedStore.delete(id);
+      await tx.objectStore('feedHealth').delete(id);
+    }
+  }
   for (const feed of feeds) {
     await feedStore.put({ ...feed, tags: Array.isArray(feed.tags) ? feed.tags : [], enabled: feed.enabled !== false });
   }
+  await settingsStoreForLog.put({ key: FEED_LOG_KEY, value: feedLog });
 
   const articleStore = tx.objectStore('articles');
   for (const article of articles) {
@@ -420,7 +456,6 @@ export async function importThreatFeedData(data: any, { fromSync = false }: { fr
   // restored, so a later Gist sync doesn't delete restored items again; synced data already carries the merged log
   if (data.settings && typeof data.settings === 'object') {
     const settingsStore = tx.objectStore('settings');
-    const now = new Date();
     const current = await settingsStore.get(SETTINGS_KEY);
     const settings = cleanImportedSettings(data.settings, current?.value, fromSync);
     const syncLog = fromSync ? cleanSyncLog(data.settings.syncLog, now) : syncLogForImport(current?.value?.syncLog, settings, now);

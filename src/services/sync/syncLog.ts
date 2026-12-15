@@ -14,7 +14,7 @@ const PURGE_REMOVED_AFTER_MS = 90 * 24 * 60 * 60 * 1000;
 // An event further in the future than this is garbled or from a badly skewed clock: it would win every merge and never be purged
 const MAX_FUTURE_MS = 24 * 60 * 60 * 1000;
 
-type Events = Record<string, SyncEvent>;
+export type Events = Record<string, SyncEvent>;
 
 const termKey = (term: string) => term.trim().toLowerCase();
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -68,22 +68,27 @@ export function withoutDeletedRules(rules: AlertRule[], log: SyncLog): AlertRule
   });
 }
 
+/** Latest event per key from both event maps (a removal wins a tie); removals older than 90 days are purged */
+export function mergeEvents(a: Events | undefined, b: Events | undefined, now: Date): Events {
+  const cutoff = now.getTime() - PURGE_REMOVED_AFTER_MS;
+  const merged = new Map<string, SyncEvent>();
+  for (const events of [a, b]) {
+    for (const [key, event] of Object.entries(events || {})) {
+      const have = merged.get(key);
+      const t = Date.parse(event.at);
+      const haveT = have ? Date.parse(have.at) : -Infinity;
+      if (t > haveT || (t === haveT && event.removed)) merged.set(key, event);
+    }
+  }
+  return Object.fromEntries([...merged].filter(([, e]) => !e.removed || Date.parse(e.at) >= cutoff));
+}
+
 /** Latest event per key from both logs (a removal wins a tie); removals older than 90 days are purged */
 export function mergeSyncLogs(a: SyncLog | undefined, b: SyncLog | undefined, now: Date): SyncLog {
-  const cutoff = now.getTime() - PURGE_REMOVED_AFTER_MS;
   const out: SyncLog = {};
   for (const collection of COLLECTIONS) {
-    const merged = new Map<string, SyncEvent>();
-    for (const events of [a?.[collection], b?.[collection]]) {
-      for (const [key, event] of Object.entries(events || {})) {
-        const have = merged.get(key);
-        const t = Date.parse(event.at);
-        const haveT = have ? Date.parse(have.at) : -Infinity;
-        if (t > haveT || (t === haveT && event.removed)) merged.set(key, event);
-      }
-    }
-    const kept = [...merged].filter(([, e]) => !e.removed || Date.parse(e.at) >= cutoff);
-    if (kept.length) out[collection] = Object.fromEntries(kept);
+    const kept = mergeEvents(a?.[collection], b?.[collection], now);
+    if (Object.keys(kept).length) out[collection] = kept;
   }
   return out;
 }
@@ -103,19 +108,24 @@ export function syncLogForImport(current: unknown, imported: Partial<UserSetting
   return log;
 }
 
+/** Validates untrusted events: malformed entries and events dated more than a day ahead are dropped */
+export function cleanEvents(raw: unknown, now: Date = new Date()): Events | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const latest = now.getTime() + MAX_FUTURE_MS;
+  const kept = Object.entries(raw).filter(([, e]) =>
+    e && typeof e === 'object' && typeof e.removed === 'boolean' && typeof e.at === 'string' && Date.parse(e.at) <= latest,
+  ) as [string, SyncEvent][];
+  // fromEntries defines own properties, so a "__proto__" key stays an ordinary entry
+  return Object.fromEntries(kept.map(([k, e]) => [k, { removed: e.removed, at: e.at }]));
+}
+
 /** Validates an untrusted (synced or imported) log: unknown collections, malformed entries and events dated more than a day ahead are dropped */
 export function cleanSyncLog(raw: unknown, now: Date = new Date()): SyncLog | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-  const latest = now.getTime() + MAX_FUTURE_MS;
   const out: SyncLog = {};
   for (const collection of COLLECTIONS) {
-    const events = (raw as Record<string, unknown>)[collection];
-    if (!events || typeof events !== 'object' || Array.isArray(events)) continue;
-    const kept = Object.entries(events).filter(([, e]) =>
-      e && typeof e === 'object' && typeof e.removed === 'boolean' && typeof e.at === 'string' && Date.parse(e.at) <= latest,
-    ) as [string, SyncEvent][];
-    // fromEntries defines own properties, so a "__proto__" key stays an ordinary entry
-    if (kept.length) out[collection] = Object.fromEntries(kept.map(([k, e]) => [k, { removed: e.removed, at: e.at }]));
+    const kept = cleanEvents((raw as Record<string, unknown>)[collection], now);
+    if (kept && Object.keys(kept).length) out[collection] = kept;
   }
   return out;
 }

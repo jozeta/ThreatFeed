@@ -32,7 +32,7 @@ describe('mergeSyncData', () => {
 
   it('unions feeds, bookmarked articles and keyword lists', () => {
     const local = data({ feeds: [feed({ id: 'x' })], bookmarkedArticles: [article('1')], settings: { watchlistKeywords: ['LockBit'], stackKeywords: [], mutedKeywords: [], savedSearches: [], bookmarkFolders: ['General'] } });
-    const remote = data({ feeds: [feed({ id: 'x', name: 'Renamed' }), feed({ id: 'y' })], bookmarkedArticles: [article('2')], settings: { watchlistKeywords: ['Akira'], stackKeywords: ['Okta'] } });
+    const remote = data({ feeds: [feed({ id: 'x', name: 'Renamed' }), feed({ id: 'y', url: 'https://example.org/other' })], bookmarkedArticles: [article('2')], settings: { watchlistKeywords: ['Akira'], stackKeywords: ['Okta'] } });
     const merged = mergeSyncData(local as any, remote);
     expect(merged.feeds.map(f => f.id)).toEqual(['x', 'y']);
     expect(merged.feeds[0].name).toBe('Test Feed'); // local wins on conflict
@@ -201,5 +201,23 @@ describe('mergeSyncData untrusted article state', () => {
     expect(merged.bookmarkedArticles.map(a => a.id)).toEqual(['2']);
     expect(merged.bookmarkedArticles[0].bookmarkNotes).toBeUndefined();
     expect(merged.bookmarkedArticles[0].customTags).toEqual([]);
+  });
+});
+
+describe('mergeSyncData feeds (removals and duplicates)', () => {
+  it('honours a feed removal recorded on either device and carries the log onward', () => {
+    const at = new Date(Date.now() - 86_400_000).toISOString();
+    const a = data({ feeds: [feed({ id: 'x' })], feedLog: { 'custom-1-a': { removed: true, at } } });
+    const b = data({ feeds: [feed({ id: 'x' }), feed({ id: 'custom-1-a', url: 'https://other.test/rss' })] });
+    for (const merged of [mergeSyncData(a as any, b as any) as any, mergeSyncData(b as any, a as any) as any]) {
+      expect(merged.feeds.map((f: any) => f.id)).toEqual(['x']);
+      expect(merged.feedLog['custom-1-a'].removed).toBe(true);
+    }
+  });
+
+  it('keeps a single copy of the same URL added on two devices', () => {
+    const a = data({ feeds: [feed({ id: 'custom-200-a', url: 'https://Dup.test/feed/' })] });
+    const b = data({ feeds: [feed({ id: 'custom-100-b', url: 'https://dup.test/feed' })] });
+    expect((mergeSyncData(a as any, b as any) as any).feeds.map((f: any) => f.id)).toEqual(['custom-100-b']);
   });
 });

@@ -1,6 +1,7 @@
 import { cleanRuleList } from '../intelligence/alertRules';
 import type { AlertRule, SyncLog } from '../../types';
-import { cleanSyncLog, mergeSyncedList, mergeSyncLogs, withoutDeletedRules, type SyncedList } from './syncLog';
+import { cleanEvents, cleanSyncLog, mergeEvents, mergeSyncedList, mergeSyncLogs, withoutDeletedRules, type SyncedList } from './syncLog';
+import { mergeFeeds } from './feedSync';
 import { exportAllThreatFeedData, getStoredValue, importThreatFeedData, saveStoredValue } from '../storage/indexeddb';
 import { sanitizeArticleState, withSanitizedStateFields } from '../storage/articleState';
 import { sanitizeStoredArticle } from '../rss/sanitizer';
@@ -55,8 +56,10 @@ export function mergeSyncData(local: SyncData, remote: Partial<SyncData>): SyncD
     if (!mine || stateTime(s) > stateTime(mine)) states.set(s.id, s);
   }
 
-  const feeds = new Map(local.feeds.map(f => [f.id, f]));
-  for (const f of remote.feeds || []) if (!feeds.has(f.id)) feeds.set(f.id, f);
+  // Feeds: union minus removals recorded on either device, one feed per address (older Gist files have no feed log)
+  const now = new Date();
+  const feedLog = mergeEvents(cleanEvents(local.feedLog, now), cleanEvents(remote.feedLog, now), now);
+  const feeds = mergeFeeds(local.feeds, remote.feeds, feedLog);
 
   const articles = new Map(local.bookmarkedArticles.map(a => [a.id, a]));
   for (const raw of asArray(remote.bookmarkedArticles)) {
@@ -67,7 +70,6 @@ export function mergeSyncData(local: SyncData, remote: Partial<SyncData>): SyncD
   // The OSV lookup sends package names to a third party: it is a per-device opt-in and never arrives through sync
   let settings = local.settings || (remote.settings ? { ...remote.settings, npmOsvLookup: false } : null);
   if (local.settings && remote.settings) {
-    const now = new Date();
     const syncLog = mergeSyncLogs(cleanSyncLog(local.settings.syncLog, now), cleanSyncLog(remote.settings.syncLog, now), now);
     const list = (key: SyncedList) =>
       mergeSyncedList(local.settings![key], remote.settings![key], syncLog[key] || {});
@@ -90,7 +92,8 @@ export function mergeSyncData(local: SyncData, remote: Partial<SyncData>): SyncD
   return {
     ...local,
     exportDate: new Date().toISOString(),
-    feeds: [...feeds.values()],
+    feeds,
+    feedLog,
     articleStates: [...states.values()],
     bookmarkedArticles: [...articles.values()],
     settings,
