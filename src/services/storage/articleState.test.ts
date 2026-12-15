@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeArticleState, withSanitizedStateFields } from './articleState';
+import { isStateExpired, sanitizeArticleState, statesToKeep, staleStateIds, withSanitizedStateFields } from './articleState';
 import { article } from '../../test/fixtures';
 
 describe('sanitizeArticleState', () => {
@@ -51,5 +51,36 @@ describe('withSanitizedStateFields', () => {
     expect(cleaned.customTags).toEqual(['ok']);
     expect(cleaned.title).toBe('Article 1');
     expect(cleaned.bookmarked).toBe(true);
+  });
+});
+
+describe('article state pruning', () => {
+  const now = new Date('2026-12-15T12:00:00Z');
+  const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString();
+  const read = (id: string, d: number, extra: object = {}) => ({ id, read: true, viewed: true, bookmarked: false, readAt: daysAgo(d), updatedAt: daysAgo(d), ...extra });
+
+  it('expires plain read/viewed states older than the article age limit', () => {
+    expect(isStateExpired(read('a', 31), now, 30)).toBe(true);
+    expect(isStateExpired(read('a', 29), now, 30)).toBe(false);
+    expect(isStateExpired({ id: 'legacy', read: true, viewed: false, bookmarked: false }, now, 30)).toBe(true);
+  });
+
+  it('never expires bookmarks, tags, notes or folders, nor anything when the age limit is off', () => {
+    expect(isStateExpired(read('b', 400, { bookmarked: true }), now, 30)).toBe(false);
+    expect(isStateExpired(read('t', 400, { customTags: ['apt'] }), now, 30)).toBe(false);
+    expect(isStateExpired(read('n', 400, { bookmarkNotes: 'why' }), now, 30)).toBe(false);
+    expect(isStateExpired(read('f', 400, { bookmarkFolder: 'Work' }), now, 30)).toBe(false);
+    expect(isStateExpired(read('x', 400), now, 0)).toBe(false);
+    expect(isStateExpired(read('t', 400, { customTags: [] }), now, 30)).toBe(true);
+  });
+
+  it('prunes only expired states whose article is gone', () => {
+    const states = [read('old-gone', 60), read('old-cached', 60), read('new-gone', 1), read('saved', 60, { bookmarked: true })];
+    expect(staleStateIds(states, new Set(['old-cached']), now, 30)).toEqual(['old-gone']);
+  });
+
+  it('exports the same states that survive pruning', () => {
+    const states = [read('old-gone', 60), read('old-cached', 60), read('new-gone', 1), read('saved', 60, { bookmarked: true })];
+    expect(statesToKeep(states, new Set(['old-cached']), now, 30).map(s => s.id)).toEqual(['old-cached', 'new-gone', 'saved']);
   });
 });

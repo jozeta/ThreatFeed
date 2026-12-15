@@ -3,7 +3,7 @@ import type { AlertRule, SyncLog } from '../../types';
 import { cleanEvents, cleanSyncLog, mergeEvents, mergeSyncedList, mergeSyncLogs, withoutDeletedRules, type SyncedList } from './syncLog';
 import { mergeFeeds } from './feedSync';
 import { exportAllThreatFeedData, getStoredValue, importThreatFeedData, saveStoredValue } from '../storage/indexeddb';
-import { sanitizeArticleState, withSanitizedStateFields } from '../storage/articleState';
+import { isStateExpired, sanitizeArticleState, withSanitizedStateFields } from '../storage/articleState';
 import { sanitizeStoredArticle } from '../rss/sanitizer';
 
 /**
@@ -47,17 +47,20 @@ export function mergeAlertRules(local: AlertRule[], remote: AlertRule[], syncLog
  * (the latest add/remove across both devices wins; data from before the log existed merges as a plain union).
  */
 export function mergeSyncData(local: SyncData, remote: Partial<SyncData>): SyncData {
+  const now = new Date();
+  const maxAgeDays = typeof local.settings?.maxArticleAgeDays === 'number' ? local.settings.maxArticleAgeDays : 30;
   const states = new Map<string, ArticleState>(local.articleStates.map(s => [s.id, s]));
   // The Gist is untrusted: remote states and articles are validated before they can win a merge or be pushed back
   for (const raw of asArray(remote.articleStates)) {
     const s = sanitizeArticleState(raw);
     if (!s) continue;
     const mine = states.get(s.id);
+    // A plain read state older than the article age limit is not taken in (this device would prune it anyway)
+    if (!mine && isStateExpired(s, now, maxAgeDays)) continue;
     if (!mine || stateTime(s) > stateTime(mine)) states.set(s.id, s);
   }
 
   // Feeds: union minus removals recorded on either device, one feed per address (older Gist files have no feed log)
-  const now = new Date();
   const feedLog = mergeEvents(cleanEvents(local.feedLog, now), cleanEvents(remote.feedLog, now), now);
   const feeds = mergeFeeds(local.feeds, remote.feeds, feedLog);
 

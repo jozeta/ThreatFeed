@@ -21,7 +21,7 @@ describe('mergeSyncData', () => {
     const remote = data({ articleStates: [
       { id: 'a', read: true, viewed: true, bookmarked: true, bookmarkedAt: '2026-10-27T00:00:00Z', updatedAt: '2026-10-27T00:00:00Z' },
       { id: 'b', read: true, viewed: true, bookmarked: false, readAt: '2026-10-20T00:00:00Z', updatedAt: '2026-10-20T00:00:00Z' },
-      { id: 'c', read: true, viewed: false, bookmarked: false, updatedAt: '2026-10-20T00:00:00Z' },
+      { id: 'c', read: true, viewed: false, bookmarked: false, updatedAt: new Date().toISOString() },
     ] });
     const merged = mergeSyncData(local, remote);
     const byId = Object.fromEntries(merged.articleStates.map(s => [s.id, s]));
@@ -219,5 +219,18 @@ describe('mergeSyncData feeds (removals and duplicates)', () => {
     const a = data({ feeds: [feed({ id: 'custom-200-a', url: 'https://Dup.test/feed/' })] });
     const b = data({ feeds: [feed({ id: 'custom-100-b', url: 'https://dup.test/feed' })] });
     expect((mergeSyncData(a as any, b as any) as any).feeds.map((f: any) => f.id)).toEqual(['custom-100-b']);
+  });
+});
+
+describe('mergeSyncData expired article states', () => {
+  it('does not take in plain read states older than the article age limit, but keeps bookmarks and local states', () => {
+    const old = new Date(Date.now() - 60 * 86_400_000).toISOString();
+    const local = data({ settings: { maxArticleAgeDays: 30 }, articleStates: [{ id: 'mine', read: true, viewed: false, bookmarked: false, updatedAt: old }] });
+    const remote = data({ articleStates: [
+      { id: 'stale', read: true, viewed: true, bookmarked: false, updatedAt: old },
+      { id: 'saved', read: true, viewed: true, bookmarked: true, updatedAt: old },
+      { id: 'fresh', read: true, viewed: false, bookmarked: false, updatedAt: new Date().toISOString() },
+    ] });
+    expect(mergeSyncData(local as any, remote as any).articleStates.map(s => s.id).sort()).toEqual(['fresh', 'mine', 'saved']);
   });
 });

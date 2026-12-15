@@ -8,7 +8,7 @@ import { cleanTyposquatDismissed } from '../packages/typosquat';
 import { keepBookmarkText } from '../articles/merge';
 import { FEED_LOG_KEY, feedLogAfterDelete, feedLogAfterSave, feedLogForImport, feedsToDropOnSync } from '../sync/feedSync';
 import { cleanEvents, mergeEvents, type Events } from '../sync/syncLog';
-import { sanitizeArticleState, withSanitizedStateFields, type ArticleStateRecord } from './articleState';
+import { sanitizeArticleState, staleStateIds, statesToKeep, withSanitizedStateFields, type ArticleStateRecord } from './articleState';
 
 interface ThreatFeedDB extends DBSchema {
   articles: {
@@ -130,11 +130,28 @@ export async function getArticleStateIds(): Promise<Set<string>> {
   return new Set(await db.getAllKeys('articleState'));
 }
 
+const articleAgeLimit = (settings: Partial<UserSettings> | undefined) =>
+  typeof settings?.maxArticleAgeDays === 'number' ? settings.maxArticleAgeDays : 30;
+
+let statesSweptThisSession = false;
+
+/**
+ * Deletes pruned articles, then the read/viewed states that no longer matter: article gone and the state older than
+ * the article age limit. Bookmarked, tagged, annotated and filed states are always kept. The state sweep also runs
+ * once per session when nothing is pruned, to clear records left behind by earlier versions.
+ */
 export async function deleteArticlesFromDB(ids: string[]): Promise<void> {
-  if (ids.length === 0) return;
+  if (ids.length === 0 && statesSweptThisSession) return;
+  statesSweptThisSession = true;
   const db = await getDB();
-  const tx = db.transaction('articles', 'readwrite');
-  await Promise.all([...ids.map(id => tx.store.delete(id)), tx.done]);
+  const tx = db.transaction(['articles', 'articleState', 'settings'], 'readwrite');
+  const articleStore = tx.objectStore('articles');
+  const stateStore = tx.objectStore('articleState');
+  for (const id of ids) await articleStore.delete(id);
+  const maxAgeDays = articleAgeLimit((await tx.objectStore('settings').get(SETTINGS_KEY))?.value);
+  const articleIds = new Set(await articleStore.getAllKeys());
+  for (const id of staleStateIds(await stateStore.getAll(), articleIds, new Date(), maxAgeDays)) await stateStore.delete(id);
+  await tx.done;
 }
 
 export async function updateArticleStateInDB(
@@ -349,8 +366,10 @@ export async function saveSettingsToDB(settings: UserSettings): Promise<void> {
 export async function exportAllThreatFeedData() {
   const db = await getDB();
   const feeds = await db.getAll('feeds');
-  const articleStates = await db.getAll('articleState');
   const settingsEntry = await db.get('settings', SETTINGS_KEY);
+  // Only states worth keeping: bookmarked/tagged/annotated, recent, or for an article still cached
+  const articleIds = new Set(await db.getAllKeys('articles'));
+  const articleStates = statesToKeep(await db.getAll('articleState'), articleIds, new Date(), articleAgeLimit(settingsEntry?.value));
   const feedLog: Events = cleanEvents((await db.get('settings', FEED_LOG_KEY))?.value) ?? {};
   // Bookmarked articles are included in full: once they drop out of their feed,
   // the state record alone can't bring them back on another device.

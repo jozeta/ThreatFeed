@@ -84,3 +84,29 @@ export function withSanitizedStateFields(a: Article): Article {
   const { customTags, readAt, viewedAt, bookmarkedAt, bookmarkFolder, bookmarkNotes } = cleanOptionalFields(raw);
   return { ...a, customTags, readAt, viewedAt, bookmarkedAt, bookmarkFolder, bookmarkNotes };
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Bookmarked, tagged, annotated or filed: user content that is never pruned */
+export const hasUserContent = (s: ArticleStateRecord) =>
+  s.bookmarked || !!s.customTags?.length || !!s.bookmarkNotes || !!s.bookmarkFolder;
+
+/** The latest time the state changed (0 for records from before timestamps were kept) */
+export const lastStateChange = (s: ArticleStateRecord) =>
+  Math.max(0, ...[s.updatedAt, s.readAt, s.viewedAt, s.bookmarkedAt].map(t => (t ? Date.parse(t) || 0 : 0)));
+
+/** A plain read/viewed state last changed longer ago than the article age limit (0 = unlimited: never) */
+export function isStateExpired(s: ArticleStateRecord, now: Date, maxAgeDays: number): boolean {
+  if (!(maxAgeDays > 0) || hasUserContent(s)) return false;
+  return lastStateChange(s) < now.getTime() - maxAgeDays * DAY_MS;
+}
+
+/** Ids of states to delete: expired and their article no longer cached */
+export function staleStateIds(states: ArticleStateRecord[], articleIds: Set<string>, now: Date, maxAgeDays: number): string[] {
+  return states.filter(s => !articleIds.has(s.id) && isStateExpired(s, now, maxAgeDays)).map(s => s.id);
+}
+
+/** States worth exporting or syncing: the ones pruning would keep */
+export function statesToKeep<T extends ArticleStateRecord>(states: T[], articleIds: Set<string>, now: Date, maxAgeDays: number): T[] {
+  return states.filter(s => articleIds.has(s.id) || !isStateExpired(s, now, maxAgeDays));
+}
