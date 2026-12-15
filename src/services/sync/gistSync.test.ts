@@ -21,7 +21,7 @@ describe('mergeSyncData', () => {
     const remote = data({ articleStates: [
       { id: 'a', read: true, viewed: true, bookmarked: true, bookmarkedAt: '2026-10-27T00:00:00Z', updatedAt: '2026-10-27T00:00:00Z' },
       { id: 'b', read: true, viewed: true, bookmarked: false, readAt: '2026-10-20T00:00:00Z', updatedAt: '2026-10-20T00:00:00Z' },
-      { id: 'c', read: true, viewed: false, bookmarked: false, updatedAt: '2026-10-20T00:00:00Z' },
+      { id: 'c', read: true, viewed: false, bookmarked: false, updatedAt: new Date().toISOString() },
     ] });
     const merged = mergeSyncData(local, remote);
     const byId = Object.fromEntries(merged.articleStates.map(s => [s.id, s]));
@@ -32,7 +32,7 @@ describe('mergeSyncData', () => {
 
   it('unions feeds, bookmarked articles and keyword lists', () => {
     const local = data({ feeds: [feed({ id: 'x' })], bookmarkedArticles: [article('1')], settings: { watchlistKeywords: ['LockBit'], stackKeywords: [], mutedKeywords: [], savedSearches: [], bookmarkFolders: ['General'] } });
-    const remote = data({ feeds: [feed({ id: 'x', name: 'Renamed' }), feed({ id: 'y' })], bookmarkedArticles: [article('2')], settings: { watchlistKeywords: ['Akira'], stackKeywords: ['Okta'] } });
+    const remote = data({ feeds: [feed({ id: 'x', name: 'Renamed' }), feed({ id: 'y', url: 'https://example.org/other' })], bookmarkedArticles: [article('2')], settings: { watchlistKeywords: ['Akira'], stackKeywords: ['Okta'] } });
     const merged = mergeSyncData(local as any, remote);
     expect(merged.feeds.map(f => f.id)).toEqual(['x', 'y']);
     expect(merged.feeds[0].name).toBe('Test Feed'); // local wins on conflict
@@ -183,5 +183,54 @@ describe('mergeAlertRules', () => {
     const merged = mergeSyncData(local as any, remote) as any;
     expect(merged.settings.alertRules.map((r: AlertRule) => r.id).sort()).toEqual(['l', 'r']);
     expect(merged.settings.alertGapHours).toBe(4);
+  });
+});
+
+describe('mergeSyncData untrusted article state', () => {
+  it('validates remote states and bookmarked articles, so a malformed one is neither applied nor pushed back', () => {
+    const remote = data({
+      articleStates: [
+        { id: 'a', read: true, viewed: false, bookmarked: true, customTags: 'x', bookmarkNotes: {}, updatedAt: '2026-10-20T00:00:00Z' },
+        { id: 5, read: true },
+        'junk',
+      ],
+      bookmarkedArticles: [{ ...article('2', { bookmarked: true }), bookmarkNotes: {}, customTags: 'x' }, { id: 3 }],
+    });
+    const merged = mergeSyncData(data({}) as any, remote as any);
+    expect(merged.articleStates).toEqual([{ id: 'a', read: true, viewed: false, bookmarked: true, updatedAt: '2026-10-20T00:00:00Z' }]);
+    expect(merged.bookmarkedArticles.map(a => a.id)).toEqual(['2']);
+    expect(merged.bookmarkedArticles[0].bookmarkNotes).toBeUndefined();
+    expect(merged.bookmarkedArticles[0].customTags).toEqual([]);
+  });
+});
+
+describe('mergeSyncData feeds (removals and duplicates)', () => {
+  it('honours a feed removal recorded on either device and carries the log onward', () => {
+    const at = new Date(Date.now() - 86_400_000).toISOString();
+    const a = data({ feeds: [feed({ id: 'x' })], feedLog: { 'custom-1-a': { removed: true, at } } });
+    const b = data({ feeds: [feed({ id: 'x' }), feed({ id: 'custom-1-a', url: 'https://other.test/rss' })] });
+    for (const merged of [mergeSyncData(a as any, b as any) as any, mergeSyncData(b as any, a as any) as any]) {
+      expect(merged.feeds.map((f: any) => f.id)).toEqual(['x']);
+      expect(merged.feedLog['custom-1-a'].removed).toBe(true);
+    }
+  });
+
+  it('keeps a single copy of the same URL added on two devices', () => {
+    const a = data({ feeds: [feed({ id: 'custom-200-a', url: 'https://Dup.test/feed/' })] });
+    const b = data({ feeds: [feed({ id: 'custom-100-b', url: 'https://dup.test/feed' })] });
+    expect((mergeSyncData(a as any, b as any) as any).feeds.map((f: any) => f.id)).toEqual(['custom-100-b']);
+  });
+});
+
+describe('mergeSyncData expired article states', () => {
+  it('does not take in plain read states older than the article age limit, but keeps bookmarks and local states', () => {
+    const old = new Date(Date.now() - 60 * 86_400_000).toISOString();
+    const local = data({ settings: { maxArticleAgeDays: 30 }, articleStates: [{ id: 'mine', read: true, viewed: false, bookmarked: false, updatedAt: old }] });
+    const remote = data({ articleStates: [
+      { id: 'stale', read: true, viewed: true, bookmarked: false, updatedAt: old },
+      { id: 'saved', read: true, viewed: true, bookmarked: true, updatedAt: old },
+      { id: 'fresh', read: true, viewed: false, bookmarked: false, updatedAt: new Date().toISOString() },
+    ] });
+    expect(mergeSyncData(local as any, remote as any).articleStates.map(s => s.id).sort()).toEqual(['fresh', 'mine', 'saved']);
   });
 });

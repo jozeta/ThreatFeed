@@ -1,7 +1,10 @@
 import { cleanRuleList } from '../intelligence/alertRules';
 import type { AlertRule, SyncLog } from '../../types';
-import { cleanSyncLog, mergeSyncedList, mergeSyncLogs, withoutDeletedRules, type SyncedList } from './syncLog';
+import { cleanEvents, cleanSyncLog, mergeEvents, mergeSyncedList, mergeSyncLogs, withoutDeletedRules, type SyncedList } from './syncLog';
+import { mergeFeeds } from './feedSync';
 import { exportAllThreatFeedData, getStoredValue, importThreatFeedData, saveStoredValue } from '../storage/indexeddb';
+import { isStateExpired, sanitizeArticleState, withSanitizedStateFields } from '../storage/articleState';
+import { sanitizeStoredArticle } from '../rss/sanitizer';
 
 /**
  * Cross-device sync through a private GitHub Gist. The token lives in its own IndexedDB record,
@@ -15,6 +18,8 @@ export interface GistSyncConfig {
 
 type SyncData = Awaited<ReturnType<typeof exportAllThreatFeedData>>;
 type ArticleState = SyncData['articleStates'][number];
+
+const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 const CONFIG_KEY = 'gistSync';
 const FILE_NAME = 'threatfeed-sync.json';
@@ -42,22 +47,32 @@ export function mergeAlertRules(local: AlertRule[], remote: AlertRule[], syncLog
  * (the latest add/remove across both devices wins; data from before the log existed merges as a plain union).
  */
 export function mergeSyncData(local: SyncData, remote: Partial<SyncData>): SyncData {
+  const now = new Date();
+  const maxAgeDays = typeof local.settings?.maxArticleAgeDays === 'number' ? local.settings.maxArticleAgeDays : 30;
   const states = new Map<string, ArticleState>(local.articleStates.map(s => [s.id, s]));
-  for (const s of remote.articleStates || []) {
+  // The Gist is untrusted: remote states and articles are validated before they can win a merge or be pushed back
+  for (const raw of asArray(remote.articleStates)) {
+    const s = sanitizeArticleState(raw);
+    if (!s) continue;
     const mine = states.get(s.id);
+    // A plain read state older than the article age limit is not taken in (this device would prune it anyway)
+    if (!mine && isStateExpired(s, now, maxAgeDays)) continue;
     if (!mine || stateTime(s) > stateTime(mine)) states.set(s.id, s);
   }
 
-  const feeds = new Map(local.feeds.map(f => [f.id, f]));
-  for (const f of remote.feeds || []) if (!feeds.has(f.id)) feeds.set(f.id, f);
+  // Feeds: union minus removals recorded on either device, one feed per address (older Gist files have no feed log)
+  const feedLog = mergeEvents(cleanEvents(local.feedLog, now), cleanEvents(remote.feedLog, now), now);
+  const feeds = mergeFeeds(local.feeds, remote.feeds, feedLog);
 
   const articles = new Map(local.bookmarkedArticles.map(a => [a.id, a]));
-  for (const a of remote.bookmarkedArticles || []) if (!articles.has(a.id)) articles.set(a.id, a);
+  for (const raw of asArray(remote.bookmarkedArticles)) {
+    const a = sanitizeStoredArticle(raw);
+    if (a && !articles.has(a.id)) articles.set(a.id, withSanitizedStateFields(a));
+  }
 
   // The OSV lookup sends package names to a third party: it is a per-device opt-in and never arrives through sync
   let settings = local.settings || (remote.settings ? { ...remote.settings, npmOsvLookup: false } : null);
   if (local.settings && remote.settings) {
-    const now = new Date();
     const syncLog = mergeSyncLogs(cleanSyncLog(local.settings.syncLog, now), cleanSyncLog(remote.settings.syncLog, now), now);
     const list = (key: SyncedList) =>
       mergeSyncedList(local.settings![key], remote.settings![key], syncLog[key] || {});
@@ -80,7 +95,8 @@ export function mergeSyncData(local: SyncData, remote: Partial<SyncData>): SyncD
   return {
     ...local,
     exportDate: new Date().toISOString(),
-    feeds: [...feeds.values()],
+    feeds,
+    feedLog,
     articleStates: [...states.values()],
     bookmarkedArticles: [...articles.values()],
     settings,
