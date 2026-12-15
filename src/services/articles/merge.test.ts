@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyMergeResult, bookmarksMissingText, hasFallbackDate, findDemoBookmarks, keepBookmarkText, mergeFetchedArticles } from './merge';
+import { applyMergeResult, bookmarksMissingText, fromCurrentFeeds, hasFallbackDate, findDemoBookmarks, keepBookmarkText, mergeFetchedArticles } from './merge';
 import { deduplicateArticles } from './deduplication';
 import { article } from '../../test/fixtures';
 import type { Article } from '../../types';
@@ -180,5 +180,12 @@ describe('undated articles', () => {
   it('take a real date from the feed once it has one', () => {
     const dated = article('u', { publishedAt: '2026-12-14T00:00:00.000Z', fetchedAt: later });
     expect(mergeFetchedArticles([stored], [dated], 0)[0].publishedAt).toBe('2026-12-14T00:00:00.000Z');
+  });
+});
+
+describe('fromCurrentFeeds', () => {
+  it('drops fetched items whose feed was removed while the refresh ran', () => {
+    const fetched = [article('a', { sourceId: 'kept' }), article('b', { sourceId: 'removed' }), article('c', { sourceId: 'kept' })];
+    expect(fromCurrentFeeds(fetched, [{ id: 'kept' }, { id: 'other' }]).map(a => a.id)).toEqual(['a', 'c']);
   });
 });

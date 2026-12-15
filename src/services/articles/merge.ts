@@ -1,4 +1,4 @@
-import { Article } from '../../types';
+import { Article, Feed } from '../../types';
 import { deduplicateArticles } from './deduplication';
 
 // Fields owned by the user rather than the feed; a re-fetched copy must never reset them.
@@ -17,6 +17,12 @@ const USER_STATE_KEYS = [
 /** Undated feed items get their fetch time as publishedAt (see the parser's buildArticle); this tells them apart. */
 export function hasFallbackDate(article: Pick<Article, 'publishedAt' | 'fetchedAt'>): boolean {
   return !!article.fetchedAt && article.publishedAt === article.fetchedAt;
+}
+
+/** Fetched articles of feeds still subscribed; those of a feed removed while the refresh ran are dropped. */
+export function fromCurrentFeeds(articles: Article[], feeds: Pick<Feed, 'id'>[]): Article[] {
+  const ids = new Set(feeds.map(f => f.id));
+  return articles.filter(a => ids.has(a.sourceId));
 }
 
 function withUserState(fresh: Article, existing: Article): Article {
