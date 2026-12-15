@@ -6,6 +6,20 @@ The project has no tagged releases yet, so changes before 1.0.1 are grouped by d
 
 ## Unreleased
 
+- Data job: a previous `snapshot.json` or `ransomware.json` that can't be read (anything but a 404) is retried, and if it still fails that file isn't written this run, so the 90-day victim history and per-group intel are no longer truncated for good; the deploy restores the published `snapshot`, `ransomware`, `vulns` and `nvd-cache` files when they are missing
+- Data job: a failed CISA KEV download falls back to the published KEV list instead of publishing an empty one; an empty `actors.json` or `msrc.json` is no longer written
+- The deploy workflow gives Pages and OIDC permissions to the deploy job only; the build job is read-only
+- Backups and Gist sync validate every article state field (tags, folder, notes, timestamps), so a malformed backup can no longer crash Saved or the reader
+- Gist sync carries custom feed removals (a new `feedLog`, ignored by older versions) and keeps one feed per address
+- Read/viewed states of articles that are gone and older than the article age limit are pruned, and left out of backups and sync (bookmarked, tagged, filed or annotated ones are always kept)
+- A proxy's `Retry-After` is honoured (up to 15 minutes): a proxy paused longer than 30 s is skipped for the rest of the refresh instead of being retried for every feed
+- Feed Health keeps a feed's last success time after a failed fetch; relative item links resolve against the feed URL; undated items keep their first-seen date instead of jumping to the top on every refresh; a feed removed during a refresh doesn't come back until reload
+- Reader Next/Prev (j/k) walk the list the article was opened from (Saved, Briefing, My Feed, Vulns, Ransomware, panels); browser or phone Back closes the reader
+- Opening Unread no longer leaves the front page filtered to unread after Back
+- Alert notifications are shown through the service worker (needed on Android), and clicking one opens the matching view
+- The NVD daily chart includes today before 12:00 UTC; the System theme follows the OS light/dark switch; Patch Tuesday CVE chips fit a 375 px screen
+- DOMPurify updated to 3.5.1 (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j; ThreatFeed doesn't use the affected `SAFE_FOR_TEMPLATES` option)
+
 ## 1.0.1 - 2026-11-12
 
 - README shows the current version, a "What's new" section and a captioned screenshot grid. The version (from `package.json`) is shown at the bottom of Settings, with a test.
