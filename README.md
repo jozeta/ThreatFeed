@@ -12,12 +12,17 @@ Inspired by the editorial elegance, typography, and usability of **Newsify for i
 </tr>
 </table>
 
-Version: **1.0.1**
+Version: **1.0.2**
 
-## What's new in 1.0.1
+## What's new in 1.0.2
 
-- The version number is shown at the bottom of Settings.
-- README: version, this section and a captioned screenshot grid.
+Fixes from a full bug check:
+
+- The data job no longer loses the ransomware history, or publishes an empty KEV list or empty actor/Patch Tuesday files, when a read or download fails.
+- Backups and Gist sync validate every article state field; removing a custom feed syncs to your other devices, and the same feed added twice is kept once; old read states are pruned.
+- A proxy's `Retry-After` is honoured, and one site's rate limit can no longer close a shared proxy for every feed.
+- Reader Next/Prev follow the list you opened the article from, and Back closes the reader; Unread no longer sticks after Back.
+- Alert notifications work on Android; the System theme follows the OS; smaller fixes to Feed Health, item links and dates, the NVD chart and Patch Tuesday at phone width.
 
 Older changes: see [CHANGELOG.md](CHANGELOG.md).
 

@@ -6,6 +6,8 @@ The project has no tagged releases yet, so changes before 1.0.1 are grouped by d
 
 ## Unreleased
 
+## 1.0.2 - 2026-12-15
+
 - Data job: a previous `snapshot.json` or `ransomware.json` that can't be read (anything but a 404) is retried, and if it still fails that file isn't written this run, so the 90-day victim history and per-group intel are no longer truncated for good; the deploy restores the published `snapshot`, `ransomware`, `vulns` and `nvd-cache` files when they are missing
 - Data job: a failed CISA KEV download falls back to the published KEV list instead of publishing an empty one; an empty `actors.json` or `msrc.json` is no longer written
 - The deploy workflow gives Pages and OIDC permissions to the deploy job only; the build job is read-only
