@@ -220,6 +220,16 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   };
 
+  // With the 'system' theme, the OS's light/dark switch (a wall screen's day/night schedule) re-applies the theme
+  const [schemeChanges, setSchemeChanges] = useState(0);
+  useEffect(() => {
+    if (settings.theme !== 'system' || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => setSchemeChanges((n) => n + 1);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, [settings.theme]);
+
   // Apply Theme & CSS Variables & Classes
   useEffect(() => {
     if (!loaded) return;
@@ -289,7 +299,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } else {
       root.classList.remove('reduce-motion');
     }
-  }, [settings, loaded]);
+  }, [settings, loaded, schemeChanges]);
 
   return (
     <SettingsContext.Provider value={{ settings, updateSettings, updateSetting, resetSettings }}>

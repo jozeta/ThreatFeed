@@ -6,7 +6,7 @@ import { alertSettingsFrom, rulesNeedVulns, type AlertSettings } from '../servic
 import { getSettingsFromDB } from '../services/storage/indexeddb';
 import { loadAlertStore, saveAlertStore } from '../services/intelligence/alertStore';
 import { fetchEpssScores } from '../services/intelligence/cveWatch';
-import { notificationsSupported, notifyAlertMatches } from '../services/notifications';
+import { listenForNotificationClicks, notificationsSupported, notifyAlertMatches } from '../services/notifications';
 import { otherEcosystemEntries } from '../services/packages/entries';
 import type { OtherEcosystem } from '../services/packages/ecosystems';
 
@@ -47,6 +47,9 @@ export function AlertMonitor(): null {
   const [isLeader, setIsLeader] = useState(() => !locksSupported());
   const leader = useRef(isLeader);
   leader.current = isLeader;
+
+  // A click on a notification the service worker showed opens the route it points to
+  useEffect(listenForNotificationClicks, []);
 
   // Held for the tab's lifetime; released on unmount so a remount (or StrictMode) can take it again
   useEffect(() => {
@@ -121,7 +124,7 @@ export function AlertMonitor(): null {
         },
       }, store);
       await saveAlertStore(result.store);
-      notifyAlertMatches(result.notify);
+      await notifyAlertMatches(result.notify);
     } catch (err) {
       console.warn('Alert check failed:', err);
     } finally {

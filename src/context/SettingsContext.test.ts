@@ -31,3 +31,33 @@ describe('SettingsProvider sync log', () => {
     act(() => root.unmount());
   });
 });
+
+describe('SettingsProvider theme', () => {
+  it("follows the system's light/dark switch while the theme is 'system', and stops listening after", async () => {
+    let dark = false;
+    const listeners = new Set<() => void>();
+    const query = {
+      get matches() { return dark; }, media: '(prefers-color-scheme: dark)',
+      addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+    };
+    vi.stubGlobal('matchMedia', () => query);
+    let ctx!: ReturnType<typeof useSettings>;
+    const Probe = () => { ctx = useSettings(); return null; };
+    const root = createRoot(document.createElement('div'));
+    await act(async () => { root.render(createElement(SettingsProvider, null, createElement(Probe))); });
+    await act(async () => { ctx.updateSettings({ theme: 'system' }); });
+    const html = document.documentElement.classList;
+    expect(html.contains('light')).toBe(true);
+
+    dark = true;
+    await act(async () => { listeners.forEach((fn) => fn()); });
+    expect(html.contains('dark')).toBe(true);
+    expect(html.contains('light')).toBe(false);
+
+    await act(async () => { ctx.updateSettings({ theme: 'light' }); });
+    expect(listeners.size).toBe(0);
+    act(() => root.unmount());
+    vi.unstubAllGlobals();
+  });
+});

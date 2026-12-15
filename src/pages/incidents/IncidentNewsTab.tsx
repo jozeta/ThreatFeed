@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Article } from '../../types';
+import { Article, OpenArticle } from '../../types';
 import { clusterArticles } from '../../services/articles/clustering';
 import { classifyIncident, isLeakSitePost } from '../../services/intelligence/incidents';
 import { SeverityBadge } from '../../components/Common/ThreatBadges';
@@ -12,7 +12,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const RANGES = [{ days: 1, label: '24h' }, { days: 7, label: '7 days' }, { days: 30, label: '30 days' }];
 
 /** News coverage of ransomware attacks and data breaches from the user's feeds, grouped by story. */
-export const IncidentNewsTab: React.FC<{ articles: Article[]; groupNames: string[]; onOpenArticle: (a: Article) => void }> = ({ articles, groupNames, onOpenArticle }) => {
+export const IncidentNewsTab: React.FC<{ articles: Article[]; groupNames: string[]; onOpenArticle: OpenArticle }> = ({ articles, groupNames, onOpenArticle }) => {
   const [days, setDays] = useState(7);
 
   const { ransomware, breach } = useMemo(() => {
@@ -33,13 +33,13 @@ export const IncidentNewsTab: React.FC<{ articles: Article[]; groupNames: string
     <div>
       <SectionTitle>{title} ({stories.length})</SectionTitle>
       <ul className="divide-y divide-theme-border/60">
-        {stories.slice(0, 40).map((s) => {
+        {stories.slice(0, 40).map((s, _i, shown) => {
           const p = s.primaryArticle;
           return (
             <li key={s.id} className="py-2.5">
               <div className="flex items-start gap-2">
                 <SeverityBadge severity={p.severity} score={p.severityScore} />
-                <button onClick={() => onOpenArticle(p)} className="text-left font-serif font-bold text-sm text-theme-text hover:text-theme-accent leading-snug">{p.title}</button>
+                <button onClick={() => onOpenArticle(p, shown.map((x) => x.primaryArticle))} className="text-left font-serif font-bold text-sm text-theme-text hover:text-theme-accent leading-snug">{p.title}</button>
               </div>
               {/* The title opens the article; names in the summary open their panels */}
               {p.description && <p className="text-xs font-serif text-theme-text-muted mt-0.5 pl-1 line-clamp-2"><EntityText text={p.description} context={p.title} /></p>}

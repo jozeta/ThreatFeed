@@ -144,6 +144,13 @@ const onPopState = () => {
   backPending = false;
   afterBack.splice(0).forEach((run) => run());
 };
+/** Runs `run` now, or once a Back already under way has landed, so history writes happen on the entry it lands on */
+export function afterHistorySettles(run: () => void) {
+  if (backPending) afterBack.push(run);
+  else run();
+}
+/** Goes Back one entry; history writes asked for meanwhile through afterHistorySettles wait for it */
+export const goBack = () => back(1);
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', onPopState);
   import.meta.hot?.dispose(() => window.removeEventListener('popstate', onPopState));

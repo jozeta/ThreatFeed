@@ -15,13 +15,15 @@ import { ReaderModal } from './components/Reader/ReaderModal';
 import { KeyboardShortcutsModal } from './components/Common/KeyboardShortcutsModal';
 import { useKeyboardNavigation } from './hooks/useKeyboardNavigation';
 import { formatMastheadDate } from './utils/date';
-import { ActiveNavTab, Article } from './types';
+import { ActiveNavTab, Article, OpenArticle } from './types';
+import { readerOrderFor } from './services/readerOrder';
 import { AlertMonitor } from './components/AlertMonitor';
 import { CveWatchMonitor } from './components/CveWatchMonitor';
 import { closeAllPanels, closePanel, PANEL_PARAMS, panelParam, redirectRemovedPage, useHashRoute } from './hooks/useHashRoute';
 import { useFeedDeepLinks } from './hooks/useFeedDeepLinks';
 import { DeepLinkNotice } from './components/Common/DeepLinkNotice';
 import { usePanelLevels } from './hooks/usePanelLevels';
+import { useReaderHistory } from './hooks/useReaderHistory';
 import { PanelLevel } from './components/Common/SidePanel';
 import { exitTv, tvFromParams } from './components/tv/tvRoute';
 
@@ -176,15 +178,21 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleOpenArticle = (article: Article) => {
-    setReaderOrder(displayArticles.map((a) => a.id));
+  // Next/Prev walk the list the article was opened from (each page passes the one it shows)
+  const handleOpenArticle: OpenArticle = (article, list) => {
+    setReaderOrder(readerOrderFor(article, list));
     setActiveArticle(article);
   };
+  const openFromFrontPage = (article: Article) => handleOpenArticle(article, displayArticles);
   // Reading an article from a panel closes every panel first, so none is left hidden under the reader
-  const openArticleFromPanel = (article: Article) => {
+  const openArticleFromPanel: OpenArticle = (article, list) => {
     closeAllPanels();
-    handleOpenArticle(article);
+    handleOpenArticle(article, list);
   };
+
+  // The reader has a history entry: Back closes it, and a page change underneath does too
+  const closeReader = useCallback(() => setActiveArticle(null), [setActiveArticle]);
+  useReaderHistory(Boolean(activeArticle), closeReader, route.page);
 
   const handleSelectFeedFromSources = (feedId: string) => {
     updateFilter('selectedSourceId', feedId);
@@ -212,14 +220,8 @@ export const App: React.FC = () => {
         onToggleFilterDrawer={() => setIsFilterOpen(!isFilterOpen)}
         isFilterOpen={isFilterOpen}
         activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          if (tab === 'unread') {
-            updateFilter('readStatus', 'unread');
-          } else {
-            updateFilter('readStatus', 'all');
-          }
-        }}
+        // Unread forces its filter itself (displayArticles); the shared read-status filter stays the user's own
+        onSelectTab={setActiveTab}
       />
 
       {/* Filter Bar (Only shown on news feed tabs: newspaper, unread) */}
@@ -234,7 +236,7 @@ export const App: React.FC = () => {
       <main className="flex-grow pb-16 sm:pb-8">
         {(activeTab === 'newspaper' || activeTab === 'unread') && (() => {
           const layout = settings.layout;
-          const viewProps = { articles: displayArticles, isLoading: isRefreshing, onOpenArticle: handleOpenArticle };
+          const viewProps = { articles: displayArticles, isLoading: isRefreshing, onOpenArticle: openFromFrontPage };
           const earlierProps = { earlierId };
           return layout === 'newspaper' ? <NewspaperView key={activeTab} {...viewProps} {...earlierProps} onSearch={handleSearch} chronological={chronological} />
             : layout === 'list-thumbnails' ? <ListThumbnailView {...viewProps} {...earlierProps} />
@@ -294,7 +296,7 @@ export const App: React.FC = () => {
       {activeArticle && (
         <ReaderModal
           article={activeArticle}
-          onClose={() => setActiveArticle(null)}
+          onClose={closeReader}
           onNext={handleNextArticle}
           onPrev={handlePrevArticle}
           hasNext={activeArticleIndex >= 0 && activeArticleIndex < readerOrder.length - 1}

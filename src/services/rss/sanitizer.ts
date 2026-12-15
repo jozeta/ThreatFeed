@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify';
 import { Article } from '../../types';
+import { withSanitizedStateFields } from '../storage/articleState';
 
 // Hook: links open in a new tab with noopener noreferrer; feed classes are stripped
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
@@ -94,7 +95,8 @@ export function sanitizeStoredArticle(raw: any): Article | null {
   if (!raw || typeof raw !== 'object') return null;
   if (typeof raw.id !== 'string' || typeof raw.title !== 'string' || typeof raw.sourceId !== 'string') return null;
 
-  return {
+  // State fields (folder, notes, tags, timestamps) are validated like imported article states
+  return withSanitizedStateFields({
     ...raw,
     title: stripHtmlToText(raw.title),
     url: safeHttpUrl(raw.url),
@@ -111,5 +113,5 @@ export function sanitizeStoredArticle(raw: any): Article | null {
     read: Boolean(raw.read),
     viewed: Boolean(raw.viewed),
     bookmarked: Boolean(raw.bookmarked),
-  };
+  });
 }

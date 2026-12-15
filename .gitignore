@@ -58,3 +58,22 @@ public/data/content/
 
 # Generated RSS feeds and ledger (built by npm run snapshot)
 public/data/feeds/
+
+# Baseline additions: Windows, editors, Claude Code tools, test output
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+*.stackdump
+~$*
+*~
+.claude/worktrees/
+.worktrees/
+.playwright-mcp/
+PRODUCT_RESEARCH_AND_FEATURE_ROADMAP.md
+coverage/
+test-results/
+playwright-report/

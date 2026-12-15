@@ -61,6 +61,9 @@ export interface Article {
   severityScore?: number;
 }
 
+/** Opens an article in the reader; `list` is the caller's visible, ordered list, which Next/Prev then walk */
+export type OpenArticle = (article: Article, list?: readonly Article[]) => void;
+
 export type ThreatSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
 
 /** Exploitation intelligence for one CVE (from the snapshot: CISA KEV + FIRST EPSS) */
