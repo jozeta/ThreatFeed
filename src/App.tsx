@@ -215,14 +215,8 @@ export const App: React.FC = () => {
         onToggleFilterDrawer={() => setIsFilterOpen(!isFilterOpen)}
         isFilterOpen={isFilterOpen}
         activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          if (tab === 'unread') {
-            updateFilter('readStatus', 'unread');
-          } else {
-            updateFilter('readStatus', 'all');
-          }
-        }}
+        // Unread forces its filter itself (displayArticles); the shared read-status filter stays the user's own
+        onSelectTab={setActiveTab}
       />
 
       {/* Filter Bar (Only shown on news feed tabs: newspaper, unread) */}

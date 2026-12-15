@@ -2,6 +2,7 @@ import React from 'react';
 import { Newspaper, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useFilter } from '../../context/FilterContext';
 import { useFeeds } from '../../context/FeedContext';
+import { useHashRoute } from '../../hooks/useHashRoute';
 
 interface EmptyStateProps {
   message?: string;
@@ -12,7 +13,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ message, subtext }) => {
   const { filters, resetFilters, hasActiveFilters } = useFilter();
   const { refreshFeeds, isRefreshing } = useFeeds();
 
-  const isUnreadFilter = filters.readStatus === 'unread';
+  const [route] = useHashRoute();
+  // The Unread page shows only unread stories without setting the shared filter
+  const isUnreadFilter = filters.readStatus === 'unread' || route.page === 'unread';
 
   return (
     <div className="flex flex-col items-center justify-center text-center py-20 px-4 max-w-lg mx-auto">
