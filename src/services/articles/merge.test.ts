@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyMergeResult, bookmarksMissingText, findDemoBookmarks, keepBookmarkText, mergeFetchedArticles } from './merge';
+import { applyMergeResult, bookmarksMissingText, hasFallbackDate, findDemoBookmarks, keepBookmarkText, mergeFetchedArticles } from './merge';
 import { deduplicateArticles } from './deduplication';
 import { article } from '../../test/fixtures';
 import type { Article } from '../../types';
@@ -162,5 +162,23 @@ describe('bookmarksMissingText', () => {
       article('bad-date', { bookmarked: true, content: undefined, publishedAt: 'garbage' }),
     ];
     expect(bookmarksMissingText(list, now, 30).map(a => a.id)).toEqual(['newest', 'recent']);
+  });
+});
+
+describe('undated articles', () => {
+  const firstSeen = '2026-12-15T08:00:00.000Z';
+  const later = '2026-12-15T12:00:00.000Z';
+  const stored = article('u', { publishedAt: firstSeen, fetchedAt: firstSeen });
+  const refetched = article('u', { publishedAt: later, fetchedAt: later });
+
+  it('keep the date they were first seen with when re-fetched', () => {
+    expect(hasFallbackDate(refetched)).toBe(true);
+    expect(mergeFetchedArticles([stored], [refetched], 0)[0].publishedAt).toBe(firstSeen);
+    expect(applyMergeResult([refetched], [stored], new Set(['u']))[0].publishedAt).toBe(firstSeen);
+  });
+
+  it('take a real date from the feed once it has one', () => {
+    const dated = article('u', { publishedAt: '2026-12-14T00:00:00.000Z', fetchedAt: later });
+    expect(mergeFetchedArticles([stored], [dated], 0)[0].publishedAt).toBe('2026-12-14T00:00:00.000Z');
   });
 });

@@ -14,11 +14,18 @@ const USER_STATE_KEYS = [
   'bookmarkNotes',
 ] as const;
 
+/** Undated feed items get their fetch time as publishedAt (see the parser's buildArticle); this tells them apart. */
+export function hasFallbackDate(article: Pick<Article, 'publishedAt' | 'fetchedAt'>): boolean {
+  return !!article.fetchedAt && article.publishedAt === article.fetchedAt;
+}
+
 function withUserState(fresh: Article, existing: Article): Article {
   const merged: Article = { ...fresh };
   for (const key of USER_STATE_KEYS) {
     (merged as any)[key] = existing[key];
   }
+  // An undated item keeps the date it was first seen with, instead of jumping to the top on every fetch
+  if (hasFallbackDate(fresh)) merged.publishedAt = existing.publishedAt;
   // fetchedAt means "first seen on this device" (new-since-last-visit); a re-fetch must not reset it
   if (existing.fetchedAt) merged.fetchedAt = existing.fetchedAt;
   return keepBookmarkText(merged, existing, !!existing.bookmarked);

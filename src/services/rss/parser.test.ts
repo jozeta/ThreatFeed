@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeUrl, parseFeedXml } from './parser';
+import { normalizeUrl, parseFeedXml, parseRss2Json } from './parser';
+import { hasFallbackDate } from '../articles/merge';
 import { sanitizeStoredArticle } from './sanitizer';
 import { feed, rss, rssItem } from '../../test/fixtures';
 
@@ -20,6 +21,21 @@ describe('parseFeedXml', () => {
   it('keeps only the newest maxItems entries, by date', () => {
     const items = [3, 1, 2].map(d => rssItem(`Item ${d}`, 'x', [], new Date(Date.UTC(2026, 9, d)))).join('');
     expect(parseFeedXml(rss(items), feed(), 2).map(a => a.title)).toEqual(['Item 3', 'Item 2']);
+  });
+});
+
+describe('undated items', () => {
+  it('get the fetch time as their date, marked as a fallback', () => {
+    const undated = '<item><title>No date</title><link>https://e.com/x</link><guid>nd-1</guid></item>';
+    const dated = rssItem('Dated', 'x', [], new Date(Date.UTC(2026, 9, 1)));
+    const [a, b] = parseFeedXml(rss(undated + dated), feed());
+    const noDate = [a, b].find(x => x.title === 'No date')!;
+    const withDate = [a, b].find(x => x.title === 'Dated')!;
+    expect(hasFallbackDate(noDate)).toBe(true);
+    expect(hasFallbackDate(withDate)).toBe(false);
+    const atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>A</title><id>urn:1</id><link href="https://e.com/a"/></entry></feed>';
+    expect(hasFallbackDate(parseFeedXml(atom, feed())[0])).toBe(true);
+    expect(hasFallbackDate(parseRss2Json({ items: [{ title: 'J', link: 'https://e.com/j', guid: 'j-1' }] }, feed())[0])).toBe(true);
   });
 });
 

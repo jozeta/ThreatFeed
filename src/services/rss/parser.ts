@@ -87,11 +87,19 @@ function extractImageUrl(element: Element, rawHtml: string): string | undefined 
   return undefined;
 }
 
+/** A feed date as ISO 8601, or '' when the item has none or it doesn't parse. */
+function toIsoDate(raw: string): string {
+  if (!raw) return '';
+  const t = new Date(raw).getTime();
+  return isNaN(t) ? '' : new Date(t).toISOString();
+}
+
 interface RawFeedItem {
   title: string;
   url: string;
   guid: string;
   author: string;
+  /** '' when the item is undated */
   publishedAt: string;
   itemCategories: string[];
   summaryHtml: string;
@@ -141,6 +149,7 @@ function buildArticle(feed: Feed, raw: RawFeedItem): Article {
   // to text first costs ~1s per item. 5 KB of HTML is plenty for 450 chars of text.
   const cleanSummary = stripHtmlToText(raw.summaryHtml.slice(0, 5000));
   const sanitizedContent = sanitizeHtml(raw.contentHtml);
+  const fetchedAt = new Date().toISOString();
   const cves = extractCVEs(`${cleanTitle} ${cleanSummary} ${sanitizedContent}`);
   const { tags, severity, severityScore } = enrich(feed, feed.id, cleanTitle, cleanSummary, raw.itemCategories, cves);
 
@@ -155,8 +164,10 @@ function buildArticle(feed: Feed, raw: RawFeedItem): Article {
     content: sanitizedContent,
     image: raw.image,
     author: stripHtmlToText(raw.author),
-    publishedAt: raw.publishedAt,
-    fetchedAt: new Date().toISOString(),
+    // An undated item is dated with its fetch time, the same string as fetchedAt, which marks the date as a
+    // fallback (hasFallbackDate) so a re-fetch doesn't move it to the top again
+    publishedAt: raw.publishedAt || fetchedAt,
+    fetchedAt,
     tags,
     categories: Array.from(allCategories),
     cves,
@@ -289,17 +300,7 @@ function parseRssItem(item: Element, feed: Feed): Article | null {
   const dcCreator = getNamespacedText('http://purl.org/dc/elements/1.1/', 'creator');
   const author = dcCreator || getTagText('author') || feed.name;
 
-  // Publication date
-  const pubDateStr = getTagText('pubDate') ||
-                     getNamespacedText('http://purl.org/dc/elements/1.1/', 'date') ||
-                     new Date().toISOString();
-  let publishedAt: string;
-  try {
-    const parsedDate = new Date(pubDateStr);
-    publishedAt = isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString();
-  } catch {
-    publishedAt = new Date().toISOString();
-  }
+  const publishedAt = toIsoDate(getTagText('pubDate') || getNamespacedText('http://purl.org/dc/elements/1.1/', 'date'));
 
   const itemCategories = Array.from(item.getElementsByTagName('category'))
     .map(c => c.textContent?.trim() || '')
@@ -347,15 +348,7 @@ function parseAtomEntry(entry: Element, feed: Feed): Article | null {
     if (nameNode?.textContent) author = nameNode.textContent.trim();
   }
 
-  // Publication date
-  const pubDateStr = getTagText('published') || getTagText('updated') || new Date().toISOString();
-  let publishedAt: string;
-  try {
-    const parsedDate = new Date(pubDateStr);
-    publishedAt = isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString();
-  } catch {
-    publishedAt = new Date().toISOString();
-  }
+  const publishedAt = toIsoDate(getTagText('published') || getTagText('updated'));
 
   const itemCategories = Array.from(entry.getElementsByTagName('category'))
     .map(c => c.getAttribute('term') || c.getAttribute('label') || c.textContent?.trim() || '')
@@ -388,14 +381,7 @@ export function parseRss2Json(jsonData: any, feed: Feed): Article[] {
       const url = item.link || '';
       const guid = item.guid || url;
       const author = item.author || feed.name;
-      const rawDate = item.pubDate || new Date().toISOString();
-      let publishedAt = new Date().toISOString();
-      try {
-        const d = new Date(rawDate);
-        if (!isNaN(d.getTime())) publishedAt = d.toISOString();
-      } catch {
-        // Unparseable date: keep the fetch time
-      }
+      const publishedAt = toIsoDate(typeof item.pubDate === 'string' ? item.pubDate : '');
 
       let image = item.thumbnail || item.enclosure?.link;
       if (!image && (item.content || item.description)) {
