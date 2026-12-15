@@ -63,6 +63,19 @@ describe('summarizeNvd', () => {
     ]);
     expect(stats.cwes).toEqual([['CWE-79', 2]]);
   });
+  // The snapshot's window: midnight UTC 13 days ago up to the moment it runs
+  it.each(['06:00', '18:00'])('ends with today when the snapshot runs at %s UTC, with every counted CVE in a day', (time) => {
+    const from = new Date('2026-12-02T00:00:00Z');
+    const to = new Date(`2026-12-15T${time}:00Z`);
+    const stats = summarizeNvd([
+      { id: 'A', published: '2026-12-02T01:00:00Z', severity: 'HIGH' },
+      { id: 'B', published: '2026-12-15T05:00:00Z', severity: 'CRITICAL' },
+    ], from, to);
+    expect(stats.daily).toHaveLength(14);
+    expect(stats.daily[0].date).toBe('2026-12-02');
+    expect(stats.daily[stats.daily.length - 1].date).toBe('2026-12-15');
+    expect(stats.daily.reduce((n, d) => n + d.critical + d.high + d.medium + d.low + d.unscored, 0)).toBe(stats.total);
+  });
 });
 
 describe('normalizeAdvisory', () => {
