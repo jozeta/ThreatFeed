@@ -1,7 +1,7 @@
 import { Article, Feed, FeedHealth, ProxyMode } from '../../types';
 import { parseFeedXml, parseRss2Json } from './parser';
 import {
-  acquireGatewaySlot, MAX_GATEWAY_WAIT_MS, parseRetryAfter, reportRateLimited, reportSlow, reportSuccess
+  acquireGatewaySlot, isTooLongToWait, parseRetryAfter, reportRateLimited, reportSlow, reportSuccess
 } from './gatewayPacer';
 
 // CORSFix reports an unreachable site after ~10s; wait long enough to get that answer instead of a bare timeout
@@ -386,7 +386,7 @@ export async function fetchFeed(
 
       if (res.httpStatus === 429) {
         const pause = reportRateLimited(gateway, res.retryAfterMs);
-        if (rateLimitRetries < MAX_RATE_LIMIT_RETRIES && pause <= MAX_GATEWAY_WAIT_MS) {
+        if (rateLimitRetries < MAX_RATE_LIMIT_RETRIES && !isTooLongToWait(pause)) {
           rateLimitRetries++;
           continue;
         }
