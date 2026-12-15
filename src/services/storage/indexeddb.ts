@@ -6,6 +6,7 @@ import { cleanPackageList } from '../npm/packageList';
 import { cleanEcosystemList } from '../packages/entries';
 import { cleanTyposquatDismissed } from '../packages/typosquat';
 import { keepBookmarkText } from '../articles/merge';
+import { sanitizeArticleState, withSanitizedStateFields, type ArticleStateRecord } from './articleState';
 
 interface ThreatFeedDB extends DBSchema {
   articles: {
@@ -28,19 +29,7 @@ interface ThreatFeedDB extends DBSchema {
   };
   articleState: {
     key: string;
-    value: {
-      id: string;
-      read: boolean;
-      viewed: boolean;
-      bookmarked: boolean;
-      customTags?: string[];
-      readAt?: string;
-      viewedAt?: string;
-      bookmarkedAt?: string;
-      bookmarkFolder?: string;
-      bookmarkNotes?: string;
-      updatedAt?: string; // last change of any field; lets sync pick the newer state (incl. un-bookmarking)
-    };
+    value: ArticleStateRecord;
   };
   settings: {
     key: string;
@@ -384,10 +373,10 @@ export async function importThreatFeedData(data: any, { fromSync = false }: { fr
     f && typeof f.id === 'string' && typeof f.name === 'string' && typeof f.url === 'string' && isValidFeedUrl(f.url)
   );
   const states = Array.isArray(data.articleStates)
-    ? data.articleStates.filter((st: any) => st && typeof st.id === 'string')
+    ? data.articleStates.map(sanitizeArticleState).filter((st: ArticleStateRecord | null): st is ArticleStateRecord => st !== null)
     : [];
   const articles = Array.isArray(data.bookmarkedArticles)
-    ? data.bookmarkedArticles.map(sanitizeStoredArticle).filter((a: Article | null): a is Article => a !== null)
+    ? data.bookmarkedArticles.map(sanitizeStoredArticle).filter((a: Article | null): a is Article => a !== null).map(withSanitizedStateFields)
     : [];
 
   const db = await getDB();
@@ -414,9 +403,9 @@ export async function importThreatFeedData(data: any, { fromSync = false }: { fr
     if (cached) {
       await articleStore.put({
         ...cached,
-        read: Boolean(state.read),
-        viewed: Boolean(state.viewed),
-        bookmarked: Boolean(state.bookmarked),
+        read: state.read,
+        viewed: state.viewed,
+        bookmarked: state.bookmarked,
         readAt: state.readAt,
         viewedAt: state.viewedAt,
         bookmarkedAt: state.bookmarkedAt,

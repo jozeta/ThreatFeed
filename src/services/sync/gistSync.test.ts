@@ -185,3 +185,21 @@ describe('mergeAlertRules', () => {
     expect(merged.settings.alertGapHours).toBe(4);
   });
 });
+
+describe('mergeSyncData untrusted article state', () => {
+  it('validates remote states and bookmarked articles, so a malformed one is neither applied nor pushed back', () => {
+    const remote = data({
+      articleStates: [
+        { id: 'a', read: true, viewed: false, bookmarked: true, customTags: 'x', bookmarkNotes: {}, updatedAt: '2026-10-20T00:00:00Z' },
+        { id: 5, read: true },
+        'junk',
+      ],
+      bookmarkedArticles: [{ ...article('2', { bookmarked: true }), bookmarkNotes: {}, customTags: 'x' }, { id: 3 }],
+    });
+    const merged = mergeSyncData(data({}) as any, remote as any);
+    expect(merged.articleStates).toEqual([{ id: 'a', read: true, viewed: false, bookmarked: true, updatedAt: '2026-10-20T00:00:00Z' }]);
+    expect(merged.bookmarkedArticles.map(a => a.id)).toEqual(['2']);
+    expect(merged.bookmarkedArticles[0].bookmarkNotes).toBeUndefined();
+    expect(merged.bookmarkedArticles[0].customTags).toEqual([]);
+  });
+});

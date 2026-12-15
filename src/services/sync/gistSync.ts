@@ -2,6 +2,8 @@ import { cleanRuleList } from '../intelligence/alertRules';
 import type { AlertRule, SyncLog } from '../../types';
 import { cleanSyncLog, mergeSyncedList, mergeSyncLogs, withoutDeletedRules, type SyncedList } from './syncLog';
 import { exportAllThreatFeedData, getStoredValue, importThreatFeedData, saveStoredValue } from '../storage/indexeddb';
+import { sanitizeArticleState, withSanitizedStateFields } from '../storage/articleState';
+import { sanitizeStoredArticle } from '../rss/sanitizer';
 
 /**
  * Cross-device sync through a private GitHub Gist. The token lives in its own IndexedDB record,
@@ -15,6 +17,8 @@ export interface GistSyncConfig {
 
 type SyncData = Awaited<ReturnType<typeof exportAllThreatFeedData>>;
 type ArticleState = SyncData['articleStates'][number];
+
+const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 const CONFIG_KEY = 'gistSync';
 const FILE_NAME = 'threatfeed-sync.json';
@@ -43,7 +47,10 @@ export function mergeAlertRules(local: AlertRule[], remote: AlertRule[], syncLog
  */
 export function mergeSyncData(local: SyncData, remote: Partial<SyncData>): SyncData {
   const states = new Map<string, ArticleState>(local.articleStates.map(s => [s.id, s]));
-  for (const s of remote.articleStates || []) {
+  // The Gist is untrusted: remote states and articles are validated before they can win a merge or be pushed back
+  for (const raw of asArray(remote.articleStates)) {
+    const s = sanitizeArticleState(raw);
+    if (!s) continue;
     const mine = states.get(s.id);
     if (!mine || stateTime(s) > stateTime(mine)) states.set(s.id, s);
   }
@@ -52,7 +59,10 @@ export function mergeSyncData(local: SyncData, remote: Partial<SyncData>): SyncD
   for (const f of remote.feeds || []) if (!feeds.has(f.id)) feeds.set(f.id, f);
 
   const articles = new Map(local.bookmarkedArticles.map(a => [a.id, a]));
-  for (const a of remote.bookmarkedArticles || []) if (!articles.has(a.id)) articles.set(a.id, a);
+  for (const raw of asArray(remote.bookmarkedArticles)) {
+    const a = sanitizeStoredArticle(raw);
+    if (a && !articles.has(a.id)) articles.set(a.id, withSanitizedStateFields(a));
+  }
 
   // The OSV lookup sends package names to a third party: it is a per-device opt-in and never arrives through sync
   let settings = local.settings || (remote.settings ? { ...remote.settings, npmOsvLookup: false } : null);
