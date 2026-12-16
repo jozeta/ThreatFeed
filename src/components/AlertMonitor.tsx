@@ -41,8 +41,8 @@ export function AlertMonitor(): null {
     ecosystemAdvisories, ensureEcosystemAdvisories, snapshotGeneratedAt, isRefreshing, initialSyncDone, incidents,
   } = useFeeds();
   const { settings } = useSettings();
-  const latest = useRef({ feeds, articles, cveIntel, vulns, npmAdvisories, npmMalware, ecosystemAdvisories, settings, initialSyncDone, incidents });
-  latest.current = { feeds, articles, cveIntel, vulns, npmAdvisories, npmMalware, ecosystemAdvisories, settings, initialSyncDone, incidents };
+  const latest = useRef({ feeds, articles, cveIntel, vulns, npmAdvisories, npmMalware, ecosystemAdvisories, settings, initialSyncDone, incidents, snapshotGeneratedAt });
+  latest.current = { feeds, articles, cveIntel, vulns, npmAdvisories, npmMalware, ecosystemAdvisories, settings, initialSyncDone, incidents, snapshotGeneratedAt };
   const running = useRef(false);
   const rerun = useRef(false);
   const [isLeader, setIsLeader] = useState(() => !locksSupported());
@@ -104,9 +104,10 @@ export function AlertMonitor(): null {
       for (const eco of ecos) void ensureEcosystemAdvisories(eco);
       const watched = s.watchedCves;
       const epss = watched.length > 0 ? await fetchEpssScores(watched) : new Map<string, number>();
-      // Exploit-DB counts as a public exploit; only fetched once the vulns data is in (undefined if it can't be loaded)
-      const exploitDb = latest.current.vulns ? await loadCveSignals().then(sig => sig.exploitDb, () => undefined) : undefined;
       const { feeds: feedList, articles: list, cveIntel: intel, vulns: data, npmAdvisories: npmData, npmMalware: malware, ecosystemAdvisories: ecoData, incidents: incidentData } = latest.current; // read after the await
+      // Exploit-DB counts as a public exploit: fetched once the vulns data is in, again for each new snapshot
+      // (undefined if it can't be loaded; the rules then just don't count it)
+      const exploitDb = data ? await loadCveSignals(latest.current.snapshotGeneratedAt ?? undefined).then(sig => sig.exploitDb, () => undefined) : undefined;
       const store = await loadAlertStore();
       const categories = new Map(feedList.map(f => [f.id, f.category]));
       const result = runAlertCheck({
@@ -118,7 +119,7 @@ export function AlertMonitor(): null {
         epss,
         feedCategory: id => categories.get(id),
         victims: victimsForAlerts(incidentData),
-        exploitDb: data ? exploitDb : undefined,
+        exploitDb,
         now: new Date(),
         permissionGranted: notificationsSupported() && Notification.permission === 'granted',
         // Matched once both files are in: malware arriving after the advisories would read as new reports

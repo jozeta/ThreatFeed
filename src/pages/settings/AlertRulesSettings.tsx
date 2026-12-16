@@ -30,7 +30,7 @@ const SOURCE_LABEL: Record<BuiltInRule, { text: string; anchor?: string }> = {
 
 export const AlertRulesSettings: React.FC = () => {
   const { settings, updateSettings } = useSettings();
-  const { feeds, articles, cveIntel, incidents } = useFeeds();
+  const { feeds, articles, cveIntel, incidents, snapshotGeneratedAt } = useFeeds();
   const victims = useMemo(() => victimsForAlerts(incidents), [incidents]);
   const vulns = useVulns();
   const [editing, setEditing] = useState<{ rule: AlertRule; isNew: boolean; kindLocked?: boolean } | null>(null);
@@ -42,7 +42,7 @@ export const AlertRulesSettings: React.FC = () => {
     () => ({ watchlistKeywords: settings.watchlistKeywords, stackKeywords: settings.stackKeywords, watchedCves: settings.watchedCves }),
     [settings.watchlistKeywords, settings.stackKeywords, settings.watchedCves],
   );
-  const exploitDb = useExploitDb(!!vulns);
+  const exploitDb = useExploitDb(!!vulns, snapshotGeneratedAt ?? undefined);
   const vulnItems = useMemo(() => (vulns ? Array.from(buildVulnItems(vulns, cveIntel, exploitDb).values()) : null), [vulns, cveIntel, exploitDb]);
   const categories = useMemo(() => new Map(feeds.map(f => [f.id, f.category])), [feeds]);
   // For previewing "CVE matches a vulnerability rule": CVEs the enabled Vulns rules match right now

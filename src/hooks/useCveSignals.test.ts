@@ -30,3 +30,19 @@ describe('loadCveSignals', () => {
     await expect(loadCveSignals()).resolves.toMatchObject({ generatedAt: file.generatedAt });
   });
 });
+
+describe('loadCveSignals per snapshot', () => {
+  const body = (n: number) => ({ generatedAt: '2026-12-16T00:00:00Z', updates: {}, exploited: {}, exploitDb: { 'CVE-2026-0001': [n] }, trending: [] });
+
+  it('fetches once per snapshot and again when the snapshot changes', async () => {
+    let n = 0;
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(body(++n))));
+    vi.stubGlobal('fetch', fetchMock);
+    expect((await loadCveSignals('snap-1')).exploitDb['CVE-2026-0001']).toEqual([1]);
+    expect((await loadCveSignals('snap-1')).exploitDb['CVE-2026-0001']).toEqual([1]);
+    await loadCveSignals(); // no key: whatever is cached
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((await loadCveSignals('snap-2')).exploitDb['CVE-2026-0001']).toEqual([2]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});

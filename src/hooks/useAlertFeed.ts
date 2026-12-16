@@ -43,10 +43,10 @@ export function groupMatches(matches: AlertMatch[], store: AlertStore): { news: 
 /** What the alert rules have matched, for My Feed and the nav badge; reloads whenever the alert store changes */
 export function useAlertFeed(): AlertFeed {
   // The package files are only read here, never loaded: with them in (AlertMonitor loads them for the packages rule) package rows get their summaries
-  const { feeds, articles, vulns, cveIntel, npmAdvisories, npmMalware, ecosystemAdvisories, incidents } = useFeeds();
+  const { feeds, articles, vulns, cveIntel, npmAdvisories, npmMalware, ecosystemAdvisories, incidents, snapshotGeneratedAt } = useFeeds();
   const { settings } = useSettings();
   const [store, setStore] = useState<AlertStore | null>(null);
-  const exploitDb = useExploitDb(!!vulns);
+  const exploitDb = useExploitDb(!!vulns, snapshotGeneratedAt ?? undefined);
 
   useEffect(() => {
     let cancelled = false;
