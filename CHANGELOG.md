@@ -6,6 +6,8 @@ The project has no tagged releases yet, so changes before 1.0.1 are grouped by d
 
 ## Unreleased
 
+- Data job: a week's collected stories are dropped from the feed ledger (`seen.json`) once its weekly digest is built
+
 ## 1.1.0 - 2026-12-16
 
 - Apple tab: Apple security releases by day from SOFA (`data/platforms.json`, refreshed at most every 4 hours), with "Exploited (Apple)" and "In CISA KEV" kept apart, Background Security Improvements marked "(a)", an OS filter and end-of-support badges from endoflife.date

@@ -252,6 +252,13 @@ describe('buildFeeds: weekly digest', () => {
     expect(built.counts.weekly).toBe(1);
   });
 
+  it('keeps only the stories of weeks whose digest isn\'t built yet', () => {
+    const built = buildFeeds(input({ articles: [article('w1', { publishedAt: iso(now - 3 * day) }), article('w2', { publishedAt: iso(now - 60_000) })] }), null, now, site);
+    const digested = new Set(built.ledger.weekly?.map((w) => w.week));
+    expect(built.ledger.weekStories?.length).toBeGreaterThan(0);
+    expect(built.ledger.weekStories?.some((b) => digested.has(b.week))).toBe(false);
+  });
+
   it('keeps earlier digests from the previous ledger', () => {
     const previous: FeedLedger = {
       ...buildFeeds(input(), null, now, site).ledger,

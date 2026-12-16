@@ -158,6 +158,9 @@ export function buildFeeds(input: FeedInput, previous: FeedLedger | null, now: n
   // Every run adds its articles to their week's stories, so the digest isn't limited to what the snapshot still holds
   ledger.weekStories = collectWeekStories(base.weekStories, input.articles, now);
   ledger.weekly = updateWeekly(base.weekly, { ...input, weekStories: ledger.weekStories }, now, site);
+  // A week's stories are only needed until its digest is built (keeps seen.json small)
+  const digested = new Set(ledger.weekly.map((w) => w.week));
+  ledger.weekStories = ledger.weekStories.filter((b) => !digested.has(b.week));
   counts.weekly = ledger.weekly.length;
   return { files, ledger: pruneLedger(ledger, now), counts, weekly: renderWeeklyFeed(ledger.weekly, now, site) };
 }
