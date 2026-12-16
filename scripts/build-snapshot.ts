@@ -1154,6 +1154,7 @@ if (previousLedger.ok) {
       { name: 'vulns.xml', text: built.files.vulns, budget: 300 * 1024 },
       { name: 'ransomware.xml', text: built.files.ransomware, budget: 500 * 1024 },
       { name: 'npm.xml', text: built.files.npm, budget: 300 * 1024 },
+      { name: 'weekly.xml', text: built.weekly, budget: 300 * 1024 },
       { name: 'seen.json', text: JSON.stringify(built.ledger), budget: 2 * 1024 * 1024 },
     ];
     feedCounts = built.counts;

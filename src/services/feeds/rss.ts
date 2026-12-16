@@ -11,6 +11,7 @@ export interface RssItem {
   link: string;
   pubDate: string; // ISO 8601
   categories: string[];
+  html?: boolean; // the description is already HTML (built from escaped text), so it is not HTML-escaped again
 }
 
 export interface RssChannel {
@@ -69,7 +70,7 @@ export function renderRss(channel: RssChannel, items: RssItem[]): string {
       <link>${escapeXml(item.link)}</link>
       <guid isPermaLink="false">${escapeXml(item.guid)}</guid>
       <pubDate>${rfc822(item.pubDate)}</pubDate>
-      <description>${escapeXml(escapeHtml(item.description))}</description>
+      <description>${escapeXml(item.html ? item.description : escapeHtml(item.description))}</description>
 ${item.categories.map((c) => `      <category>${escapeXml(c)}</category>`).join('\n')}
     </item>`);
 

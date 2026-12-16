@@ -2,6 +2,7 @@ import type { Article, LeakSiteVictim, MsrcData, NpmAdvisoryData, VulnData } fro
 import { newsCandidates, npmCandidates, ransomwareCandidates, vulnCandidates, type FeedCandidate, type FeedName } from './candidates';
 import { emptyLedger, FEED_NAMES, pickPubDate, pruneLedger, type FeedLedger, type LedgerEntry } from './ledger';
 import { renderRss, type RssItem } from './rss';
+import { renderWeeklyFeed, updateWeekly } from './weekly';
 
 export interface FeedInput {
   articles: Article[];
@@ -14,7 +15,8 @@ export interface FeedInput {
 export interface FeedBuild {
   files: Record<FeedName, string>; // RSS XML per feed
   ledger: FeedLedger;
-  counts: Record<FeedName, number>; // items per feed
+  counts: Record<FeedName | 'weekly', number>; // items per feed
+  weekly: string; // weekly.xml, one digest per ISO week (see weekly.ts)
 }
 
 export const FEED_CAPS: Record<FeedName, number> = { news: 100, vulns: 300, ransomware: 400, npm: 100 };
@@ -130,7 +132,7 @@ export function buildFeeds(input: FeedInput, previous: FeedLedger | null, now: n
   const base = previous ?? emptyLedger();
   const ledger = emptyLedger();
   const files = {} as Record<FeedName, string>;
-  const counts = {} as Record<FeedName, number>;
+  const counts = {} as Record<FeedName | 'weekly', number>;
   const nowIso = new Date(now).toISOString();
   const cutoff = now - WINDOW_MS;
 
@@ -153,5 +155,7 @@ export function buildFeeds(input: FeedInput, previous: FeedLedger | null, now: n
       lastBuildDate: nowIso,
     }, items);
   }
-  return { files, ledger: pruneLedger(ledger, now), counts };
+  ledger.weekly = updateWeekly(base.weekly, input, now, site);
+  counts.weekly = ledger.weekly.length;
+  return { files, ledger: pruneLedger(ledger, now), counts, weekly: renderWeeklyFeed(ledger.weekly, now, site) };
 }
