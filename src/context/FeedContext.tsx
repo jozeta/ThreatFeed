@@ -26,7 +26,7 @@ import { createSnapshotLoader, type LoadedFor } from '../services/snapshotLoader
 import { loadArticleContent } from '../services/articleContent';
 import { decodeMissingFeeds, type MissingFeed } from '../services/snapshotCoverage';
 import { safeHttpUrl } from '../services/rss/sanitizer';
-import { applyCategoryMoves, parseCategoryMoves } from '../services/feedCategoryMoves';
+import { applyCategoryMoves, moveKey, parseCategoryMoves } from '../services/feedCategoryMoves';
 import { fetchAllFeeds, fetchFeed, resolveCanonicalFeedUrl } from '../services/rss/fetcher';
 import { withHealthHistory } from '../services/rss/feedHealth';
 import { rescoreArticle } from '../services/rss/parser';
@@ -35,6 +35,9 @@ import { isRefreshDue, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnaps
 import { feedsInUse, inUse, withoutDisabledCategories } from '../services/articles/categories';
 import { applyMergeResult, isExpired, mergeFetchedArticles } from '../services/articles/merge';
 import { useSettings } from './SettingsContext';
+
+/** IndexedDB key: the default-feed category moves (feeds.json `categoryMoves`) already applied on this install */
+const APPLIED_MOVES_KEY = 'appliedCategoryMoves';
 
 interface RefreshProgress {
   completed: number;
@@ -189,6 +192,8 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (!storedFeeds || storedFeeds.length === 0) {
             storedFeeds = defaultFeeds;
             await saveFeedsToDB(storedFeeds);
+            // A new install already has the current categories: its moves count as done
+            await saveStoredValue(APPLIED_MOVES_KEY, parseCategoryMoves(data.categoryMoves).map(moveKey));
           } else {
             // Automatically merge newly introduced default feeds while preserving user customizations
             const existingIds = new Set(storedFeeds.map(f => f.id));
@@ -208,8 +213,12 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
               return stored;
             });
 
-            // Default feeds moved to another category since this install stored them (unless the user recategorised them)
-            storedFeeds = applyCategoryMoves(storedFeeds, parseCategoryMoves(data.categoryMoves));
+            // Default feeds moved to another category since this install stored them (unless the user recategorised
+            // them), each move once per install, so moving a feed back later sticks
+            const moves = parseCategoryMoves(data.categoryMoves);
+            const applied = new Set((await getStoredValue<string[]>(APPLIED_MOVES_KEY)) ?? []);
+            storedFeeds = applyCategoryMoves(storedFeeds, moves, applied);
+            if (moves.some(m => !applied.has(moveKey(m)))) await saveStoredValue(APPLIED_MOVES_KEY, [...new Set([...applied, ...moves.map(moveKey)])]);
 
             if (newFeeds.length > 0) {
               storedFeeds = [...storedFeeds, ...newFeeds];

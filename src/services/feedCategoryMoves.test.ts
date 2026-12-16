@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyCategoryMoves, parseCategoryMoves } from './feedCategoryMoves';
+import { applyCategoryMoves, moveKey, parseCategoryMoves } from './feedCategoryMoves';
 import type { Feed } from '../types';
 
 const feed = (id: string, category: string, isCustom?: boolean): Feed => ({ id, name: id, url: `https://x.test/${id}`, category, tags: [], enabled: true, isCustom });
@@ -19,6 +19,10 @@ describe('applyCategoryMoves', () => {
   it('returns the same array when nothing moves', () => {
     const feeds = [feed('a', 'X')];
     expect(applyCategoryMoves(feeds, moves)).toBe(feeds);
+  });
+  it('applies a move only once per install, so moving the feed back sticks', () => {
+    const applied = new Set([moveKey(moves[0])]);
+    expect(applyCategoryMoves([feed('gsmarena', 'Platform Ecosystems')], moves, applied)[0].category).toBe('Platform Ecosystems');
   });
 });
 
