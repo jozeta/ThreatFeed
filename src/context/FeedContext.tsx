@@ -25,6 +25,7 @@ import { NPM_RULE_ID } from '../services/intelligence/alertEngine';
 import { EntityMatcherContext } from '../hooks/useEntityMatcher';
 import { createSnapshotLoader, type LoadedFor } from '../services/snapshotLoader';
 import { loadArticleContent } from '../services/articleContent';
+import { decodeMissingFeeds, type MissingFeed } from '../services/snapshotCoverage';
 import { safeHttpUrl, sanitizeStoredArticle } from '../services/rss/sanitizer';
 import { fetchAllFeeds, fetchFeed, resolveCanonicalFeedUrl } from '../services/rss/fetcher';
 import { withHealthHistory } from '../services/rss/feedHealth';
@@ -69,6 +70,7 @@ interface FeedContextType {
   vulns: VulnData | null; // KEV catalog, recent NVD CVEs, GitHub advisories and top EPSS (see ensureVulns)
   ensureVulns: () => Promise<void>; // loads data/vulns.json if this snapshot's copy isn't loaded yet; use the useVulns hook
   dataSources: DataSourceStatus[]; // how each external source fared in the snapshot run
+  missingFeeds: MissingFeed[]; // default feeds that snapshot run couldn't fetch (every visitor fetches them live)
   ransomwareIntel: RansomwareIntel | null; // group profiles, ATT&CK, linked CVEs, public reports, payments
   ensureRansomwareIntel: () => Promise<void>; // like ensureVulns, for data/ransomware.json
   msrc: MsrcData | null; // the latest Patch Tuesday releases (MSRC CVRF)
@@ -131,6 +133,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [incidents, setIncidents] = useState<IncidentData | null>(null);
   const [vulns, setVulns] = useState<VulnData | null>(null);
   const [dataSources, setDataSources] = useState<DataSourceStatus[]>([]);
+  const [missingFeeds, setMissingFeeds] = useState<MissingFeed[]>([]);
   const [ransomwareIntel, setRansomwareIntel] = useState<RansomwareIntel | null>(null);
   const [msrc, setMsrc] = useState<MsrcData | null>(null);
   const [actors, setActors] = useState<ActorsData | null>(null);
@@ -275,6 +278,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const storedVulns = await getStoredValue<VulnData>('vulns');
       setVulns(prev => prev ?? storedVulns);
       setDataSources((await getStoredValue<DataSourceStatus[]>('dataSources')) || []);
+      setMissingFeeds(decodeMissingFeeds(await getStoredValue<unknown>('missingFeeds')));
       setRansomwareIntel(await getStoredValue<RansomwareIntel>('ransomwareIntel'));
       // Patch Tuesday, actor and trend data aren't read here: ensureMsrc/ensureActors/ensureTrends load them
       // when a view needs them and read the stored copy only when offline, so they don't hold up the articles
@@ -427,6 +431,8 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
               }
               setDataSources(snapshot.sources);
               await saveStoredValue('dataSources', snapshot.sources);
+              setMissingFeeds(snapshot.missingFeeds ?? []);
+              await saveStoredValue('missingFeeds', snapshot.missingFeeds ?? []);
               // Saved last, so an interrupted apply is retried on the next refresh
               appliedSnapshotKeyRef.current = applyKey;
               await saveStoredValue('snapshotApplyKey', applyKey);
@@ -913,6 +919,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
     vulns,
     ensureVulns,
     dataSources,
+    missingFeeds,
     ransomwareIntel,
     ensureRansomwareIntel,
     msrc,
@@ -955,7 +962,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
     visitBaseline,
     addCustomTagToArticle,
   }), [
-    feeds, cveIntel, snapshotGeneratedAt, incidents, vulns, ensureVulns, dataSources, ransomwareIntel, ensureRansomwareIntel, msrc, ensureMsrc, actors, ensureActors, trends, ensureTrends, stats, ensureStats, npmAdvisories, ensureNpmAdvisories, npmMalware, ensureNpmMalware, ecosystemAdvisories, ensureEcosystemAdvisories, visibleArticles, feedHealth, isRefreshing, initialSyncDone, refreshProgress, lastUpdated, isOffline, activeArticle,
+    feeds, cveIntel, snapshotGeneratedAt, incidents, vulns, ensureVulns, dataSources, missingFeeds, ransomwareIntel, ensureRansomwareIntel, msrc, ensureMsrc, actors, ensureActors, trends, ensureTrends, stats, ensureStats, npmAdvisories, ensureNpmAdvisories, npmMalware, ensureNpmMalware, ecosystemAdvisories, ensureEcosystemAdvisories, visibleArticles, feedHealth, isRefreshing, initialSyncDone, refreshProgress, lastUpdated, isOffline, activeArticle,
     refreshFeeds, refreshFailedFeeds, toggleFeedEnabled, addCustomFeed, addCustomFeeds, updateFeed, removeFeed,
     resetFeedsToDefault, toggleBookmark, setBookmarkFolder, setBookmarkNotes, toggleRead, markViewed,
     markAllAsRead, visitBaseline, addCustomTagToArticle,

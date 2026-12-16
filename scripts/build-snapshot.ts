@@ -42,6 +42,7 @@ const { buildPopular, decodePopular } = await import('../src/services/packages/p
 const { readPrevious, decodePreviousSnapshot, decodePreviousIntel, decodePreviousKev, pickKev, hasActorsData, hasMsrcData } = await import('../src/services/snapshotCarryOver');
 const { npmHighImpact, npmTopDependents, npmTopDownloads } = await import('npm-high-impact');
 const { runCveSignals } = await import('./sources/cveSignals');
+const { missingFeeds, missingFeedsWarning } = await import('../src/services/snapshotCoverage');
 type Feed = import('../src/types').Feed;
 type FeedHealth = import('../src/types').FeedHealth;
 type Article = import('../src/types').Article;
@@ -852,6 +853,10 @@ const npmMalwarePromise = fetchNpmMalware();
 const { feeds, results } = await fetchFeeds();
 const articles = results.flatMap(r => r.articles);
 const feedHealth = Object.fromEntries(results.map(r => [r.health.feedId, r.health]));
+// Coverage check: default feeds this run couldn't fetch are fetched live by every visitor; listed in the snapshot for Feed Health
+const missing = missingFeeds(feeds, feedHealth);
+const missingWarning = missingFeedsWarning(missing);
+if (missingWarning) console.log(missingWarning);
 
 // ---------- Vulnerabilities ----------
 
@@ -1122,7 +1127,7 @@ const snapshotArticles = articles.map(({ content: _content, ...a }) => ({
   ...a,
   description: a.description && a.description.length > MAX_SNAPSHOT_DESCRIPTION_CHARS ? plainText(a.description, MAX_SNAPSHOT_DESCRIPTION_CHARS) : a.description,
 }));
-const json = JSON.stringify({ version: 1, generatedAt, feedHealth, sources, cveIntel, incidents, articles: snapshotArticles });
+const json = JSON.stringify({ version: 1, generatedAt, feedHealth, sources, cveIntel, incidents, articles: snapshotArticles, missingFeeds: missing });
 if (!previousSnapshotRead.error) writeFileSync(OUT, json);
 const vulnsJson = JSON.stringify({ version: 1, generatedAt, ...vulns });
 if (kevLoad.write) writeFileSync(VULNS_OUT, vulnsJson);
