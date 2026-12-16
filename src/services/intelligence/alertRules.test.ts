@@ -154,6 +154,12 @@ describe('buildVulnItems', () => {
     expect(items.get('CVE-2026-2')).toMatchObject({ publicExploit: false, ransomware: false, products: ['acme widget'], isNew: true });
     expect(items.get('CVE-2026-1')!.isNew).toBe(true);
   });
+
+  it('counts an Exploit-DB entry as a public exploit, like the KEV tab', () => {
+    const items = buildVulnItems(vulns, {}, { 'CVE-2026-1': [51234], 'CVE-2026-2': [] });
+    expect(items.get('CVE-2026-1')!.publicExploit).toBe(true);
+    expect(items.get('CVE-2026-2')!.publicExploit).toBe(false);
+  });
 });
 
 describe('blank values', () => {

@@ -78,6 +78,11 @@ describe('tagMatches', () => {
     expect(tagMatches('Cross-site Scripting', articles, vulns).vulns.map((v) => v.cve)).toEqual(byId.vulns.map((v) => v.cve));
   });
 
+  it('carries who scored each CVE and its NVD status, for the provenance label', () => {
+    const data = { ...vulns, kev: [kev('CVE-2026-0009', '2026-10-01', { name: 'Widget flaw', cvss: 8.1, scoreSource: 'cna', nvdStatus: 'Awaiting Analysis' })] } as VulnData;
+    expect(tagMatches('widget', articles, data).vulns.find((v) => v.cve === 'CVE-2026-0009')).toMatchObject({ scoreSource: 'cna', nvdStatus: 'Awaiting Analysis' });
+  });
+
   it('copes with no vulnerability data and blank tags', () => {
     expect(tagMatches('Ransomware', articles, null).vulns).toEqual([]);
     expect(tagMatches('  ', articles, vulns)).toEqual({ articles: [], vulns: [] });

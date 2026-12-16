@@ -31,4 +31,23 @@ describe('loadSavedSettings', () => {
     expect(loadSavedSettings(save({ shownVulnVendors: ['Acme', 5] })).shownVulnVendors).toEqual(['Acme']);
     expect(loadSavedSettings(save({ shownVulnVendors: 'x' })).shownVulnVendors).toBeNull();
   });
+
+  it('noRemoteImages defaults to off, keeps a saved true and drops garbage', () => {
+    const saved = save({});
+    delete (saved as unknown as Record<string, unknown>).noRemoteImages;
+    expect(loadSavedSettings(saved).noRemoteImages).toBe(false);
+    expect(loadSavedSettings(save({ noRemoteImages: true })).noRemoteImages).toBe(true);
+    expect(loadSavedSettings(save({ noRemoteImages: 'yes' })).noRemoteImages).toBe(false);
+  });
 });
+
+describe('loadSavedSettings: myDevices', () => {
+  it('defaults to none, and cleans a saved list', () => {
+    const saved = save({});
+    delete (saved as unknown as Record<string, unknown>).myDevices;
+    expect(loadSavedSettings(saved).myDevices).toEqual([]);
+    expect(loadSavedSettings(save({ myDevices: [{ id: 'a', platform: 'android', label: 'Pixel 9', version: '2026-11' }, 'junk'] })).myDevices)
+      .toEqual([{ id: 'a', platform: 'android', label: 'Pixel 9', version: '2026-11-01' }]);
+  });
+});
+

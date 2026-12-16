@@ -94,6 +94,20 @@ function toIsoDate(raw: string): string {
   return isNaN(t) ? '' : new Date(t).toISOString();
 }
 
+/**
+ * Some feeds (Malpedia) carry no pubDate and put the date first in the description ("2026-12-15 • Vendor").
+ * Returns it as ISO 8601 only when the text starts with a real calendar date that is not in the future, else ''.
+ */
+export function dateFromDescription(text: string, now: number = Date.now()): string {
+  const m = /^\s*(\d{4})-(\d{2})-(\d{2})(?!\d)/.exec(text);
+  if (!m) return '';
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const t = Date.UTC(y, mo - 1, d);
+  const date = new Date(t);
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return '';
+  return t > now ? '' : date.toISOString();
+}
+
 interface RawFeedItem {
   title: string;
   url: string;
@@ -166,7 +180,7 @@ function buildArticle(feed: Feed, raw: RawFeedItem): Article {
     author: stripHtmlToText(raw.author),
     // An undated item is dated with its fetch time, the same string as fetchedAt, which marks the date as a
     // fallback (hasFallbackDate) so a re-fetch doesn't move it to the top again
-    publishedAt: raw.publishedAt || fetchedAt,
+    publishedAt: raw.publishedAt || dateFromDescription(cleanSummary) || fetchedAt,
     fetchedAt,
     tags,
     categories: Array.from(allCategories),

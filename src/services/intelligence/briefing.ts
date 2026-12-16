@@ -12,6 +12,7 @@ export interface BriefingStory {
   cluster: StoryCluster;
   watchlistTerms: string[];
   stackTerms: string[];
+  sources: number; // distinct sources covering the story
 }
 
 export interface KevEntry {
@@ -22,12 +23,15 @@ export interface KevEntry {
 
 export interface Briefing {
   generatedAt: string;
+  span: 'day' | 'week'; // the weekly briefing adds the most-covered stories and the week's KEV additions
   windowHours: number;
   articleCount: number;
   topStories: BriefingStory[]; // critical/high clusters, most severe first
   watchlist: BriefingStory[];
   stack: BriefingStory[];
   newKev: KevEntry[]; // CVEs in the news that CISA added to KEV in the last few days
+  corroborated: BriefingStory[]; // stories covered by two or more distinct sources, most sources first
+  kevAdded: KevCatalogEntry[]; // the whole KEV catalog's additions in the window, newest first (needs vulns.json)
   ransomware: { count: number; byGroup: [string, number][] };
   breaches: BreachRecord[]; // added to Have I Been Pwned in the window
   trending: TrendingEntity[];
@@ -68,6 +72,7 @@ export function buildBriefing(
       cluster,
       watchlistTerms: terms(a => checkWatchlistMatch(a, watchlistKeywords).matchedTerms),
       stackTerms: terms(a => stackMatches(a, stackKeywords)),
+      sources: new Set(all.map(a => a.sourceId)).size,
     };
   });
   const rank = (s: BriefingStory) => {
@@ -107,13 +112,22 @@ export function buildBriefing(
     advisories: withTerms((vulns?.advisories ?? []).filter(a => a.publishedAt >= sinceIso), a => `${a.ecosystem ?? ''} ${a.package ?? ''} ${a.summary}`),
   };
 
+  const time = (s: BriefingStory) => Date.parse(s.cluster.primaryArticle.publishedAt) || 0;
+  const corroborated = stories
+    .filter(s => s.sources >= 2)
+    .sort((a, b) => b.sources - a.sources || rank(b) - rank(a) || time(b) - time(a))
+    .slice(0, 15);
+
   return {
     generatedAt: new Date(now).toISOString(),
+    span: 'day',
     windowHours,
     articleCount: inWindow.length,
     topStories: stories.filter(s => ['critical', 'high'].includes(s.cluster.primaryArticle.severity || '')).slice(0, 12),
     watchlist: stories.filter(s => s.watchlistTerms.length > 0).slice(0, 15),
     stack: stories.filter(s => s.stackTerms.length > 0).slice(0, 15),
+    corroborated,
+    kevAdded: (vulns?.kev ?? []).filter(k => k.dateAdded >= sinceDay).sort((a, b) => b.dateAdded.localeCompare(a.dateAdded) || a.cve.localeCompare(b.cve)),
     newKev: [...kevMap.values()].sort((a, b) => (b.intel.kevDateAdded || '').localeCompare(a.intel.kevDateAdded || '')),
     ransomware: { count: leakGroups.length, byGroup: [...byGroup.entries()].sort((a, b) => b[1] - a[1]) },
     breaches: (incidents?.breaches ?? []).filter(b => b.addedAt >= sinceIso),
@@ -122,13 +136,29 @@ export function buildBriefing(
   };
 }
 
+/** The weekly briefing: the last 7 days, with the most-covered stories and the week's KEV additions */
+export function buildWeeklyBriefing(
+  articles: Article[],
+  cveIntel: Record<string, CveIntel>,
+  watchlistKeywords: string[],
+  stackKeywords: string[],
+  now = Date.now(),
+  incidents: IncidentData | null = null,
+  vulns: VulnData | null = null
+): Briefing {
+  return { ...buildBriefing(articles, cveIntel, watchlistKeywords, stackKeywords, 7 * 24, now, incidents, vulns), span: 'week' };
+}
+
+const briefingTitle = (b: Briefing) => `ThreatFeed ${b.span === 'week' ? 'Weekly' : 'Daily'} Briefing`;
+const kevLine = (k: KevCatalogEntry) => `${k.vendor} ${k.product}: ${k.name}`;
+
 const link = (a: Article) => (a.url ? `[${a.title}](${a.url})` : a.title);
 const sources = (s: BriefingStory) =>
   s.cluster.clusterSize > 1 ? ` (${s.cluster.clusterSize} sources)` : ` (${s.cluster.primaryArticle.sourceName})`;
 
 export function briefingToMarkdown(b: Briefing): string {
   const date = new Date(b.generatedAt).toUTCString();
-  const out: string[] = [`# ThreatFeed Daily Briefing`, ``, `_${date} · last ${b.windowHours}h · ${b.articleCount} articles_`, ``];
+  const out: string[] = [`# ${briefingTitle(b)}`, ``, `_${date} · last ${b.windowHours}h · ${b.articleCount} articles_`, ``];
 
   const storyList = (title: string, items: BriefingStory[], extra?: (s: BriefingStory) => string) => {
     if (items.length === 0) return;
@@ -140,7 +170,14 @@ export function briefingToMarkdown(b: Briefing): string {
     out.push('');
   };
 
+  if (b.span === 'week') storyList('Most-Covered Stories', b.corroborated);
   storyList('Critical & High Severity', b.topStories, s => (s.cluster.primaryArticle.cves?.length ? ` · ${s.cluster.primaryArticle.cves.slice(0, 3).join(', ')}` : ''));
+
+  if (b.span === 'week' && b.kevAdded.length > 0) {
+    out.push('## Added to CISA KEV This Week', '');
+    for (const k of b.kevAdded) out.push(`- **${k.cve}** (added ${k.dateAdded}${k.ransomware ? ', used by ransomware' : ''}): ${kevLine(k)}`);
+    out.push('');
+  }
 
   if (b.newKev.length > 0) {
     out.push('## Recently Added to CISA KEV', '');
@@ -207,7 +244,10 @@ export function briefingToHtml(b: Briefing): string {
 
   const date = new Date(b.generatedAt).toUTCString();
   const body: string[] = [
+    b.span === 'week' ? section('Most-Covered Stories', stories(b.corroborated)) : '',
     section('Critical & High Severity', stories(b.topStories, s => (s.cluster.primaryArticle.cves?.length ? ` · ${e(s.cluster.primaryArticle.cves.slice(0, 3).join(', '))}` : ''))),
+    b.span === 'week' ? section('Added to CISA KEV This Week', b.kevAdded.map(k =>
+      `<strong>${e(k.cve)}</strong> (added ${e(k.dateAdded)}${k.ransomware ? ', used by ransomware' : ''}): ${e(kevLine(k))}`)) : '',
     section('Recently Added to CISA KEV', b.newKev.map(k =>
       `<strong>${e(k.cve)}</strong> (added ${e(k.intel.kevDateAdded)}${k.intel.kevRansomware ? ', used by ransomware' : ''})${k.intel.kevName ? `: ${e(k.intel.kevName)}` : ''}${k.intel.epss !== undefined ? ` · EPSS ${(k.intel.epss * 100).toFixed(1)}%` : ''}`)),
     section('Watchlist Hits', stories(b.watchlist, s => ` · ${em(s.watchlistTerms.slice(0, 3).join(', '))}`)),
@@ -231,10 +271,10 @@ export function briefingToHtml(b: Briefing): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ThreatFeed Daily Briefing</title>
+<title>${e(briefingTitle(b))}</title>
 </head>
 <body style="font-family:Georgia,serif;color:#111827;background:#ffffff;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.5">
-<h1 style="font-size:24px;margin:0 0 4px">ThreatFeed Daily Briefing</h1>
+<h1 style="font-size:24px;margin:0 0 4px">${e(briefingTitle(b))}</h1>
 <p style="color:#4b5563;margin:0">${em(`${date} · last ${b.windowHours}h · ${b.articleCount} articles`)}</p>
 ${body.join('\n')}
 </body>

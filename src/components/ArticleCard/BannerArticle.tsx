@@ -3,6 +3,7 @@ import { EntityText } from '../EntityText';
 import { TagChip } from '../TagChip';
 import { Article } from '../../types';
 import { ArticleImage } from '../Common/ArticleImage';
+import { IMAGE_WIDTH } from '../../services/images';
 import { ArticleActions } from '../Common/ArticleActions';
 import { formatRelativeTime } from '../../utils/date';
 import { useSettings } from '../../context/SettingsContext';
@@ -86,6 +87,7 @@ export const BannerArticle: React.FC<BannerArticleProps> = ({
               sourceName={article.sourceName}
               category={article.categories[0] || 'Security'}
               aspectClass="aspect-[16/10] max-h-[380px]"
+              targetWidth={IMAGE_WIDTH.wide}
             />
           </div>
         )}

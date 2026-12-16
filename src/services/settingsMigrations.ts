@@ -6,10 +6,16 @@ import { DEFAULT_WATCHLIST_KEYWORDS, WATCHLIST_V2_DEFAULTS } from './intelligenc
  * Version of the "changed defaults" migrations below. Bump it when adding a step. A step moves only settings that
  * are still exactly at the old default; anything the user changed is kept.
  */
-export const SETTINGS_DEFAULTS_VERSION = 1;
+export const SETTINGS_DEFAULTS_VERSION = 2;
 
 /** Categories turned off in "Categories in use" on new installs; spelled as the `category` values in public/data/feeds.json */
-export const DEFAULT_DISABLED_CATEGORIES = ['Consumer Tech', 'Swedish (Feber)', 'Tech Guides & How-To'];
+export const DEFAULT_DISABLED_CATEGORIES = ['Swedish (Feber)', 'Tech Guides & How-To'];
+
+/** The version-1 default of the list above; step 2 only moves a list that still equals it */
+const DISABLED_CATEGORIES_V1 = ['Consumer Tech', 'Swedish (Feber)', 'Tech Guides & How-To'];
+
+/** Categories left off the newspaper front page on new installs (still readable in their own tab) */
+export const DEFAULT_FRONT_PAGE_HIDDEN = ['Gadgets', 'Consumer Tech', 'Swedish Tech'];
 
 type Step = (s: UserSettings) => UserSettings;
 
@@ -42,8 +48,19 @@ const toVersion1: Step = (s) => ({
   ...migrateVendorFilter(s),
 });
 
+/** Version 2: Consumer Tech is no longer turned off (gadget news is kept off the front page instead); front page hides Gadgets, Consumer Tech and Swedish Tech unless the user already chose */
+const toVersion2: Step = (s) => ({
+  ...s,
+  disabledCategories: sameTerms(s.disabledCategories, DISABLED_CATEGORIES_V1)
+    ? [...DEFAULT_DISABLED_CATEGORIES]
+    : s.disabledCategories,
+  frontPageHiddenCategories: !Array.isArray(s.frontPageHiddenCategories) || s.frontPageHiddenCategories.length === 0
+    ? [...DEFAULT_FRONT_PAGE_HIDDEN]
+    : s.frontPageHiddenCategories,
+});
+
 /** Steps in order; step N runs when the saved version is below N. Add the next one here and bump SETTINGS_DEFAULTS_VERSION. */
-const STEPS: Step[] = [toVersion1];
+const STEPS: Step[] = [toVersion1, toVersion2];
 
 /**
  * Brings settings saved at `savedVersion` (0 when unknown: old installs, backups without the field) up to the current

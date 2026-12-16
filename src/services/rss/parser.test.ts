@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeUrl, parseFeedXml, parseRss2Json } from './parser';
+import { dateFromDescription, normalizeUrl, parseFeedXml, parseRss2Json } from './parser';
 import { hasFallbackDate } from '../articles/merge';
 import { sanitizeStoredArticle } from './sanitizer';
 import { feed, rss, rssItem } from '../../test/fixtures';
@@ -36,6 +36,30 @@ describe('undated items', () => {
     const atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>A</title><id>urn:1</id><link href="https://e.com/a"/></entry></feed>';
     expect(hasFallbackDate(parseFeedXml(atom, feed())[0])).toBe(true);
     expect(hasFallbackDate(parseRss2Json({ items: [{ title: 'J', link: 'https://e.com/j', guid: 'j-1' }] }, feed())[0])).toBe(true);
+  });
+});
+
+describe('dates read from the description of undated items', () => {
+  const now = Date.parse('2026-12-16T12:00:00Z');
+  it('reads a leading ISO date', () => {
+    expect(dateFromDescription('  2026-12-15 \u2022 ANY.RUN \u2022 win.x', now)).toBe('2026-12-15T00:00:00.000Z');
+  });
+  it('ignores dates not at the start, impossible dates and future dates', () => {
+    expect(dateFromDescription('Published 2026-12-15', now)).toBe('');
+    expect(dateFromDescription('2026-13-45 text', now)).toBe('');
+    expect(dateFromDescription('2026-02-31 text', now)).toBe('');
+    expect(dateFromDescription('2027-01-01 text', now)).toBe('');
+    expect(dateFromDescription('', now)).toBe('');
+  });
+  it('is used for an undated RSS item and not marked as a fallback', () => {
+    const item = '<item><title>Mal</title><link>https://e.com/m</link><guid>m-1</guid><description>&lt;!-- --&gt;&lt;div&gt; 2026-12-15 &amp;#x2022; Vendor&lt;/div&gt;</description></item>';
+    const [a] = parseFeedXml(rss(item), feed());
+    expect(a.publishedAt).toBe('2026-12-15T00:00:00.000Z');
+    expect(hasFallbackDate(a)).toBe(false);
+  });
+  it('never overrides a real date', () => {
+    const item = '<item><title>T</title><link>https://e.com/t</link><guid>t-1</guid><pubDate>Wed, 02 Dec 2026 10:00:00 GMT</pubDate><description>2026-12-15 x</description></item>';
+    expect(parseFeedXml(rss(item), feed())[0].publishedAt).toBe('2026-12-02T10:00:00.000Z');
   });
 });
 

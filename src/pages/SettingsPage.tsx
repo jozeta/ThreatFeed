@@ -451,6 +451,24 @@ export const SettingsPage: React.FC = () => {
             </select>
           </div>
         </div>
+
+        {/* No remote images */}
+        <label className="flex items-start gap-3 cursor-pointer min-h-[44px]">
+          <input
+            type="checkbox"
+            checked={settings.noRemoteImages}
+            onChange={(e) => updateSettings({ noRemoteImages: e.target.checked })}
+            className="mt-1 accent-[var(--color-accent)]"
+          />
+          <span>
+            <span className="block text-xs font-mono uppercase tracking-wider text-theme-text-muted">No remote images</span>
+            <span className="block text-xs font-serif text-theme-text-muted mt-1">
+              Shows no pictures from news sites or other third-party servers: cards get the built-in placeholder and the
+              reader drops the article&apos;s images. Your browser then sends no requests to those servers for images,
+              which saves data and keeps them from seeing what you read.
+            </span>
+          </span>
+        </label>
       </section>
 
       {/* SECTION 3: THEME & COLOR ACCENTS */}

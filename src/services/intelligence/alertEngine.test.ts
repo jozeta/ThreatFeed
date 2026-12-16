@@ -671,3 +671,29 @@ describe('npm packages', () => {
     expect(migrateAlertRules({ alertRules: migrated }, later(HOUR)).filter(r => r.builtIn === 'npm-packages')).toHaveLength(1);
   });
 });
+
+describe('Exploit-DB data arriving', () => {
+  const exploitRule = rule('exploit', 'vulns', vulnsRoot({ field: 'kev' }, { field: 'publicExploit' }));
+
+  it('records old CVEs that now count as having a public exploit silently the first time', () => {
+    const before = runAlertCheck(input({ rules: [exploitRule] }), emptyAlertStore(NOW));
+    const upgrade = runAlertCheck(input({ rules: [exploitRule], exploitDb: { 'CVE-2026-1000': [50001] }, now: later(HOUR) }), before.store);
+    expect(upgrade.notify).toEqual([]);
+    // From then on a CVE that gains an Exploit-DB entry alerts as usual
+    const next = runAlertCheck(input({ rules: [exploitRule], exploitDb: { 'CVE-2026-1000': [50001], 'CVE-2026-2000': [50002] }, now: later(2 * HOUR) }), upgrade.store);
+    expect(next.notify.map(m => m.ref)).toEqual(['CVE-2026-2000']);
+  });
+
+  it('a check without the signals file neither baselines again nor drops a new match', () => {
+    const before = runAlertCheck(input({ rules: [exploitRule] }), emptyAlertStore(NOW));
+    const upgrade = runAlertCheck(input({ rules: [exploitRule], exploitDb: { 'CVE-2026-1000': [50001] }, now: later(HOUR) }), before.store);
+    // The file fails to load once while a new KEV entry with a Metasploit module arrives: it still alerts
+    const NEW = kev('CVE-2026-3000', 'Acme', 'Gateway');
+    const vulnsNew = { ...vulnData([CISCO, MSFT, NEW]), exploits: { 'CVE-2026-3000': { msf: ['exploit/x'] } } };
+    const blip = runAlertCheck(input({ rules: [exploitRule], vulns: vulnsNew, now: later(2 * HOUR) }), upgrade.store);
+    expect(blip.notify.map(m => m.ref)).toEqual(['CVE-2026-3000']);
+    // Back with the file: nothing re-alerts, and a CVE that gains an Exploit-DB entry alerts
+    const back = runAlertCheck(input({ rules: [exploitRule], vulns: vulnsNew, exploitDb: { 'CVE-2026-1000': [50001], 'CVE-2026-2000': [50002] }, now: later(3 * HOUR) }), blip.store);
+    expect(back.notify.map(m => m.ref)).toEqual(['CVE-2026-2000']);
+  });
+});

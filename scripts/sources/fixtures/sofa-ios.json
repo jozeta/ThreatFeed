@@ -1,0 +1,114 @@
+{
+ "SchemaVersion": "2026.11.15.1",
+ "OSVersions": [
+  {
+   "OSVersion": "27",
+   "SecurityReleases": [
+    {
+     "UpdateName": "iOS 27.3 and iPadOS 27.3",
+     "ProductName": "iOS and iPadOS",
+     "ProductVersion": "27.3",
+     "Build": "24C69",
+     "ReleaseDate": "2026-12-14T00:00:00Z",
+     "ReleaseType": "OS",
+     "SecurityInfo": "https://support.apple.com/en-us/150141",
+     "CVEs": {
+      "CVE-2026-125350": {
+       "NISTURL": "https://nvd.nist.gov/vuln/detail/CVE-2026-125350",
+       "ActivelyExploited": true,
+       "InKEV": true
+      },
+      "CVE-2026-112411": {},
+      "CVE-2026-113882": {}
+     },
+     "ActivelyExploitedCVEs": [
+      "CVE-2026-125350"
+     ],
+     "UniqueCVEsCount": 137
+    },
+    {
+     "UpdateName": "iOS 27.2.1 and iPadOS 27.2.1",
+     "ProductName": "iOS and iPadOS",
+     "ProductVersion": "27.2.1",
+     "Build": "24B92034",
+     "ReleaseDate": "2026-11-09T00:00:00Z",
+     "ReleaseType": "OS",
+     "SecurityInfo": "https://support.apple.com/en-us/149715",
+     "CVEs": {
+      "CVE-2026-111497": {
+       "NISTURL": "https://nvd.nist.gov/vuln/detail/CVE-2026-111497",
+       "ActivelyExploited": true,
+       "InKEV": true
+      },
+      "CVE-2026-113960": {},
+      "CVE-2026-113961": {}
+     },
+     "ActivelyExploitedCVEs": [
+      "CVE-2026-111497"
+     ],
+     "UniqueCVEsCount": 9
+    }
+   ]
+  },
+  {
+   "OSVersion": "26",
+   "SecurityReleases": [
+    {
+     "UpdateName": "iOS 26.7.4 and iPadOS 26.7.4",
+     "ProductName": "iOS and iPadOS",
+     "ProductVersion": "26.7.4",
+     "Build": "23H6226",
+     "ReleaseDate": "2026-12-14T00:00:00Z",
+     "ReleaseType": "OS",
+     "SecurityInfo": "https://support.apple.com/en-us/150142",
+     "CVEs": {
+      "CVE-2026-112419": {},
+      "CVE-2026-112435": {}
+     },
+     "ActivelyExploitedCVEs": [],
+     "UniqueCVEsCount": 97
+    }
+   ]
+  },
+  {
+   "OSVersion": "18",
+   "SecurityReleases": [
+    {
+     "UpdateName": "iOS 18 and iPadOS 18",
+     "ProductName": "iOS and iPadOS",
+     "ProductVersion": "18.0",
+     "Build": "",
+     "ReleaseDate": "2024-09-16T00:00:00Z",
+     "ReleaseType": "OS",
+     "SecurityInfo": "https://support.apple.com/en-us/121250",
+     "CVEs": {
+      "CVE-2023-5841": {},
+      "CVE-2024-27869": {}
+     },
+     "ActivelyExploitedCVEs": [],
+     "UniqueCVEsCount": 48
+    }
+   ]
+  }
+ ],
+ "BackgroundSecurityImprovements": {
+  "26": [
+   {
+    "Version": "26.3.1",
+    "VersionExtra": "(a)",
+    "Build": "23D771330a",
+    "PostingDate": "2026-03-17",
+    "DocumentationID": null,
+    "PrerequisiteVersion": null,
+    "PrerequisiteBuild": "23D8133",
+    "SupersededBy": {
+     "ProductVersion": "26.7",
+     "Build": "23H6024",
+     "ReleaseDate": "2026-09-14T00:00:00Z",
+     "DaysLater": 181
+    }
+   }
+  ]
+ },
+ "CVEDetails": {}
+}

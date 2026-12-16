@@ -54,3 +54,24 @@ describe('feed ledger', () => {
     expect(pickPubDate(undefined, firstSeen)).toBe(firstSeen);
   });
 });
+
+describe('feed ledger: weekly digests', () => {
+  const entry = { week: '2026-W44', pubDate: '2026-11-02T00:00:00.000Z', title: 'Week 44', description: '<p>x</p>', link: 'https://example.test/' };
+
+  it('decodeLedger keeps valid weekly entries and drops malformed ones', () => {
+    const decoded = decodeLedger({ version: 1, feeds: { news: {} }, weekly: [entry, { week: 'bad' }] });
+    expect(decoded!.weekly).toEqual([entry]);
+    expect(decodeLedger({ version: 1, feeds: {} })!.weekly).toBeUndefined();
+  });
+
+  it('decodeLedger and pruneLedger carry the week stories over', () => {
+    const weekStories = [{ week: '2026-W51', stories: [{ id: 'x', title: 't', url: 'https://a.test/', sourceId: 's', sourceName: 'S', publishedAt: '2026-12-15T00:00:00.000Z' }] }];
+    const decoded = decodeLedger({ version: 1, feeds: {}, weekStories });
+    expect(decoded!.weekStories).toEqual(weekStories);
+    expect(pruneLedger(decoded!, now).weekStories).toEqual(weekStories);
+  });
+
+  it('pruneLedger carries the weekly entries over', () => {
+    expect(pruneLedger({ ...emptyLedger(), weekly: [entry] }, now).weekly).toEqual([entry]);
+  });
+});

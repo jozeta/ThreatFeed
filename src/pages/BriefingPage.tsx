@@ -2,11 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { OpenArticle } from '../types';
 import { useFeeds } from '../context/FeedContext';
 import { useVulns } from '../hooks/useVulns';
-import { buildHash } from '../hooks/useHashRoute';
+import { buildHash, useHashParam } from '../hooks/useHashRoute';
 import { useOpenTrending } from '../hooks/useOpenTrending';
 import { useSettings } from '../context/SettingsContext';
 import { EntityLink, EntityText } from '../components/EntityText';
-import { buildBriefing, briefingToMarkdown, briefingToHtml, BriefingStory } from '../services/intelligence/briefing';
+import { buildBriefing, buildWeeklyBriefing, briefingToMarkdown, briefingToHtml, BriefingStory } from '../services/intelligence/briefing';
 import { downloadText } from '../services/intelligence/iocExport';
 import { SeverityBadge, CveChip } from '../components/Common/ThreatBadges';
 import { Sparkline } from '../components/Common/Sparkline';
@@ -17,7 +17,7 @@ import { RankedBars } from '../components/charts/RankedBars';
 import { StackedBars } from '../components/charts/StackedBars';
 import { sliceTotal } from '../components/charts/chartData';
 import { storiesByCategory, storiesPerDayBySeverity, topVendorsThisWeek } from '../services/charts/figures';
-import { ClipboardList, Copy, Check, Download, FileText, ShieldAlert, Target, Layers, Skull, TrendingUp, Server, Database } from 'lucide-react';
+import { ClipboardList, Copy, Check, Download, FileText, ShieldAlert, Target, Layers, Skull, TrendingUp, Server, Database, Newspaper } from 'lucide-react';
 
 interface BriefingPageProps {
   onOpenArticle: OpenArticle;
@@ -29,6 +29,12 @@ const WINDOWS = [
   { hours: 72, label: '3 days' },
   { hours: 168, label: '7 days' },
 ];
+
+// #/briefing?span=week shows the weekly briefing; the daily one is the default
+const SPANS = [
+  { id: 'day', label: 'Daily' },
+  { id: 'week', label: 'Weekly' },
+] as const;
 
 const Section: React.FC<{ icon: React.ReactNode; title: string; count?: number; children: React.ReactNode }> = ({ icon, title, count, children }) => (
   <section className="pt-6">
@@ -48,13 +54,17 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
   const vulns = useVulns();
   const { settings } = useSettings();
   const { open: openTrending, clickHint } = useOpenTrending(onSearch);
+  const [spanParam, setSpan] = useHashParam('span', 'day');
+  const weekly = spanParam === 'week';
   const [windowHours, setWindowHours] = useState(24);
   const [copied, setCopied] = useState(false);
   const [copiedRich, setCopiedRich] = useState(false);
 
   const briefing = useMemo(
-    () => buildBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, Date.now(), incidents, vulns),
-    [articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, incidents, vulns]
+    () => weekly
+      ? buildWeeklyBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, Date.now(), incidents, vulns)
+      : buildBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, Date.now(), incidents, vulns),
+    [weekly, articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, incidents, vulns]
   );
 
   // The charts cover fixed windows (7 and 14 days), whatever the briefing window
@@ -96,8 +106,9 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
     setCopiedRich(true);
     setTimeout(() => setCopiedRich(false), 2000);
   };
-  const handleDownloadHtml = () => downloadText(`threatfeed-briefing-${briefing.generatedAt.slice(0, 10)}.html`, briefingToHtml(briefing), 'text/html');
-  const handleDownload = () => downloadText(`threatfeed-briefing-${briefing.generatedAt.slice(0, 10)}.md`, markdown(), 'text/markdown');
+  const fileStem = `threatfeed-${weekly ? 'weekly-' : ''}briefing-${briefing.generatedAt.slice(0, 10)}`;
+  const handleDownloadHtml = () => downloadText(`${fileStem}.html`, briefingToHtml(briefing), 'text/html');
+  const handleDownload = () => downloadText(`${fileStem}.md`, markdown(), 'text/markdown');
 
   // `section` is the list the row sits in, which the reader's Next/Prev then walk
   const storyRow = (s: BriefingStory, section: BriefingStory[], terms: string[] = []) => {
@@ -129,14 +140,28 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
         <div>
           <h1 className="font-serif text-3xl font-extrabold text-theme-text flex items-center gap-2.5">
             <ClipboardList className="w-6 h-6 text-theme-accent" />
-            <span>Daily Briefing</span>
+            <span>{weekly ? 'Weekly Briefing' : 'Daily Briefing'}</span>
           </h1>
           <p className="font-serif text-sm text-theme-text-muted mt-1">
-            {briefing.articleCount} articles in the last {WINDOWS.find((w) => w.hours === windowHours)?.label}: what matters, most severe first.
+            {weekly
+              ? `${briefing.articleCount} articles in the last 7 days: the stories most outlets covered, the week's KEV additions and ransomware activity.`
+              : `${briefing.articleCount} articles in the last ${WINDOWS.find((w) => w.hours === windowHours)?.label}: what matters, most severe first.`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-          {WINDOWS.map((w) => (
+          <div className="flex gap-1" role="group" aria-label="Briefing span">
+            {SPANS.map((sp) => (
+              <button
+                key={sp.id}
+                onClick={() => setSpan(sp.id, true)}
+                aria-pressed={(sp.id === 'week') === weekly}
+                className={`px-2.5 py-1.5 rounded border transition-colors ${(sp.id === 'week') === weekly ? 'bg-theme-accent text-white border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
+              >
+                {sp.label}
+              </button>
+            ))}
+          </div>
+          {!weekly && WINDOWS.map((w) => (
             <button
               key={w.hours}
               onClick={() => setWindowHours(w.hours)}
@@ -178,6 +203,13 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-10">
         <div className="lg:col-span-2">
+          {weekly && (
+            <Section icon={<Newspaper className="w-4 h-4 text-theme-accent" />} title="Most-Covered Stories" count={briefing.corroborated.length}>
+              {briefing.corroborated.length ? <ul className="divide-y divide-theme-border/60">{briefing.corroborated.map((s) => storyRow(s, briefing.corroborated))}</ul> : <Empty text="No story was covered by more than one source this week." />}
+            </Section>
+          )}
+          {/* Platform releases (Apple, Android) for the weekly briefing go here once data/platforms.json is available */}
+
           <Section icon={<ShieldAlert className="w-4 h-4 text-rose-500" />} title="Critical & High Severity" count={briefing.topStories.length}>
             {briefing.topStories.length ? <ul className="divide-y divide-theme-border/60">{briefing.topStories.map((s) => storyRow(s, briefing.topStories))}</ul> : <Empty text="No critical or high severity stories in this window." />}
           </Section>
@@ -231,7 +263,28 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
         </div>
 
         <div>
-          <Section icon={<Layers className="w-4 h-4 text-rose-500" />} title="New in CISA KEV" count={briefing.newKev.length}>
+          {weekly && (
+            <Section icon={<Layers className="w-4 h-4 text-rose-500" />} title="Added to CISA KEV This Week" count={briefing.kevAdded.length}>
+              {!vulns
+                ? <Empty text="Vulnerability data arrives with the server snapshot." />
+                : briefing.kevAdded.length ? (
+                  <ul className="space-y-2">
+                    {briefing.kevAdded.map((k) => (
+                      <li key={k.cve} className="text-xs font-serif">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <a href={buildHash('vulnerabilities', 'kev', new URLSearchParams({ cve: k.cve }))} className="font-mono font-bold text-theme-accent hover:underline">{k.cve}</a>
+                          <span className="font-mono text-theme-text-muted">added {k.dateAdded}</span>
+                          {k.ransomware && <span className="px-1 rounded bg-rose-600 text-white text-[9px] font-bold uppercase">ransomware</span>}
+                        </div>
+                        <p className="text-theme-text mt-0.5"><EntityText text={`${k.vendor} ${k.product}: ${k.name}`} /></p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <Empty text="Nothing was added to KEV in the last 7 days." />}
+            </Section>
+          )}
+
+          <Section icon={<Layers className="w-4 h-4 text-rose-500" />} title={weekly ? 'KEV CVEs in the News' : 'New in CISA KEV'} count={briefing.newKev.length}>
             {Object.keys(cveIntel).length === 0
               ? <Empty text="KEV data arrives with the server snapshot (Settings → Data Source)." />
               : briefing.newKev.length ? (

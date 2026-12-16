@@ -9,7 +9,9 @@ import { StackedBars } from '../../components/charts/StackedBars';
 import { RankedBars } from '../../components/charts/RankedBars';
 import { criticalPerDayByCweFamily } from '../../services/charts/figures';
 import { CVSS_BANDS } from '../../services/intelligence/vulns';
-import { CveButton, CweChip, cweLabel, EpssValue, ExploitBadges, SEVERITY_FILL, SeverityPill, SsvcBadge, StatCards, vectorText } from './shared';
+import { CveButton, CweChip, cweLabel, EpssValue, ExploitBadges, SEVERITY_FILL, SsvcBadge, StatCards, vectorText } from './shared';
+import { useCveSignals } from '../../hooks/useCveSignals';
+import { ExploitedFlag, ScoredPill, TrendingBadge } from './signals';
 import { Search } from 'lucide-react';
 
 interface NewCvesTabProps {
@@ -28,6 +30,8 @@ export const NewCvesTab: React.FC<NewCvesTabProps> = ({ stats, notable, kevIds, 
   const [query, setQuery] = useHashParam('q');
   const [cwe, setCwe] = useHashParam('cwe');
   const [assigner, setAssigner] = useHashParam('cna');
+  // Exploited-elsewhere flags, Exploit-DB IDs and trending (data/cve-signals.json), when the file loads
+  const signals = useCveSignals().data;
   const totals = useMemo(() => stats.daily.reduce(
     (t, d) => ({ critical: t.critical + d.critical, high: t.high + d.high, medium: t.medium + d.medium, low: t.low + d.low, unscored: t.unscored + d.unscored }),
     { critical: 0, high: 0, medium: 0, low: 0, unscored: 0 }
@@ -131,10 +135,12 @@ export const NewCvesTab: React.FC<NewCvesTabProps> = ({ stats, notable, kevIds, 
               <li key={r.id} className="py-2.5 space-y-1">
                 <div className="flex flex-wrap items-center gap-2 font-mono">
                   <CveButton cve={r.id} onOpen={onOpenCve} />
-                  <SeverityPill severity={r.severity} score={r.score} />
+                  <ScoredPill score={r.score} severity={r.severity} scoreSource={r.scoreSource} nvdStatus={r.nvdStatus} />
                   {r.epss !== undefined && <span className="text-theme-text-muted">EPSS <EpssValue epss={r.epss} /></span>}
                   {kevIds.has(r.id) && <span className="px-1 rounded bg-rose-600 text-white text-[9px] font-bold uppercase">KEV</span>}
-                  <ExploitBadges info={exploits[r.id]} />
+                  <ExploitedFlag cve={r.id} signals={signals} ssvc={r.ssvc} inKev={kevIds.has(r.id)} />
+                  <TrendingBadge cve={r.id} signals={signals} />
+                  <ExploitBadges info={exploits[r.id]} edb={signals?.exploitDb[r.id]} />
                   <SsvcBadge ssvc={r.ssvc} />
                 </div>
                 <p className="font-serif text-theme-text">{r.description}</p>
@@ -163,8 +169,9 @@ export const NewCvesTab: React.FC<NewCvesTabProps> = ({ stats, notable, kevIds, 
                   <td className="py-2 pr-3">
                     <CveButton cve={r.id} onOpen={onOpenCve} />
                     {kevIds.has(r.id) && <span className="block text-[9px] font-bold text-rose-500 uppercase">in KEV</span>}
+                    <span className="flex flex-wrap gap-1 mt-0.5"><ExploitedFlag cve={r.id} signals={signals} ssvc={r.ssvc} inKev={kevIds.has(r.id)} /><TrendingBadge cve={r.id} signals={signals} /></span>
                   </td>
-                  <td className="py-2 pr-3"><SeverityPill severity={r.severity} score={r.score} /></td>
+                  <td className="py-2 pr-3"><ScoredPill score={r.score} severity={r.severity} scoreSource={r.scoreSource} nvdStatus={r.nvdStatus} /></td>
                   <td className="py-2 pr-3 font-serif text-theme-text">
                     {r.description}
                     {(r.assigner || r.cwe || r.vector) && (
@@ -176,7 +183,7 @@ export const NewCvesTab: React.FC<NewCvesTabProps> = ({ stats, notable, kevIds, 
                     )}
                   </td>
                   <td className="py-2 pr-3"><EpssValue epss={r.epss} /></td>
-                  <td className="py-2 pr-3"><div className="flex flex-col gap-1 items-start"><ExploitBadges info={exploits[r.id]} /><SsvcBadge ssvc={r.ssvc} /></div></td>
+                  <td className="py-2 pr-3"><div className="flex flex-col gap-1 items-start"><ExploitBadges info={exploits[r.id]} edb={signals?.exploitDb[r.id]} /><SsvcBadge ssvc={r.ssvc} /></div></td>
                   <td className="py-2 pr-3 text-theme-text-muted">{news.get(r.id)?.length || ''}</td>
                 </tr>
               ))}

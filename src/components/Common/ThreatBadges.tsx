@@ -193,6 +193,8 @@ interface ClusterPillProps {
 
 export const ClusterPill: React.FC<ClusterPillProps> = ({ count, sources, onClick }) => {
   if (count <= 1) return null;
+  const others = count - 1;
+  const noun = others === 1 ? 'source' : 'sources';
 
   return (
     <button
@@ -200,12 +202,12 @@ export const ClusterPill: React.FC<ClusterPillProps> = ({ count, sources, onClic
         e.stopPropagation();
         onClick?.(e);
       }}
-      title={`Covered by ${count} sources: ${sources.join(', ')}`}
+      title={`Also covered by ${others} other ${noun}${sources.length ? `: ${sources.join(', ')}` : ''}`}
       className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono text-theme-text-muted hover:text-theme-text bg-theme-surface hover:bg-theme-card border border-theme-border hover:border-theme-accent transition-colors"
     >
       <span className="w-1.5 h-1.5 rounded-full bg-theme-accent"></span>
-      <span className="font-semibold text-theme-text">+{count - 1} sources</span>
-      <span className="truncate max-w-[150px] opacity-75">({sources.slice(0, 2).join(', ')})</span>
+      <span className="font-semibold text-theme-text">+{others} {noun}</span>
+      {sources.length > 0 && <span className="truncate max-w-[150px] opacity-75">({sources.slice(0, 2).join(', ')})</span>}
     </button>
   );
 };

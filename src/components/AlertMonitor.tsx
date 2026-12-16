@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFeeds } from '../context/FeedContext';
 import { useSettings } from '../context/SettingsContext';
-import { NPM_RULE_ID, runAlertCheck } from '../services/intelligence/alertEngine';
+import { NPM_RULE_ID, runAlertCheck, victimsForAlerts } from '../services/intelligence/alertEngine';
 import { alertSettingsFrom, rulesNeedVulns, type AlertSettings } from '../services/intelligence/alertRules';
 import { getSettingsFromDB } from '../services/storage/indexeddb';
 import { loadAlertStore, saveAlertStore } from '../services/intelligence/alertStore';
 import { fetchEpssScores } from '../services/intelligence/cveWatch';
+import { loadCveSignals } from '../hooks/useCveSignals';
 import { listenForNotificationClicks, notificationsSupported, notifyAlertMatches } from '../services/notifications';
 import { otherEcosystemEntries } from '../services/packages/entries';
 import type { OtherEcosystem } from '../services/packages/ecosystems';
@@ -37,11 +38,11 @@ const locksSupported = () => typeof navigator !== 'undefined' && 'locks' in navi
 export function AlertMonitor(): null {
   const {
     feeds, articles, cveIntel, vulns, ensureVulns, npmAdvisories, ensureNpmAdvisories, npmMalware, ensureNpmMalware,
-    ecosystemAdvisories, ensureEcosystemAdvisories, snapshotGeneratedAt, isRefreshing, initialSyncDone,
+    ecosystemAdvisories, ensureEcosystemAdvisories, snapshotGeneratedAt, isRefreshing, initialSyncDone, incidents,
   } = useFeeds();
   const { settings } = useSettings();
-  const latest = useRef({ feeds, articles, cveIntel, vulns, npmAdvisories, npmMalware, ecosystemAdvisories, settings, initialSyncDone });
-  latest.current = { feeds, articles, cveIntel, vulns, npmAdvisories, npmMalware, ecosystemAdvisories, settings, initialSyncDone };
+  const latest = useRef({ feeds, articles, cveIntel, vulns, npmAdvisories, npmMalware, ecosystemAdvisories, settings, initialSyncDone, incidents, snapshotGeneratedAt });
+  latest.current = { feeds, articles, cveIntel, vulns, npmAdvisories, npmMalware, ecosystemAdvisories, settings, initialSyncDone, incidents, snapshotGeneratedAt };
   const running = useRef(false);
   const rerun = useRef(false);
   const [isLeader, setIsLeader] = useState(() => !locksSupported());
@@ -103,7 +104,10 @@ export function AlertMonitor(): null {
       for (const eco of ecos) void ensureEcosystemAdvisories(eco);
       const watched = s.watchedCves;
       const epss = watched.length > 0 ? await fetchEpssScores(watched) : new Map<string, number>();
-      const { feeds: feedList, articles: list, cveIntel: intel, vulns: data, npmAdvisories: npmData, npmMalware: malware, ecosystemAdvisories: ecoData } = latest.current; // read after the await
+      const { feeds: feedList, articles: list, cveIntel: intel, vulns: data, npmAdvisories: npmData, npmMalware: malware, ecosystemAdvisories: ecoData, incidents: incidentData } = latest.current; // read after the await
+      // Exploit-DB counts as a public exploit: fetched once the vulns data is in, again for each new snapshot
+      // (undefined if it can't be loaded; the rules then just don't count it)
+      const exploitDb = data ? await loadCveSignals(latest.current.snapshotGeneratedAt ?? undefined).then(sig => sig.exploitDb, () => undefined) : undefined;
       const store = await loadAlertStore();
       const categories = new Map(feedList.map(f => [f.id, f.category]));
       const result = runAlertCheck({
@@ -114,6 +118,8 @@ export function AlertMonitor(): null {
         cveIntel: intel,
         epss,
         feedCategory: id => categories.get(id),
+        victims: victimsForAlerts(incidentData),
+        exploitDb,
         now: new Date(),
         permissionGranted: notificationsSupported() && Notification.permission === 'granted',
         // Matched once both files are in: malware arriving after the advisories would read as new reports
@@ -139,7 +145,7 @@ export function AlertMonitor(): null {
   useEffect(() => {
     if (isRefreshing || !initialSyncDone || !isLeader) return;
     void checkRef.current();
-  }, [isRefreshing, initialSyncDone, isLeader, vulns, npmAdvisories, npmMalware, ecosystemAdvisories, settings.alertRules, settings.watchlistKeywords, settings.stackKeywords, settings.watchedCves, settings.npmPackages, settings.ecosystemPackages, settings.alertGapHours]);
+  }, [isRefreshing, initialSyncDone, isLeader, vulns, incidents, npmAdvisories, npmMalware, ecosystemAdvisories, settings.alertRules, settings.watchlistKeywords, settings.stackKeywords, settings.watchedCves, settings.npmPackages, settings.ecosystemPackages, settings.alertGapHours]);
 
   useEffect(() => {
     const timer = window.setInterval(() => void checkRef.current(), CHECK_INTERVAL_MS);

@@ -4,12 +4,13 @@ import { getSettingsFromDB, saveSettingsToDB } from '../services/storage/indexed
 import { ALERT_GAP_OPTIONS, createBuiltInRules, migrateAlertRules } from '../services/intelligence/alertRules';
 import { migrateTvInterval, parseTvAnimationSpeed, parseTvTileSize } from '../services/tv/tvSettings';
 import { DEFAULT_WATCHLIST_KEYWORDS, WATCHLIST_DEFAULTS_VERSION, upgradeWatchlistKeywords } from '../services/intelligence/watchlist';
-import { DEFAULT_DISABLED_CATEGORIES, SETTINGS_DEFAULTS_VERSION, migrateDefaults } from '../services/settingsMigrations';
+import { DEFAULT_DISABLED_CATEGORIES, DEFAULT_FRONT_PAGE_HIDDEN, SETTINGS_DEFAULTS_VERSION, migrateDefaults } from '../services/settingsMigrations';
 import { DEFAULT_SHOWN_VENDORS, cleanShownVendors } from '../services/intelligence/vendorFilter';
 import { cleanPackageList } from '../services/npm/packageList';
 import { cleanEcosystemList } from '../services/packages/entries';
 import { cleanTyposquatDismissed } from '../services/packages/typosquat';
 import { cleanSyncLog, recordListChanges } from '../services/sync/syncLog';
+import { cleanMyDevices } from '../services/deviceCheck';
 
 export const DEFAULT_BOOKMARK_FOLDERS: string[] = [
   'General',
@@ -102,7 +103,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   watchlistNotifications: false,
   stackKeywords: [],
   mutedKeywords: [],
-  frontPageHiddenCategories: [],
+  frontPageHiddenCategories: [...DEFAULT_FRONT_PAGE_HIDDEN],
   savedSearches: [],
   hiddenVulnVendors: [],
   shownVulnVendors: [...DEFAULT_SHOWN_VENDORS],
@@ -117,6 +118,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   sectionsEnabled: false,
   alertRules: createBuiltInRules(false, new Date()),
   alertGapHours: 1,
+  noRemoteImages: false,
+  myDevices: [],
 };
 
 /** Cleans and validates settings read from IndexedDB (or a restored backup) and runs the changed-defaults migrations */
@@ -161,6 +164,8 @@ export function loadSavedSettings(saved: UserSettings): UserSettings {
     alertRules: migrateAlertRules(saved, new Date()),
     alertGapHours: (ALERT_GAP_OPTIONS as readonly number[]).includes(saved.alertGapHours as number) ? saved.alertGapHours : 1,
     syncLog: cleanSyncLog(saved.syncLog),
+    noRemoteImages: saved.noRemoteImages === true,
+    myDevices: cleanMyDevices(saved.myDevices),
   };
   // Changed defaults move only settings still at the old default; a missing version (old install, backup) counts as 0
   const savedDefaultsVersion = typeof saved.defaultsVersion === 'number' ? saved.defaultsVersion : 0;

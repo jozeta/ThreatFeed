@@ -82,7 +82,9 @@ export function exploitInfo(cve: string, msf: Map<string, string[]>, nuclei: Map
   return Object.keys(info).length ? info : undefined;
 }
 
-export const hasPublicExploit = (info: ExploitInfo | undefined) => Boolean(info && (info.msf?.length || info.pocs || info.nuclei));
+/** Public exploit code: a Metasploit module, a Nuclei template, GitHub PoCs or Exploit-DB entries (`exploitDb`, its IDs) */
+export const hasPublicExploit = (info: ExploitInfo | undefined, exploitDb?: number[]) =>
+  Boolean((info && (info.msf?.length || info.pocs || info.nuclei)) || exploitDb?.length);
 
 // ---------- Group names ----------
 

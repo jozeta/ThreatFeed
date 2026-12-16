@@ -16,6 +16,7 @@ import { CustomizeSectionsModal } from './CustomizeSectionsModal';
 import { useSettings } from '../../context/SettingsContext';
 import { clusterArticles } from '../../services/articles/clustering';
 import { calculateImportance } from '../../services/articles/importance';
+import { corroborationCounts, rankByCorroboration } from '../../services/articles/corroboration';
 import { TrendingStrip } from './TrendingStrip';
 import { usePagedCount } from '../../hooks/usePagedCount';
 import { LoadMoreButton } from '../Common/LoadMoreButton';
@@ -44,20 +45,11 @@ interface NewspaperViewProps {
 }
 
 /**
- * Sorts in place by editorial importance, newest first among stories of similar importance.
- * Importance is bucketed in pairs (0-1, 2-3, ...) so the comparison stays consistent; the old
- * "within 1 point counts as equal" rule wasn't transitive, which made the order erratic.
- * Scores and timestamps are computed once per article rather than in every comparison.
+ * Editorial order of a section: importance × corroboration (distinct sources covering the story) × recency
+ * decay, see services/articles/corroboration.ts.
  */
-function sortByImportance(list: Article[], stackKeywords: string[] = []): void {
-  const keys = new Map(
-    list.map((a) => [a.id, { bucket: Math.floor(calculateImportance(a, stackKeywords) / 2), time: new Date(a.publishedAt).getTime() || 0 }])
-  );
-  list.sort((a, b) => {
-    const ka = keys.get(a.id)!;
-    const kb = keys.get(b.id)!;
-    return kb.bucket - ka.bucket || kb.time - ka.time;
-  });
+function rankSection(list: Article[], sources: Map<string, number>, stackKeywords: string[], now: number): Article[] {
+  return rankByCorroboration(list, { importance: (a) => calculateImportance(a, stackKeywords), sources, now });
 }
 
 function sortByTimeDesc(list: Article[]): Article[] {
@@ -331,11 +323,13 @@ export const NewspaperView: React.FC<NewspaperViewProps> = ({
         .join('\n'),
     [articles]
   );
+  // The sectioned front page always clusters, for the corroboration ranking, whether or not clusters are shown
+  const needsClusters = modes.clustering || modes.sections;
   const rawClusters = useMemo(() => {
-    if (!modes.clustering) return [];
+    if (!needsClusters) return [];
     return clusterArticles(articles);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- articles is captured via clusterSignature
-  }, [clusterSignature, modes.clustering]);
+  }, [clusterSignature, needsClusters]);
   const clusters = useMemo(() => {
     const byId = new Map(articles.map((a) => [a.id, a]));
     const live = (a: Article) => byId.get(a.id) ?? a;
@@ -355,6 +349,9 @@ export const NewspaperView: React.FC<NewspaperViewProps> = ({
     return map;
   }, [clusters]);
 
+  // Distinct sources per story (primary article id → count, 2 or more), for ranking and the "+N sources" pill
+  const corroboration = useMemo(() => corroborationCounts(rawClusters), [rawClusters]);
+
   // Set of related article IDs hidden from main page when clustering is active
   const clusteredSecondaryIds = useMemo(() => {
     if (!modes.clustering) return new Set<string>();
@@ -372,15 +369,22 @@ export const NewspaperView: React.FC<NewspaperViewProps> = ({
   }, [articles, clusteredSecondaryIds, modes.clustering]);
 
   // Helper to extract cluster props for any article (stable, so the memoized rows can skip renders)
+  // With clustering display off, the pill still says how many other outlets carry the story (distinct sources)
   const getClusterProps = useCallback((article: Article): ClusterProps => {
     const cluster = clusterMap.get(article.id);
     if (!cluster || cluster.clusterSize <= 1) return {};
+    if (!modes.clustering) {
+      const sources = corroboration.get(article.id) ?? 1;
+      if (sources < 2) return {};
+      const others = [...new Set(cluster.relatedArticles.filter((r) => r.sourceId !== article.sourceId).map((r) => r.sourceName))];
+      return { clusterCount: sources, clusterSources: others, onOpenCluster: () => setSelectedCluster(cluster) };
+    }
     return {
       clusterCount: cluster.clusterSize,
       clusterSources: cluster.relatedArticles.map((r) => r.sourceName),
       onOpenCluster: () => setSelectedCluster(cluster),
     };
-  }, [clusterMap]);
+  }, [clusterMap, corroboration, modes.clustering]);
 
   // Chronological sort of all articles (newest first)
   const chronologicalStories = useMemo(() => {
@@ -418,6 +422,7 @@ export const NewspaperView: React.FC<NewspaperViewProps> = ({
 
     const usedIds = new Set<string>();
     const groups: { config: NewspaperSectionConfig; articles: Article[] }[] = [];
+    const now = Date.now();
 
     for (const conf of configs) {
       const matched = primaryDisplayArticles.filter((a) => {
@@ -441,18 +446,16 @@ export const NewspaperView: React.FC<NewspaperViewProps> = ({
         return false;
       });
 
-      // Sort matched articles by editorial importance
+      // Editorial order: importance, corroboration and recency
       if (matched.length > 0) {
-        sortByImportance(matched, settings.stackKeywords);
         matched.forEach((a) => usedIds.add(a.id));
-        groups.push({ config: conf, articles: matched });
+        groups.push({ config: conf, articles: rankSection(matched, corroboration, settings.stackKeywords, now) });
       }
     }
 
     // Capture remaining unmatched articles
     const remainingUnmatched = primaryDisplayArticles.filter((a) => !usedIds.has(a.id));
     if (remainingUnmatched.length > 0) {
-      sortByImportance(remainingUnmatched, settings.stackKeywords);
       groups.push({
         config: {
           id: 'wire-general',
@@ -460,12 +463,12 @@ export const NewspaperView: React.FC<NewspaperViewProps> = ({
           enabled: true,
           order: 999,
         },
-        articles: remainingUnmatched,
+        articles: rankSection(remainingUnmatched, corroboration, settings.stackKeywords, now),
       });
     }
 
     return groups;
-  }, [primaryDisplayArticles, settings.newspaperSections, modes.sections, settings.stackKeywords]);
+  }, [primaryDisplayArticles, settings.newspaperSections, modes.sections, settings.stackKeywords, corroboration]);
 
   // Forget the fills of rows no longer on the page (a section gone, the stream shorter or switched off)
   const liveFillRows = useMemo(() => {
@@ -560,7 +563,7 @@ export const NewspaperView: React.FC<NewspaperViewProps> = ({
           </span>
           <span className="text-theme-border">·</span>
           <span>{primaryDisplayArticles.length} stories</span>
-          {clusters.length > 0 && (
+          {modes.clustering && clusters.length > 0 && (
             <span className="inline-flex items-center gap-1 text-theme-accent bg-theme-accent/10 px-2 py-0.5 rounded">
               <Layers className="w-3 h-3" />
               {clusters.filter((c) => c.clusterSize > 1).length} clusters

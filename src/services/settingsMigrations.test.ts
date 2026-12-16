@@ -5,7 +5,7 @@ import { createBuiltInRules } from './intelligence/alertRules';
 import { DEFAULT_WATCHLIST_KEYWORDS, WATCHLIST_V2_DEFAULTS } from './intelligence/watchlist';
 import { DEFAULT_SHOWN_VENDORS } from './intelligence/vendorFilter';
 import feedsFile from '../../public/data/feeds.json';
-import { DEFAULT_DISABLED_CATEGORIES, SETTINGS_DEFAULTS_VERSION, migrateDefaults } from './settingsMigrations';
+import { DEFAULT_DISABLED_CATEGORIES, DEFAULT_FRONT_PAGE_HIDDEN, SETTINGS_DEFAULTS_VERSION, migrateDefaults } from './settingsMigrations';
 
 const T = new Date('2026-10-01T00:00:00Z');
 
@@ -20,6 +20,8 @@ function oldInstall(over: Partial<UserSettings> = {}): UserSettings {
     clusteringEnabled: true,
     alertRules: createBuiltInRules(false, T).map(r => ({ ...r, enabled: true })),
     watchlistKeywords: [...WATCHLIST_V2_DEFAULTS],
+    disabledCategories: [],
+    frontPageHiddenCategories: [],
     defaultsVersion: undefined as unknown as number,
     ...over,
   };
@@ -104,9 +106,10 @@ describe('categories off by default', () => {
     (feedsFile.feeds as { category: string }[]).map(f => f.category)
   );
 
-  it('new installs turn the three categories off', () => {
-    expect(DEFAULT_SETTINGS.disabledCategories).toEqual(['Consumer Tech', 'Swedish (Feber)', 'Tech Guides & How-To']);
-    expect(DEFAULT_SETTINGS.frontPageHiddenCategories).toEqual([]);
+  it('new installs turn two categories off and keep gadget news off the front page', () => {
+    expect(DEFAULT_SETTINGS.disabledCategories).toEqual(['Swedish (Feber)', 'Tech Guides & How-To']);
+    expect(DEFAULT_SETTINGS.frontPageHiddenCategories).toEqual(['Gadgets', 'Consumer Tech', 'Swedish Tech']);
+    expect(DEFAULT_FRONT_PAGE_HIDDEN).toEqual(DEFAULT_SETTINGS.frontPageHiddenCategories);
   });
 
   it('empty disabledCategories migrates to the default', () => {
@@ -115,6 +118,35 @@ describe('categories off by default', () => {
 
   it('a changed disabledCategories is kept', () => {
     expect(migrateDefaults(oldInstall({ disabledCategories: ['Malware'] }), 0).disabledCategories).toEqual(['Malware']);
+    expect(migrateDefaults(oldInstall({ disabledCategories: ['Malware'] }), 1).disabledCategories).toEqual(['Malware']);
+  });
+
+  describe('step 2', () => {
+    const v1 = (over: Partial<UserSettings> = {}) => oldInstall({ defaultsVersion: 1, ...over });
+    it('drops Consumer Tech when the list is still the version-1 default (any order)', () => {
+      const out = migrateDefaults(v1({ disabledCategories: ['Tech Guides & How-To', 'Consumer Tech', 'Swedish (Feber)'] }), 1);
+      expect(out.disabledCategories).toEqual(DEFAULT_DISABLED_CATEGORIES);
+      expect(out.defaultsVersion).toBe(SETTINGS_DEFAULTS_VERSION);
+    });
+    it('keeps a disabled list the user changed', () => {
+      expect(migrateDefaults(v1({ disabledCategories: ['Consumer Tech'] }), 1).disabledCategories).toEqual(['Consumer Tech']);
+      expect(migrateDefaults(v1({ disabledCategories: ['Consumer Tech', 'Swedish (Feber)', 'Tech Guides & How-To', 'Malware'] }), 1).disabledCategories)
+        .toHaveLength(4);
+    });
+    it('hides gadget categories on the front page when nothing was chosen', () => {
+      expect(migrateDefaults(v1({ frontPageHiddenCategories: [] }), 1).frontPageHiddenCategories).toEqual(DEFAULT_FRONT_PAGE_HIDDEN);
+    });
+    it('leaves a front page list the user customised untouched', () => {
+      expect(migrateDefaults(v1({ frontPageHiddenCategories: ['Malware'] }), 1).frontPageHiddenCategories).toEqual(['Malware']);
+    });
+    it('does nothing at the current version', () => {
+      const s = v1({ defaultsVersion: SETTINGS_DEFAULTS_VERSION, frontPageHiddenCategories: [] });
+      expect(migrateDefaults(s, SETTINGS_DEFAULTS_VERSION)).toBe(s);
+    });
+  });
+
+  it('every default front page category exists in feeds.json', () => {
+    for (const c of DEFAULT_FRONT_PAGE_HIDDEN) expect(feedCategories.has(c)).toBe(true);
   });
 
   it('the default names exist in feeds.json', () => {

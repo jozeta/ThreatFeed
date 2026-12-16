@@ -17,13 +17,31 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
     if (kept.length) node.setAttribute('class', kept.join(' '));
     else node.removeAttribute('class');
   }
+  // Feed images load only when scrolled to, off the main thread, and without telling the host which page showed them
+  if (node.tagName === 'IMG') {
+    node.setAttribute('loading', 'lazy');
+    node.setAttribute('decoding', 'async');
+    node.setAttribute('referrerpolicy', 'no-referrer');
+  }
 });
+
+const ALLOWED_TAGS = [
+  'b', 'i', 'em', 'strong', 'a', 'p', 'br', 'ul', 'ol', 'li',
+  'blockquote', 'code', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'hr', 'span', 'figure', 'figcaption', 'img'
+];
+const ALLOWED_TAGS_NO_IMAGES = ALLOWED_TAGS.filter((tag) => tag !== 'img');
+
+export interface SanitizeOptions {
+  /** false drops every <img> (the "No remote images" setting), so the browser never requests them; default true */
+  allowImages?: boolean;
+}
 
 /**
  * Sanitizes untrusted HTML from RSS items, allowing safe formatting elements
  * while strictly disallowing scripts, frames, embeds, objects, and inline execution.
  */
-export function sanitizeHtml(rawHtml: string): string {
+export function sanitizeHtml(rawHtml: string, options: SanitizeOptions = {}): string {
   if (!rawHtml) return '';
   let content = rawHtml;
   // Strip out huge inline base64 images (>10KB) that bloat IndexedDB and freeze DOM rendering
@@ -35,11 +53,7 @@ export function sanitizeHtml(rawHtml: string): string {
     content = content.slice(0, 300000) + '... <p><em>[Article content truncated for length]</em></p>';
   }
   return DOMPurify.sanitize(content, {
-    ALLOWED_TAGS: [
-      'b', 'i', 'em', 'strong', 'a', 'p', 'br', 'ul', 'ol', 'li',
-      'blockquote', 'code', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-      'hr', 'span', 'figure', 'figcaption', 'img'
-    ],
+    ALLOWED_TAGS: options.allowImages === false ? ALLOWED_TAGS_NO_IMAGES : ALLOWED_TAGS,
     ALLOWED_ATTR: ['href', 'title', 'target', 'rel', 'src', 'alt', 'class'],
     FORBID_TAGS: ['script', 'iframe', 'frame', 'object', 'embed', 'form', 'input', 'button'],
     FORBID_ATTR: ['style', 'onerror', 'onload', 'onclick', 'onmouseover'],

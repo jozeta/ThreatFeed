@@ -18,6 +18,7 @@ interface RuleEditorProps {
   onCancel: () => void;
   preview: (rule: AlertRule) => number;
   previewLoading?: boolean; // vulnerability data not loaded yet
+  victimsLoading?: boolean; // no leak-site victim list from the snapshot (yet)
   onDuplicate: (rule: AlertRule) => void;
   /** Resolves true when the browser allows notifications; used before turning 🔔 on */
   requestNotify: () => Promise<boolean>;
@@ -55,7 +56,9 @@ const BuiltInView: React.FC<{ rule: AlertRule; lists: RuleLists; onCancel: () =>
   );
 };
 
-export const RuleEditor: React.FC<RuleEditorProps> = ({ rule, isNew, kindLocked, lists, onSave, onCancel, preview, previewLoading, onDuplicate, requestNotify }) => {
+const KIND_LABEL: Record<AlertRuleKind, string> = { news: 'News', vulns: 'Vulns', ransomware: 'Ransomware' };
+
+export const RuleEditor: React.FC<RuleEditorProps> = ({ rule, isNew, kindLocked, lists, onSave, onCancel, preview, previewLoading, victimsLoading, onDuplicate, requestNotify }) => {
   const [name, setName] = useState(rule.name);
   const [kind, setKind] = useState<AlertRuleKind>(rule.kind);
   const [notify, setNotify] = useState(rule.notify);
@@ -69,7 +72,8 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ rule, isNew, kindLocked,
   const lowCvss = containsField(draft.root, 'cvss', c => (c.min as number) < 7);
   const sparseData = containsField(draft.root, 'publicExploit') || containsField(draft.root, 'epss');
   const invalid = hasEmptyGroup(draft.root) || hasInvalidCondition(kind, form);
-  const count = useMemo(() => (eventDriven || invalid || previewLoading ? 0 : preview(draft)), [draft, eventDriven, invalid, previewLoading, preview]);
+  const loading = kind === 'vulns' ? previewLoading : kind === 'ransomware' ? victimsLoading : false;
+  const count = useMemo(() => (eventDriven || invalid || loading ? 0 : preview(draft)), [draft, eventDriven, invalid, loading, preview]);
 
   if (rule.builtIn) return <BuiltInView rule={rule} lists={lists} onCancel={onCancel} onDuplicate={onDuplicate} />;
 
@@ -94,7 +98,7 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ rule, isNew, kindLocked,
           placeholder="Rule name"
         />
         <div className="flex gap-1" role="group" aria-label="Rule kind">
-          {(['news', 'vulns'] as const).map(k => (
+          {(['news', 'vulns', 'ransomware'] as const).map(k => (
             <button
               key={k}
               type="button"
@@ -102,7 +106,7 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ rule, isNew, kindLocked,
               onClick={() => changeKind(k)}
               className={`px-3 py-1.5 rounded border text-xs font-mono ${kind === k ? 'bg-theme-accent text-white border-theme-accent font-bold' : 'bg-theme-card border-theme-border text-theme-text-muted'} disabled:cursor-default ${(!isNew || kindLocked) && kind !== k ? 'opacity-40' : ''}`}
             >
-              {k === 'news' ? 'News' : 'Vulns'}
+              {KIND_LABEL[k]}
             </button>
           ))}
         </div>
@@ -123,11 +127,18 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ rule, isNew, kindLocked,
           Public exploit data exists only for KEV and CVSS 7+ CVEs; EPSS only for KEV, CVSS 9+ and CVEs mentioned in articles.
         </p>
       )}
+      {kind === 'ransomware' && (
+        <p className="text-xs font-serif text-theme-text-muted">
+          Alerts once for each new leak-site victim that matches. Victims whose sector or country is unknown never match a condition on it.
+        </p>
+      )}
       <p className="text-xs font-serif text-theme-text-muted">
         {eventDriven
           ? 'Matches on changes to your watched CVEs'
           : kind === 'vulns' && previewLoading
             ? 'Loading vulnerability data…'
+            : kind === 'ransomware' && victimsLoading
+              ? 'Leak-site victims arrive with the server snapshot; the rule waits for them.'
             : invalid ? 'Fix the highlighted conditions to see a preview.' : `Matches ${count} current items`}
       </p>
 

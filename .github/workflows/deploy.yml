@@ -83,6 +83,8 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
           # Raises the GitHub Advisory Database API limit from 60 to 1000+ requests an hour (read-only use)
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional (repo secret): a free VulnCheck API key adds VulnCheck KEV to the exploited signals; without it that source is skipped
+          VULNCHECK_API_KEY: ${{ secrets.VULNCHECK_API_KEY }}
       # The trends history exists only in the published site and the cache, and a deploy replaces the whole site.
       # If the snapshot didn't write trends.json, put the published (or cached) copy back; if neither is there
       # and the site isn't simply without one yet (404), stop before deploying so the old site keeps serving.
@@ -134,7 +136,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p public/data
-          for name in snapshot ransomware vulns nvd-cache msrc actors entities npm-advisories npm-malware advisories-pypi advisories-maven advisories-go advisories-nuget advisories-cargo popular-packages; do
+          for name in snapshot ransomware vulns nvd-cache msrc actors entities npm-advisories npm-malware advisories-pypi advisories-maven advisories-go advisories-nuget advisories-cargo popular-packages platforms cve-signals; do
             f=public/data/$name.json
             [ -s "$f" ] && continue
             if curl -sS -fL --retry 3 --retry-delay 15 --max-time 120 -o "$f.tmp" "https://jozeta.github.io/ThreatFeed/data/$name.json" && [ -s "$f.tmp" ]; then
@@ -165,19 +167,19 @@ jobs:
           echo "Restored $kept published content shards"
       # The ledger (feeds/seen.json) exists only in the published site and the cache, and a deploy replaces the
       # whole site; without it the next run would start over and re-date every item. If the snapshot wrote no
-      # feeds, put the published (or cached) set back, all or none (npm.xml is optional: sets published before it
-      # existed are complete without it). If neither is there and the site
+      # feeds, put the published (or cached) set back, all or none (npm.xml and weekly.xml are optional: sets published before them
+      # existed are complete without them). If neither is there and the site
       # isn't simply without feeds yet (404), stop before deploying so the old site keeps serving.
       - name: Keep the published RSS feeds
         run: |
           dir=public/data/feeds
           names="seen.json news.xml vulns.xml ransomware.xml"
-          optional="npm.xml"
+          optional="npm.xml weekly.xml"
           valid() { [ -s "$1" ] && node -e "const d=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));if(!d||d.version!==1||typeof d.feeds!=='object')process.exit(1)" "$1" 2>/dev/null; }
           complete() { for n in $names; do [ -s "$1/$n" ] || return 1; done; valid "$1/seen.json"; }
           complete "$dir" && exit 0
-          # npm.xml is optional: restored when present, and a 404 for it alone is not a failure
-          fetch_optional() { c=$(curl -sS -L -o "$1/$optional" -w '%{http_code}' --max-time 120 "https://jozeta.github.io/ThreatFeed/data/feeds/$optional?t=$(date +%s)") || c=000; [ "$c" = 200 ] && [ -s "$1/$optional" ] || rm -f "$1/$optional"; }
+          # npm.xml and weekly.xml are optional: restored when present, and a 404 for one alone is not a failure
+          fetch_optional() { for o in $optional; do c=$(curl -sS -L -o "$1/$o" -w '%{http_code}' --max-time 120 "https://jozeta.github.io/ThreatFeed/data/feeds/$o?t=$(date +%s)") || c=000; [ "$c" = 200 ] && [ -s "$1/$o" ] || rm -f "$1/$o"; done; }
           mkdir -p "$dir"
           tmp=$(mktemp -d)
           code=000

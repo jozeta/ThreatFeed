@@ -1,0 +1,360 @@
+[
+ {
+  "schema_version": "1.9.3",
+  "id": "ASB-A-527038637",
+  "published": "2026-11-01T00:00:00Z",
+  "modified": "2026-12-15T16:21:45.492205819Z",
+  "aliases": [
+   "A-527038637",
+   "CVE-2026-58934"
+  ],
+  "affected": [
+   {
+    "package": {
+     "name": "platform/frameworks/base",
+     "ecosystem": "Android"
+    },
+    "ranges": [
+     {
+      "type": "ECOSYSTEM",
+      "events": [
+       {
+        "introduced": "17-qpr2-next:0"
+       },
+       {
+        "fixed": "17-qpr2-next:2026-11-01"
+       }
+      ]
+     }
+    ],
+    "versions": [
+     "17-qpr2-next"
+    ],
+    "ecosystem_specific": {
+     "fixes": [
+      "https://android.googlesource.com/platform/frameworks/base/+/adc9ad6a28520b2e48d9bb8f886cc7eb602485ec"
+     ],
+     "severity": "High",
+     "spl": "2026-11-01",
+     "types": [
+      "EoP"
+     ]
+    },
+    "database_specific": {
+     "source": "https://storage.googleapis.com/android-osv/ASB-A-527038637.json"
+    }
+   },
+   {
+    "package": {
+     "name": "platform/frameworks/base",
+     "ecosystem": "Android"
+    },
+    "ranges": [
+     {
+      "type": "ECOSYSTEM",
+      "events": [
+       {
+        "introduced": "15:0"
+       },
+       {
+        "fixed": "15:2026-11-01"
+       }
+      ]
+     }
+    ],
+    "versions": [
+     "15"
+    ],
+    "ecosystem_specific": {
+     "fixes": [
+      "https://android.googlesource.com/platform/frameworks/base/+/0d805b6d75ae461f14fb2c2fdf2a2f226b3749f8"
+     ],
+     "severity": "High",
+     "spl": "2026-11-01",
+     "types": [
+      "EoP"
+     ]
+    },
+    "database_specific": {
+     "source": "https://storage.googleapis.com/android-osv/ASB-A-527038637.json"
+    }
+   },
+   {
+    "package": {
+     "name": "platform/frameworks/base",
+     "ecosystem": "Android"
+    },
+    "ranges": [
+     {
+      "type": "ECOSYSTEM",
+      "events": [
+       {
+        "introduced": "16:0"
+       },
+       {
+        "fixed": "16:2026-11-01"
+       }
+      ]
+     }
+    ],
+    "versions": [
+     "16"
+    ],
+    "ecosystem_specific": {
+     "fixes": [
+      "https://android.googlesource.com/platform/frameworks/base/+/416bf6c4e4abfa9c3c606c6aa33c4844443e97aa"
+     ],
+     "severity": "High",
+     "spl": "2026-11-01",
+     "types": [
+      "EoP"
+     ]
+    },
+    "database_specific": {
+     "source": "https://storage.googleapis.com/android-osv/ASB-A-527038637.json"
+    }
+   }
+  ],
+  "references": [
+   {
+    "type": "ADVISORY",
+    "url": "https://source.android.com/security/bulletin/2026-11-01"
+   },
+   {
+    "type": "FIX",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/e4cabe8de08637b0537067ad2101b759aa9a45f7"
+   },
+   {
+    "type": "FIX",
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/dfc1b5219ffbc682c0d328b27e026c549770c208"
+   }
+  ]
+ },
+ {
+  "schema_version": "1.9.3",
+  "id": "PUB-A-534335867",
+  "published": "2026-12-01T00:00:00Z",
+  "modified": "2026-12-15T16:21:45.492205819Z",
+  "aliases": [
+   "A-534335867",
+   "CVE-2026-95407"
+  ],
+  "affected": [
+   {
+    "package": {
+     "name": ":unknown:",
+     "ecosystem": "Android"
+    },
+    "ranges": [
+     {
+      "type": "ECOSYSTEM",
+      "events": [
+       {
+        "introduced": "Pixel-family specific:0"
+       },
+       {
+        "fixed": "Pixel-family specific:2026-12-05"
+       }
+      ]
+     }
+    ],
+    "versions": [
+     "Pixel-family specific"
+    ],
+    "ecosystem_specific": {
+     "severity": "Critical",
+     "spl": "2026-12-05",
+     "types": [
+      "EoP"
+     ]
+    },
+    "database_specific": {
+     "source": "https://storage.googleapis.com/android-osv/PUB-A-534335867.json"
+    }
+   }
+  ],
+  "references": [
+   {
+    "type": "ADVISORY",
+    "url": "https://source.android.com/security/bulletin/2026-12-01"
+   }
+  ]
+ },
+ {
+  "schema_version": "1.9.3",
+  "id": "ASB-A-557043205",
+  "published": "2026-11-01T00:00:00Z",
+  "modified": "2026-12-15T16:21:45.492205819Z",
+  "aliases": [
+   "A-557043202",
+   "A-557043203",
+   "A-557043204",
+   "A-557043205",
+   "ASB-A-557043202",
+   "ASB-A-557043203",
+   "ASB-A-557043204",
+   "CVE-2026-20545",
+   "CVE-2026-20546",
+   "CVE-2026-20547",
+   "CVE-2026-20548",
+   "M-MOLY01774038",
+   "M-MOLY01872867",
+   "M-MOLY01874018",
+   "M-MOLY01876654",
+   "M-MOLY01879158"
+  ],
+  "affected": [
+   {
+    "package": {
+     "name": ":unknown:",
+     "ecosystem": "Android"
+    },
+    "ranges": [
+     {
+      "type": "ECOSYSTEM",
+      "events": [
+       {
+        "introduced": "SoCVersion:0"
+       },
+       {
+        "fixed": "SoCVersion:2026-11-05"
+       }
+      ]
+     }
+    ],
+    "versions": [
+     "SoCVersion"
+    ],
+    "ecosystem_specific": {
+     "severity": "Critical",
+     "spl": "2026-11-05",
+     "types": [
+      "EoP"
+     ]
+    },
+    "database_specific": {
+     "source": "https://storage.googleapis.com/android-osv/ASB-A-557043205.json"
+    }
+   }
+  ],
+  "references": [
+   {
+    "type": "ADVISORY",
+    "url": "https://source.android.com/security/bulletin/2026-11-01"
+   }
+  ]
+ },
+ {
+  "schema_version": "1.9.3",
+  "id": "ASB-A-270393454",
+  "published": "2023-04-01T00:00:00Z",
+  "modified": "2026-12-15T16:21:45.492205819Z",
+  "aliases": [
+   "A-270393454",
+   "CVE-2021-0884"
+  ],
+  "affected": [
+   {
+    "package": {
+     "name": ":unknown:",
+     "ecosystem": "Android"
+    },
+    "ranges": [
+     {
+      "type": "ECOSYSTEM",
+      "events": [
+       {
+        "introduced": "SoCVersion:0"
+       },
+       {
+        "fixed": "SoCVersion:2023-04-05"
+       }
+      ]
+     }
+    ],
+    "versions": [
+     "SoCVersion"
+    ],
+    "ecosystem_specific": {
+     "severity": "High",
+     "spl": "2023-04-05",
+     "types": [
+      "EoP"
+     ]
+    },
+    "database_specific": {
+     "source": "https://storage.googleapis.com/android-osv/ASB-A-270393454.json"
+    }
+   }
+  ],
+  "references": [
+   {
+    "type": "ADVISORY",
+    "url": "https://source.android.com/security/bulletin/2023-04-01"
+   }
+  ]
+ },
+ {
+  "schema_version": "1.9.3",
+  "id": "ASB-A-394100273",
+  "published": "2025-05-01T00:00:00Z",
+  "modified": "2026-12-15T16:21:45.492205819Z",
+  "aliases": [
+   "3951611",
+   "A-394100273",
+   "CVE-2025-21467"
+  ],
+  "affected": [
+   {
+    "package": {
+     "name": ":linux_kernel:Qualcomm",
+     "ecosystem": "Android"
+    },
+    "ranges": [
+     {
+      "type": "ECOSYSTEM",
+      "events": [
+       {
+        "introduced": "SoCVersion:0"
+       },
+       {
+        "fixed": "SoCVersion:2025-05-05"
+       }
+      ]
+     }
+    ],
+    "versions": [
+     "SoCVersion"
+    ],
+    "ecosystem_specific": {
+     "fixes": [
+      "https://git.codelinaro.org/clo/la/kernel/msm-4.19/-/commit/d735e9ea814aef59be147e6541ec16d57931b01a",
+      "https://git.codelinaro.org/clo/la/kernel/msm-5.4/-/commit/51e150e19d448f28822a98d1ecd6446373e2285b"
+     ],
+     "severity": "High",
+     "spl": "2025-05-05",
+     "types": [
+      "Unknown"
+     ]
+    },
+    "database_specific": {
+     "source": "https://storage.googleapis.com/android-osv/ASB-A-394100273.json"
+    }
+   }
+  ],
+  "references": [
+   {
+    "type": "ADVISORY",
+    "url": "https://source.android.com/security/bulletin/2025-05-01"
+   },
+   {
+    "type": "FIX",
+    "url": "https://git.codelinaro.org/clo/la/kernel/msm-4.19/-/commit/d735e9ea814aef59be147e6541ec16d57931b01a"
+   },
+   {
+    "type": "FIX",
+    "url": "https://git.codelinaro.org/clo/la/kernel/msm-5.4/-/commit/51e150e19d448f28822a98d1ecd6446373e2285b"
+   }
+  ]
+ }
+]

@@ -13,7 +13,6 @@ import {
   getAllFeedHealthFromDB,
   saveFeedHealthToDB,
   deleteArticlesFromDB,
-  getArticleStateIds,
   getStoredValue,
   saveStoredValue
 } from '../services/storage/indexeddb';
@@ -25,16 +24,20 @@ import { NPM_RULE_ID } from '../services/intelligence/alertEngine';
 import { EntityMatcherContext } from '../hooks/useEntityMatcher';
 import { createSnapshotLoader, type LoadedFor } from '../services/snapshotLoader';
 import { loadArticleContent } from '../services/articleContent';
-import { safeHttpUrl, sanitizeStoredArticle } from '../services/rss/sanitizer';
+import { decodeMissingFeeds, type MissingFeed } from '../services/snapshotCoverage';
+import { safeHttpUrl } from '../services/rss/sanitizer';
+import { applyCategoryMoves, moveKey, parseCategoryMoves } from '../services/feedCategoryMoves';
 import { fetchAllFeeds, fetchFeed, resolveCanonicalFeedUrl } from '../services/rss/fetcher';
 import { withHealthHistory } from '../services/rss/feedHealth';
 import { rescoreArticle } from '../services/rss/parser';
-import { deduplicateArticles } from '../services/articles/deduplication';
-import { bookmarkedFirst, bookmarksMissingText, fromCurrentFeeds } from '../services/articles/merge';
+import { bookmarksMissingText, fromCurrentFeeds } from '../services/articles/merge';
 import { isRefreshDue, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey } from '../services/refreshPlanning';
 import { feedsInUse, inUse, withoutDisabledCategories } from '../services/articles/categories';
-import { applyMergeResult, findDemoBookmarks, isExpired, mergeFetchedArticles } from '../services/articles/merge';
+import { applyMergeResult, isExpired, mergeFetchedArticles } from '../services/articles/merge';
 import { useSettings } from './SettingsContext';
+
+/** IndexedDB key: the default-feed category moves (feeds.json `categoryMoves`) already applied on this install */
+const APPLIED_MOVES_KEY = 'appliedCategoryMoves';
 
 interface RefreshProgress {
   completed: number;
@@ -69,6 +72,7 @@ interface FeedContextType {
   vulns: VulnData | null; // KEV catalog, recent NVD CVEs, GitHub advisories and top EPSS (see ensureVulns)
   ensureVulns: () => Promise<void>; // loads data/vulns.json if this snapshot's copy isn't loaded yet; use the useVulns hook
   dataSources: DataSourceStatus[]; // how each external source fared in the snapshot run
+  missingFeeds: MissingFeed[]; // default feeds that snapshot run couldn't fetch (every visitor fetches them live)
   ransomwareIntel: RansomwareIntel | null; // group profiles, ATT&CK, linked CVEs, public reports, payments
   ensureRansomwareIntel: () => Promise<void>; // like ensureVulns, for data/ransomware.json
   msrc: MsrcData | null; // the latest Patch Tuesday releases (MSRC CVRF)
@@ -131,6 +135,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [incidents, setIncidents] = useState<IncidentData | null>(null);
   const [vulns, setVulns] = useState<VulnData | null>(null);
   const [dataSources, setDataSources] = useState<DataSourceStatus[]>([]);
+  const [missingFeeds, setMissingFeeds] = useState<MissingFeed[]>([]);
   const [ransomwareIntel, setRansomwareIntel] = useState<RansomwareIntel | null>(null);
   const [msrc, setMsrc] = useState<MsrcData | null>(null);
   const [actors, setActors] = useState<ActorsData | null>(null);
@@ -187,6 +192,8 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (!storedFeeds || storedFeeds.length === 0) {
             storedFeeds = defaultFeeds;
             await saveFeedsToDB(storedFeeds);
+            // A new install already has the current categories: its moves count as done
+            await saveStoredValue(APPLIED_MOVES_KEY, parseCategoryMoves(data.categoryMoves).map(moveKey));
           } else {
             // Automatically merge newly introduced default feeds while preserving user customizations
             const existingIds = new Set(storedFeeds.map(f => f.id));
@@ -206,10 +213,18 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
               return stored;
             });
 
+            // Default feeds moved to another category since this install stored them (unless the user recategorised
+            // them), each move once per install, so moving a feed back later sticks
+            const moves = parseCategoryMoves(data.categoryMoves);
+            const applied = new Set((await getStoredValue<string[]>(APPLIED_MOVES_KEY)) ?? []);
+            storedFeeds = applyCategoryMoves(storedFeeds, moves, applied);
+
             if (newFeeds.length > 0) {
               storedFeeds = [...storedFeeds, ...newFeeds];
             }
             await saveFeedsToDB(storedFeeds);
+            // Recorded only once the moved feeds are saved, so a failed save is retried on the next load
+            if (moves.some(m => !applied.has(moveKey(m)))) await saveStoredValue(APPLIED_MOVES_KEY, [...new Set([...applied, ...moves.map(moveKey)])]);
           }
         }
       } catch (fetchErr) {
@@ -228,43 +243,12 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const feedById = new Map(storedFeeds.map(f => [f.id, f]));
       const isKept = (a: Article) => a.bookmarked || (feedById.has(a.sourceId) && !isExpired(a, maxAgeDays));
 
-      let seeds: Article[] = [];
-      try {
-        const seedRes = await fetch(`${import.meta.env.BASE_URL}data/seed-articles.json`);
-        if (seedRes.ok) {
-          const seedData: unknown = await seedRes.json();
-          if (Array.isArray(seedData)) {
-            seeds = seedData.map(sanitizeStoredArticle).filter((s): s is Article => s !== null);
-          }
-        }
-      } catch (seedErr) {
-        console.warn('Could not load /data/seed-articles.json:', seedErr);
-      }
+      const cachedArticles = await getAllArticlesFromDB();
 
-      let cachedArticles = await getAllArticlesFromDB();
-
-      // Earlier versions shipped three seed articles pre-bookmarked as a demo; clear those (not the user's own)
-      const demoBookmarks = findDemoBookmarks(cachedArticles, new Set(seeds.map(s => s.id)), await getArticleStateIds());
-      if (demoBookmarks.length > 0) {
-        const cleared = demoBookmarks.map(a => ({ ...a, bookmarked: false, bookmarkedAt: undefined, bookmarkFolder: undefined }));
-        await saveArticlesToDB(cleared);
-        const clearedById = new Map(cleared.map(a => [a.id, a]));
-        cachedArticles = cachedArticles.map(a => clearedById.get(a.id) ?? a);
-      }
-
-      let storedArticles = cachedArticles.filter(isKept);
+      const storedArticles = cachedArticles.filter(isKept);
       const keptIds = new Set(storedArticles.map(a => a.id));
       await deleteArticlesFromDB(cachedArticles.filter(a => !keptIds.has(a.id)).map(a => a.id));
 
-      // Seed articles fill the page on first run (whatever their age; the first refresh prunes them).
-      // Later, only seeds that are new and still in range are added.
-      const isFirstRun = cachedArticles.length === 0;
-      const newSeeds = seeds.filter(s => !keptIds.has(s.id) && (isFirstRun || isKept(s)));
-      if (newSeeds.length > 0) {
-        storedArticles = deduplicateArticles(bookmarkedFirst([...storedArticles, ...newSeeds]));
-        const addedIds = new Set(storedArticles.map(a => a.id));
-        await saveArticlesToDB(newSeeds.filter(s => addedIds.has(s.id)));
-      }
       const storedIntel = (await getStoredValue<Record<string, CveIntel>>('cveIntel')) || {};
       cveIntelRef.current = storedIntel;
       setCveIntel(storedIntel);
@@ -275,6 +259,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const storedVulns = await getStoredValue<VulnData>('vulns');
       setVulns(prev => prev ?? storedVulns);
       setDataSources((await getStoredValue<DataSourceStatus[]>('dataSources')) || []);
+      setMissingFeeds(decodeMissingFeeds(await getStoredValue<unknown>('missingFeeds')));
       setRansomwareIntel(await getStoredValue<RansomwareIntel>('ransomwareIntel'));
       // Patch Tuesday, actor and trend data aren't read here: ensureMsrc/ensureActors/ensureTrends load them
       // when a view needs them and read the stored copy only when offline, so they don't hold up the articles
@@ -427,6 +412,8 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
               }
               setDataSources(snapshot.sources);
               await saveStoredValue('dataSources', snapshot.sources);
+              setMissingFeeds(snapshot.missingFeeds ?? []);
+              await saveStoredValue('missingFeeds', snapshot.missingFeeds ?? []);
               // Saved last, so an interrupted apply is retried on the next refresh
               appliedSnapshotKeyRef.current = applyKey;
               await saveStoredValue('snapshotApplyKey', applyKey);
@@ -913,6 +900,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
     vulns,
     ensureVulns,
     dataSources,
+    missingFeeds,
     ransomwareIntel,
     ensureRansomwareIntel,
     msrc,
@@ -955,7 +943,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
     visitBaseline,
     addCustomTagToArticle,
   }), [
-    feeds, cveIntel, snapshotGeneratedAt, incidents, vulns, ensureVulns, dataSources, ransomwareIntel, ensureRansomwareIntel, msrc, ensureMsrc, actors, ensureActors, trends, ensureTrends, stats, ensureStats, npmAdvisories, ensureNpmAdvisories, npmMalware, ensureNpmMalware, ecosystemAdvisories, ensureEcosystemAdvisories, visibleArticles, feedHealth, isRefreshing, initialSyncDone, refreshProgress, lastUpdated, isOffline, activeArticle,
+    feeds, cveIntel, snapshotGeneratedAt, incidents, vulns, ensureVulns, dataSources, missingFeeds, ransomwareIntel, ensureRansomwareIntel, msrc, ensureMsrc, actors, ensureActors, trends, ensureTrends, stats, ensureStats, npmAdvisories, ensureNpmAdvisories, npmMalware, ensureNpmMalware, ecosystemAdvisories, ensureEcosystemAdvisories, visibleArticles, feedHealth, isRefreshing, initialSyncDone, refreshProgress, lastUpdated, isOffline, activeArticle,
     refreshFeeds, refreshFailedFeeds, toggleFeedEnabled, addCustomFeed, addCustomFeeds, updateFeed, removeFeed,
     resetFeedsToDefault, toggleBookmark, setBookmarkFolder, setBookmarkNotes, toggleRead, markViewed,
     markAllAsRead, visitBaseline, addCustomTagToArticle,

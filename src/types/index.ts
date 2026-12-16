@@ -134,6 +134,8 @@ export interface KevEntry {
   vector?: string; // CVSS vector, e.g. CVSS:3.1/AV:N/AC:L/PR:N/UI:N/…
   ssvc?: SsvcDecision;
   products?: string[]; // affected "vendor product" pairs from NVD (CPE / CNA data)
+  scoreSource?: 'nvd' | 'cna'; // who scored `cvss`: NVD itself or the CNA (vendor); absent when unscored or unknown
+  nvdStatus?: string; // NVD's analysis status, e.g. "Analyzed", "Awaiting Analysis", "Deferred"
 }
 
 /** CISA's SSVC decision points (from CISA Vulnrichment, carried in NVD records) */
@@ -166,6 +168,8 @@ export interface CveRecord {
   vector?: string;
   ssvc?: SsvcDecision;
   products?: string[];
+  scoreSource?: 'nvd' | 'cna'; // who scored it: NVD's primary metric or the CNA's secondary one; absent when unscored
+  nvdStatus?: string; // NVD's vulnStatus, e.g. "Analyzed", "Awaiting Analysis", "Deferred", "Not Scheduled"
 }
 
 export interface CveDayCount {
@@ -469,7 +473,9 @@ export interface UserSettings {
   sectionsEnabled: boolean;
   alertRules: AlertRule[];
   alertGapHours: number; // minimum hours between desktop notifications
+  noRemoteImages: boolean; // no article images or other pictures from third-party hosts (also no requests to them)
   syncLog?: SyncLog; // when list items were last added/removed, so Gist sync can propagate deletions
+  myDevices: MyDevice[]; // devices for the "Is my device patched?" check; kept on this device (backups, not Gist sync)
 }
 
 export type SyncCollection = 'watchlistKeywords' | 'stackKeywords' | 'mutedKeywords' | 'savedSearches' | 'bookmarkFolders' | 'npmPackages' | 'ecosystemPackages' | 'typosquatDismissed' | 'alertRules';
@@ -497,7 +503,7 @@ export type TvTileSize = 'large' | 'medium' | 'small' | 'xsmall';
 
 export type ActiveNavTab = 'newspaper' | 'unread' | 'briefing' | 'feed' | 'ransomware' | 'vulnerabilities' | 'bookmarks' | 'sources' | 'health' | 'settings';
 
-export type AlertRuleKind = 'news' | 'vulns';
+export type AlertRuleKind = 'news' | 'vulns' | 'ransomware';
 export type BuiltInRule = 'watchlist' | 'stack-news' | 'stack-vulns' | 'watched-cves' | 'npm-packages';
 export type NewsCondition =
   | { field: 'keyword'; values: string[] } // checkWatchlistMatch semantics
@@ -513,12 +519,22 @@ export type VulnCondition =
   | { field: 'kevAddedWithinDays'; days: number }
   | { field: 'cwe' | 'cve'; values: string[] }
   | { field: 'watched' }; // the live watchedCves list; event-driven
+// Leak-site victims (incidents.victims): country as ISO code or name, part of a sector name, group name
+export type RansomwareCondition = { field: 'country' | 'sector' | 'group'; values: string[] };
 export interface ConditionGroup<C> { op: 'all' | 'any'; items: (C | ConditionGroup<C>)[] }
 export interface AlertRule {
   id: string; name: string; kind: AlertRuleKind; enabled: boolean; notify: boolean;
-  root: ConditionGroup<NewsCondition> | ConditionGroup<VulnCondition>;
+  root: ConditionGroup<NewsCondition> | ConditionGroup<VulnCondition> | ConditionGroup<RansomwareCondition>;
   builtIn?: BuiltInRule; createdAt: string; updatedAt: string;
 }
 
 // npm vulnerability watch: the published npm-advisories.json and npm-malware.json
 export type { NpmRange, NpmAdvisory, NpmIndexRange, NpmIndexEntry, NpmAdvisoryData, NpmMalwareTuple, NpmMalwareData } from '../services/npm/advisories';
+
+/** A device saved for the "Is my device patched?" check (Vulnerabilities → My devices) */
+export interface MyDevice {
+  id: string;
+  platform: 'ios' | 'macos' | 'android';
+  label: string; // the user's name for it, e.g. "Pixel 9" (also matched against end-of-support data)
+  version: string; // Apple: OS version, e.g. "26.7.2" or "26.3.1 (a)"; Android: security patch level YYYY-MM-DD
+}

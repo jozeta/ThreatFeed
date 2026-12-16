@@ -1,0 +1,87 @@
+{
+ "schema_version": "1.2.1",
+ "generated_at": "2026-12-16T01:10:51+00:00",
+ "last_modified": "2026-09-24T07:44:41+00:00",
+ "result": {
+  "name": "pixel",
+  "label": "Google Pixel",
+  "releases": [
+   {
+    "name": "11profold",
+    "codename": null,
+    "label": "Pixel 11 Pro Fold",
+    "releaseDate": "2026-08-20",
+    "isLts": false,
+    "ltsFrom": null,
+    "isEoas": false,
+    "eoasFrom": "2033-08-01",
+    "isEol": false,
+    "eolFrom": "2033-08-01",
+    "isDiscontinued": false,
+    "discontinuedFrom": null,
+    "isMaintained": true,
+    "latest": null,
+    "custom": {
+     "supportedAndroidVersions": "17"
+    }
+   },
+   {
+    "name": "11pro",
+    "codename": null,
+    "label": "Pixel 11 Pro",
+    "releaseDate": "2026-08-20",
+    "isLts": false,
+    "ltsFrom": null,
+    "isEoas": false,
+    "eoasFrom": "2033-08-01",
+    "isEol": false,
+    "eolFrom": "2033-08-01",
+    "isDiscontinued": false,
+    "discontinuedFrom": null,
+    "isMaintained": true,
+    "latest": null,
+    "custom": {
+     "supportedAndroidVersions": "17"
+    }
+   },
+   {
+    "name": "6pro",
+    "codename": null,
+    "label": "Pixel 6 Pro",
+    "releaseDate": "2021-10-28",
+    "isLts": false,
+    "ltsFrom": null,
+    "isEoas": true,
+    "eoasFrom": "2026-10-01",
+    "isEol": true,
+    "eolFrom": "2026-10-01",
+    "isDiscontinued": true,
+    "discontinuedFrom": "2022-10-06",
+    "isMaintained": false,
+    "latest": null,
+    "custom": {
+     "supportedAndroidVersions": "12 - 17"
+    }
+   },
+   {
+    "name": "1",
+    "codename": null,
+    "label": "Pixel",
+    "releaseDate": "2016-10-20",
+    "isLts": false,
+    "ltsFrom": null,
+    "isEoas": true,
+    "eoasFrom": "2019-10-06",
+    "isEol": true,
+    "eolFrom": "2019-10-06",
+    "isDiscontinued": true,
+    "discontinuedFrom": "2018-04-11",
+    "isMaintained": false,
+    "latest": null,
+    "custom": {
+     "supportedAndroidVersions": "7.1 - 10"
+    }
+   }
+  ]
+ }
+}

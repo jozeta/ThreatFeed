@@ -3,6 +3,7 @@ import { EntityText } from '../EntityText';
 import { TagChip } from '../TagChip';
 import { Article } from '../../types';
 import { ArticleImage } from '../Common/ArticleImage';
+import { IMAGE_WIDTH } from '../../services/images';
 import { ArticleActions } from '../Common/ArticleActions';
 import { formatRelativeTime } from '../../utils/date';
 import { useSettings } from '../../context/SettingsContext';
@@ -85,6 +86,7 @@ export const HeroArticle: React.FC<HeroArticleProps> = ({
           sourceName={article.sourceName}
           category={article.categories[0] || 'Security'}
           aspectClass="aspect-[16/9] sm:aspect-[21/9] max-h-[460px]"
+          targetWidth={IMAGE_WIDTH.hero}
         />
       </div>
 

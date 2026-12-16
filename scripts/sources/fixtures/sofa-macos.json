@@ -1,0 +1,59 @@
+{
+ "SchemaVersion": "2026.11.15.1",
+ "OSVersions": [
+  {
+   "OSVersion": "Golden Gate 27",
+   "SecurityReleases": [
+    {
+     "UpdateName": "macOS Golden Gate 27.3",
+     "ProductName": "macOS",
+     "ProductVersion": "27.3",
+     "Build": "26C62",
+     "ReleaseDate": "2026-12-14T00:00:00Z",
+     "ReleaseType": "OS",
+     "SecurityInfo": "https://support.apple.com/en-us/150143",
+     "CVEs": {
+      "CVE-2026-125350": {
+       "NISTURL": "https://nvd.nist.gov/vuln/detail/CVE-2026-125350",
+       "ActivelyExploited": true,
+       "InKEV": true
+      },
+      "CVE-2026-112411": {},
+      "CVE-2026-112578": {}
+     },
+     "ActivelyExploitedCVEs": [
+      "CVE-2026-125350"
+     ],
+     "UniqueCVEsCount": 268
+    }
+   ]
+  }
+ ],
+ "BackgroundSecurityImprovements": {
+  "26": [
+   {
+    "Version": "26.3.2",
+    "VersionExtra": "(a)",
+    "Build": "25D771400a",
+    "PostingDate": "2026-03-17",
+    "DocumentationID": null,
+    "PrerequisiteVersion": null,
+    "PrerequisiteBuild": "25D2140",
+    "SecurityInfo": "https://support.apple.com/en-us/126604",
+    "CVEs": [
+     "CVE-2026-20643"
+    ],
+    "DeviceScope": "device-specific",
+    "SupersededBy": {
+     "ProductVersion": "26.4",
+     "Build": "",
+     "ReleaseDate": "2026-03-24T00:00:00Z",
+     "DaysLater": 7
+    }
+   }
+  ]
+ },
+ "CVEDetails": {
+  "CVE-2026-20643": null
+ }
+}

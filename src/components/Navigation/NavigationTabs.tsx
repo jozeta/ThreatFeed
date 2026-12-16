@@ -26,14 +26,17 @@ const ORDERED_PRIMARY_CATEGORIES = [
   'Research',
   'Red Team',
   'Blue Team',
+  'Mobile Security',
   'Microsoft Security',
   'CISO & Leadership',
   'General Tech',
   'Consumer Tech',
+  'Gadgets',
   'Tech Guides & How-To',
   'Platform Ecosystems',
   'Privacy & Policy',
   'Swedish (Feber)',
+  'Swedish Tech',
 ];
 
 // The phone's bottom bar has room for five; every other tab (including ones added later) goes under "More"
@@ -49,7 +52,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
   const { filters, updateFilter } = useFilter();
   const { settings } = useSettings();
   const { newCount } = useAlertFeed();
-  const feedNewCount = newCount.news + newCount.vulns;
+  const feedNewCount = newCount.news + newCount.vulns + newCount.ransomware;
 
   const unreadCount = articles.filter((a) => !a.read).length;
   const bookmarkedCount = articles.filter((a) => a.bookmarked).length;

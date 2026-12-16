@@ -22,7 +22,7 @@ Object.assign(globalThis, { window: dom.window, document: dom.window.document, D
 const { parseFeedXml } = await import('../src/services/rss/parser');
 const { filterAndLimitArticles } = await import('../src/services/rss/fetcher');
 const { normalizeVictim, normalizeGroup, normalizeBreach, mergeVictims } = await import('../src/services/intelligence/incidents');
-const { normalizeKev, normalizeNvdCve, summarizeNvd, normalizeAdvisory, encodeNvdCache, decodeNvdCache, encodeWatchable, applyNvdUpdates, statsVector } = await import('../src/services/intelligence/vulns');
+const { normalizeKev, normalizeNvdCve, summarizeNvd, normalizeAdvisory, encodeNvdCache, decodeNvdCache, encodeWatchable, applyNvdUpdates, statsVector, needsProvenanceBackfill } = await import('../src/services/intelligence/vulns');
 const {
   parseMetasploit, parseNuclei, parsePocIndex, exploitInfo, normalizeGroupDetail, cvesInTtps, normalizePublicAttack,
   cvesFromArticles, attackProfiles, aggregatePayments, paymentFamilyFor, malpediaProfiles, stopRansomwareAdvisories,
@@ -41,6 +41,9 @@ const { ECOSYSTEMS } = await import('../src/services/packages/ecosystems');
 const { buildPopular, decodePopular } = await import('../src/services/packages/popular');
 const { readPrevious, decodePreviousSnapshot, decodePreviousIntel, decodePreviousKev, pickKev, hasActorsData, hasMsrcData } = await import('../src/services/snapshotCarryOver');
 const { npmHighImpact, npmTopDependents, npmTopDownloads } = await import('npm-high-impact');
+const { loadPlatforms } = await import('./sources/platforms');
+const { runCveSignals } = await import('./sources/cveSignals');
+const { missingFeeds, missingFeedsWarning } = await import('../src/services/snapshotCoverage');
 type Feed = import('../src/types').Feed;
 type FeedHealth = import('../src/types').FeedHealth;
 type Article = import('../src/types').Article;
@@ -251,7 +254,7 @@ async function loadNvdData(kevIds: Set<string>): Promise<{ cache: NvdCache; from
   const age = previous ? to.getTime() - Date.parse(previous.fetchedAt) : Infinity;
 
   try {
-    if (previous && age > 0 && age < NVD_MAX_CACHE_AGE_MS) {
+    if (previous && age > 0 && age < NVD_MAX_CACHE_AGE_MS && !needsProvenanceBackfill(previous)) {
       // Overlap by 15 minutes so CVEs modified while the last run was fetching aren't missed
       const since = new Date(Date.parse(previous.fetchedAt) - 15 * 60 * 1000);
       const updates = await nvdPages(`lastModStartDate=${fmt(since)}&lastModEndDate=${fmt(to)}`, 20000);
@@ -271,7 +274,7 @@ async function loadNvdData(kevIds: Set<string>): Promise<{ cache: NvdCache; from
     const records = await nvdPages(`pubStartDate=${fmt(from)}&pubEndDate=${fmt(to)}`, 20000);
     const kev: Record<string, CveRecord> = {};
     for (const r of await nvdPages('hasKev', 10000)) kev[r.id] = r;
-    report({ id: 'nvd', label: nvdLabel, status: 'ok', count: records.length, detail: previous ? 'full refresh (cache too old)' : 'full download (no usable cache)' });
+    report({ id: 'nvd', label: nvdLabel, status: 'ok', count: records.length, detail: !previous ? 'full download (no usable cache)' : needsProvenanceBackfill(previous) ? 'full refresh (adding score provenance)' : 'full refresh (cache too old)' });
     return { cache: { fetchedAt: to.toISOString(), records, kev }, from, to };
   } catch (err) {
     if (previous) {
@@ -848,9 +851,15 @@ const ecoAdvisoriesPromise = (async () => {
 })();
 const popularPromise = buildPopularNames();
 const npmMalwarePromise = fetchNpmMalware();
+// Apple releases (SOFA), Android bulletins (OSV) and end-of-support data, each refreshed when due: data/platforms.json
+const platformsPromise = loadPlatforms(PREVIOUS_BASE, url => getJson(url, 60000), report);
 const { feeds, results } = await fetchFeeds();
 const articles = results.flatMap(r => r.articles);
 const feedHealth = Object.fromEntries(results.map(r => [r.health.feedId, r.health]));
+// Coverage check: default feeds this run couldn't fetch are fetched live by every visitor; listed in the snapshot for Feed Health
+const missing = missingFeeds(feeds, feedHealth);
+const missingWarning = missingFeedsWarning(missing);
+if (missingWarning) console.log(missingWarning);
 
 // ---------- Vulnerabilities ----------
 
@@ -862,6 +871,7 @@ const watchable = (nvd?.cache.records ?? []).filter(r => (r.score ?? 0) >= 7 && 
 
 // The npm advisories' CVEs get fresh EPSS scores at most daily (epssAt); between refreshes they keep theirs
 const [npm, npmMalware, ecoFetches, popular] = await Promise.all([npmPromise, npmMalwarePromise, ecoAdvisoriesPromise, popularPromise]);
+const platforms = await platformsPromise;
 const npmRecentFrom = new Date(Date.now() - NPM_RECENT_DAYS * DAY_MS).toISOString();
 const npmEpssCves = npm && hoursSince(npm.previous?.epssAt) >= 24
   ? [...npm.reviewed, ...(npm.previous?.recent ?? [])].filter(a => a.published >= npmRecentFrom || a.updated >= npmRecentFrom).flatMap(a => a.cves)
@@ -935,7 +945,7 @@ const vulns: VulnData = {
     .map(({ description: _description, ...k }) => {
       const n = nvdKev[k.cve];
       // The app only reads attack vector, privileges and interaction from the vector; three products are plenty
-      return { ...k, ...epss.get(k.cve), cvss: n?.score, published: n?.published, vector: statsVector(n?.vector) ?? undefined, ssvc: n?.ssvc, products: n?.products?.slice(0, 3) };
+      return { ...k, ...epss.get(k.cve), cvss: n?.score, published: n?.published, vector: statsVector(n?.vector) ?? undefined, ssvc: n?.ssvc, products: n?.products?.slice(0, 3), scoreSource: n?.score !== undefined ? n?.scoreSource : undefined, nvdStatus: n?.nvdStatus };
     })
     .sort((a, b) => b.dateAdded.localeCompare(a.dateAdded)),
   nvd: nvd ? summarizeNvd(nvd.cache.records, nvd.from, nvd.to) : null,
@@ -1100,6 +1110,9 @@ vulns.cveGroups = cveGroups;
 
 mkdirSync(dirname(OUT), { recursive: true });
 const generatedAt = new Date().toISOString();
+// Exploited flags besides CISA KEV (EUVD, VulnCheck KEV, Microsoft, Chrome), Exploit-DB IDs and cvemon trending: the CVE views
+const cveSignals = await runCveSignals({ previousUrl: PREVIOUS_BASE && `${PREVIOUS_BASE}cve-signals.json`, msrc: await msrcPromise, articles, kevCves: kevEntries.map(k => k.cve), report, vulncheckKey: process.env.VULNCHECK_API_KEY });
+if (cveSignals.json) writeFileSync(resolve(root, 'public/data/cve-signals.json'), cveSignals.json);
 // Article text goes to per-day content shards: the previous run's shards with this run's text on top, days
 // older than MAX_AGE_DAYS dropped. The directory is rewritten whole. If a previous shard couldn't be read the
 // directory is left empty, and the deploy workflow keeps the published shards. The snapshot keeps the list
@@ -1118,7 +1131,7 @@ const snapshotArticles = articles.map(({ content: _content, ...a }) => ({
   ...a,
   description: a.description && a.description.length > MAX_SNAPSHOT_DESCRIPTION_CHARS ? plainText(a.description, MAX_SNAPSHOT_DESCRIPTION_CHARS) : a.description,
 }));
-const json = JSON.stringify({ version: 1, generatedAt, feedHealth, sources, cveIntel, incidents, articles: snapshotArticles });
+const json = JSON.stringify({ version: 1, generatedAt, feedHealth, sources, cveIntel, incidents, articles: snapshotArticles, missingFeeds: missing });
 if (!previousSnapshotRead.error) writeFileSync(OUT, json);
 const vulnsJson = JSON.stringify({ version: 1, generatedAt, ...vulns });
 if (kevLoad.write) writeFileSync(VULNS_OUT, vulnsJson);
@@ -1154,6 +1167,7 @@ if (previousLedger.ok) {
       { name: 'vulns.xml', text: built.files.vulns, budget: 300 * 1024 },
       { name: 'ransomware.xml', text: built.files.ransomware, budget: 500 * 1024 },
       { name: 'npm.xml', text: built.files.npm, budget: 300 * 1024 },
+      { name: 'weekly.xml', text: built.weekly, budget: 300 * 1024 },
       { name: 'seen.json', text: JSON.stringify(built.ledger), budget: 2 * 1024 * 1024 },
     ];
     feedCounts = built.counts;
@@ -1191,6 +1205,7 @@ for (const eco of OTHER_ECOSYSTEMS) {
 }
 const popularJson = JSON.stringify(popular);
 writeFileSync(POPULAR_OUT, popularJson);
+if (platforms.json) writeFileSync(resolve(root, 'public/data/platforms.json'), platforms.json);
 
 const healthy = results.filter(r => r.health.status === 'healthy').length;
 const mb = (s: string) => `${(s.length / 1e6).toFixed(2)} MB`;
@@ -1228,5 +1243,9 @@ console.log(`Popular names: ${popular.npm.allow.length} npm (${popular.npm.targe
 console.log(npmMalware
   ? `npm malware: ${npmMalware.data.entries.length} packages (${new Set(npmMalware.data.entries.map(m => m[0])).size} advisories, ${NPM_MALWARE_DAYS}d), ${npmMalware.requests} GitHub requests, ${(npmMalwareJson.length / 1024).toFixed(0)} KB, ${gzKb(npmMalwareJson).toFixed(0)} KB gzipped${gzKb(npmMalwareJson) > 600 ? ' (over the 600 KB gzipped budget)' : ''}`
   : `npm malware: not written (${sources.find(x => x.id === 'npm-malware')?.detail ?? 'no data'})`);
+console.log(platforms.summary);
+console.log(cveSignals.signals
+  ? `CVE signals: ${Object.keys(cveSignals.signals.exploited).length} CVEs flagged exploited besides KEV, ${Object.keys(cveSignals.signals.exploitDb).length} with Exploit-DB IDs, ${cveSignals.signals.trending.length} trending, ${(cveSignals.json!.length / 1024).toFixed(0)} KB, ${gzKb(cveSignals.json!).toFixed(0)} KB gzipped`
+  : 'CVE signals: not written (the previous file couldn\'t be read)');
 console.log(`Sources: ${sources.map(x => `${x.id}=${x.status}`).join(' ')}`);
 for (const r of results.filter(r => r.health.status !== 'healthy')) console.log(`  ✗ ${r.health.feedId}: ${r.health.status} ${r.health.errorMessage ?? ''}`);
