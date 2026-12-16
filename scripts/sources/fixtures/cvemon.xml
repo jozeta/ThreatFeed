@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0" xmlns:intruder="https://cvemon.intruder.io/rss">
+    <channel>
+        <title><![CDATA[cvemon | CVE Trends]]></title>
+        <description><![CDATA[Get the latest rankings and info for CVEs currently trending on social media]]></description>
+        <link>https://cvemon.intruder.io</link>
+        <image>
+            <url>https://cvemon.intruder.io/og.png</url>
+            <title>cvemon | CVE Trends</title>
+            <link>https://cvemon.intruder.io</link>
+        </image>
+        <generator>RSS for Node</generator>
+        <lastBuildDate>Wed, 16 Dec 2026 06:27:13 GMT</lastBuildDate>
+        <atom:link href="https://cvemon.intruder.io/rss/cvetrends/latest" rel="self" type="application/rss+xml"/>
+        <pubDate>Wed, 16 Dec 2026 06:17:01 GMT</pubDate>
+        <item>
+            <title><![CDATA[CVE-2026-145421]]></title>
+            <description><![CDATA[Currently trending CVE - Hype Score: 22 - (trimmed)]]></description>
+            <link>https://cvemon.intruder.io/cves/CVE-2026-145421</link>
+            <guid isPermaLink="true">https://cvemon.intruder.io/cves/CVE-2026-145421</guid>
+            <pubDate>Wed, 16 Dec 2026 06:17:01 GMT</pubDate>
+            <enclosure url="https://cvemon.intruder.io/og.png" length="0" type="image/png"/>
+            <intruder:rank>1</intruder:rank>
+            <intruder:hypeScore>22</intruder:hypeScore>
+            <intruder:cveUrl>https://cvemon.intruder.io/cves/CVE-2026-145421</intruder:cveUrl>
+        </item>
+        <item>
+            <title><![CDATA[CVE-2026-145396]]></title>
+            <description><![CDATA[Currently trending CVE - Hype Score: 22 - (trimmed)]]></description>
+            <link>https://cvemon.intruder.io/cves/CVE-2026-145396</link>
+            <guid isPermaLink="true">https://cvemon.intruder.io/cves/CVE-2026-145396</guid>
+            <pubDate>Wed, 16 Dec 2026 06:17:01 GMT</pubDate>
+            <enclosure url="https://cvemon.intruder.io/og.png" length="0" type="image/png"/>
+            <intruder:rank>2</intruder:rank>
+            <intruder:hypeScore>22</intruder:hypeScore>
+            <intruder:cveUrl>https://cvemon.intruder.io/cves/CVE-2026-145396</intruder:cveUrl>
+        </item>
+        <item>
+            <title><![CDATA[CVE-2026-145402]]></title>
+            <description><![CDATA[Currently trending CVE - Hype Score: 22 - (trimmed)]]></description>
+            <link>https://cvemon.intruder.io/cves/CVE-2026-145402</link>
+            <guid isPermaLink="true">https://cvemon.intruder.io/cves/CVE-2026-145402</guid>
+            <pubDate>Wed, 16 Dec 2026 06:17:01 GMT</pubDate>
+            <enclosure url="https://cvemon.intruder.io/og.png" length="0" type="image/png"/>
+            <intruder:rank>3</intruder:rank>
+            <intruder:hypeScore>22</intruder:hypeScore>
+            <intruder:cveUrl>https://cvemon.intruder.io/cves/CVE-2026-145402</intruder:cveUrl>
+        </item>
+    </channel>
+</rss>

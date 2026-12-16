@@ -1,0 +1,29 @@
+{
+ "items": [
+  {
+   "id": "EUVD-2026-146593",
+   "description": "ONLYOFFICE Workspace versions 12.8 and earlier running on Mo",
+   "datePublished": "Dec 7, 2026, 8:32:33 AM",
+   "dateUpdated": "Dec 16, 2026, 4:55:21 AM",
+   "aliases": "CVE-2026-142119\nGHSA-r38c-jr6x-492v\n",
+   "exploitedSince": "Dec 15, 2026, 12:00:00 AM"
+  },
+  {
+   "id": "EUVD-2026-136166",
+   "description": "VMware vCenter contains an authentication bypass vulnerabili",
+   "datePublished": "Nov 26, 2026, 10:08:04 AM",
+   "dateUpdated": "Dec 16, 2026, 4:55:20 AM",
+   "aliases": "CVE-2026-123903\nGHSA-vcq7-f2fm-h6hj\n",
+   "exploitedSince": "Dec 15, 2026, 12:00:00 AM"
+  },
+  {
+   "id": "EUVD-2026-151540",
+   "description": "When BIG-IP APM is provisioned and a Virtual Desktop Infrast",
+   "datePublished": "Dec 9, 2026, 3:39:21 PM",
+   "dateUpdated": "Dec 16, 2026, 1:11:55 AM",
+   "aliases": "CVE-2026-145717\nGHSA-wr63-7jq2-93pr\n",
+   "exploitedSince": "Dec 5, 2024, 12:00:00 AM"
+  }
+ ],
+ "total": 3
+}

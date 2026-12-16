@@ -41,6 +41,7 @@ const { ECOSYSTEMS } = await import('../src/services/packages/ecosystems');
 const { buildPopular, decodePopular } = await import('../src/services/packages/popular');
 const { readPrevious, decodePreviousSnapshot, decodePreviousIntel, decodePreviousKev, pickKev, hasActorsData, hasMsrcData } = await import('../src/services/snapshotCarryOver');
 const { npmHighImpact, npmTopDependents, npmTopDownloads } = await import('npm-high-impact');
+const { runCveSignals } = await import('./sources/cveSignals');
 type Feed = import('../src/types').Feed;
 type FeedHealth = import('../src/types').FeedHealth;
 type Article = import('../src/types').Article;
@@ -1100,6 +1101,9 @@ vulns.cveGroups = cveGroups;
 
 mkdirSync(dirname(OUT), { recursive: true });
 const generatedAt = new Date().toISOString();
+// Exploited flags besides CISA KEV (EUVD, VulnCheck KEV, Microsoft, Chrome), Exploit-DB IDs and cvemon trending: the CVE views
+const cveSignals = await runCveSignals({ previousUrl: PREVIOUS_BASE && `${PREVIOUS_BASE}cve-signals.json`, msrc: await msrcPromise, articles, kevCves: kevEntries.map(k => k.cve), report, vulncheckKey: process.env.VULNCHECK_API_KEY });
+if (cveSignals.json) writeFileSync(resolve(root, 'public/data/cve-signals.json'), cveSignals.json);
 // Article text goes to per-day content shards: the previous run's shards with this run's text on top, days
 // older than MAX_AGE_DAYS dropped. The directory is rewritten whole. If a previous shard couldn't be read the
 // directory is left empty, and the deploy workflow keeps the published shards. The snapshot keeps the list
@@ -1228,5 +1232,8 @@ console.log(`Popular names: ${popular.npm.allow.length} npm (${popular.npm.targe
 console.log(npmMalware
   ? `npm malware: ${npmMalware.data.entries.length} packages (${new Set(npmMalware.data.entries.map(m => m[0])).size} advisories, ${NPM_MALWARE_DAYS}d), ${npmMalware.requests} GitHub requests, ${(npmMalwareJson.length / 1024).toFixed(0)} KB, ${gzKb(npmMalwareJson).toFixed(0)} KB gzipped${gzKb(npmMalwareJson) > 600 ? ' (over the 600 KB gzipped budget)' : ''}`
   : `npm malware: not written (${sources.find(x => x.id === 'npm-malware')?.detail ?? 'no data'})`);
+console.log(cveSignals.signals
+  ? `CVE signals: ${Object.keys(cveSignals.signals.exploited).length} CVEs flagged exploited besides KEV, ${Object.keys(cveSignals.signals.exploitDb).length} with Exploit-DB IDs, ${cveSignals.signals.trending.length} trending, ${(cveSignals.json!.length / 1024).toFixed(0)} KB, ${gzKb(cveSignals.json!).toFixed(0)} KB gzipped`
+  : 'CVE signals: not written (the previous file couldn\'t be read)');
 console.log(`Sources: ${sources.map(x => `${x.id}=${x.status}`).join(' ')}`);
 for (const r of results.filter(r => r.health.status !== 'healthy')) console.log(`  ✗ ${r.health.feedId}: ${r.health.status} ${r.health.errorMessage ?? ''}`);

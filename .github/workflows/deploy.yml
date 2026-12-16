@@ -83,6 +83,8 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
           # Raises the GitHub Advisory Database API limit from 60 to 1000+ requests an hour (read-only use)
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional (repo secret): a free VulnCheck API key adds VulnCheck KEV to the exploited signals; without it that source is skipped
+          VULNCHECK_API_KEY: ${{ secrets.VULNCHECK_API_KEY }}
       # The trends history exists only in the published site and the cache, and a deploy replaces the whole site.
       # If the snapshot didn't write trends.json, put the published (or cached) copy back; if neither is there
       # and the site isn't simply without one yet (404), stop before deploying so the old site keeps serving.
@@ -134,7 +136,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p public/data
-          for name in snapshot ransomware vulns nvd-cache msrc actors entities npm-advisories npm-malware advisories-pypi advisories-maven advisories-go advisories-nuget advisories-cargo popular-packages; do
+          for name in snapshot ransomware vulns nvd-cache msrc actors entities npm-advisories npm-malware advisories-pypi advisories-maven advisories-go advisories-nuget advisories-cargo popular-packages cve-signals; do
             f=public/data/$name.json
             [ -s "$f" ] && continue
             if curl -sS -fL --retry 3 --retry-delay 15 --max-time 120 -o "$f.tmp" "https://jozeta.github.io/ThreatFeed/data/$name.json" && [ -s "$f.tmp" ]; then
