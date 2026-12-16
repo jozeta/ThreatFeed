@@ -52,6 +52,8 @@ describe('findEol', () => {
 describe('osEol', () => {
   it('finds an Apple OS by its major version', () => {
     expect(osEol(data, 'macOS', '13.7.8')?.label).toBe('macOS 13 (Ventura)');
+    expect(osEol(data, 'macOS', 'macOS 13.7.8')?.label).toBe('macOS 13 (Ventura)'); // saved with an OS prefix
+    expect(osEol(data, 'iOS', 'iOS 27.3')?.eol).toBe(false);
     expect(osEol(data, 'iOS', '27.3')?.eol).toBe(false);
     expect(osEol(data, 'iPadOS', '17.1')).toBeUndefined(); // no iPadOS entries in this data
     expect(osEol(data, 'macOS', '10.15.7')?.cycle).toBe('10.15');

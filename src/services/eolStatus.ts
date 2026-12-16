@@ -56,7 +56,8 @@ const OS_PRODUCT: Partial<Record<AppleRelease['os'], Product>> = { iOS: 'ios', i
 /** The support entry of an Apple OS's major version ("macOS", "13.7.8" → macOS 13); macOS 10.x goes by 10.x */
 export function osEol(eol: EolEntry[], os: AppleRelease['os'], version: string): EolEntry | undefined {
   const product = OS_PRODUCT[os];
-  const m = /^(\d+)(?:\.(\d+))?/.exec(version.trim());
+  // Versions may be saved with the OS name in front ("macOS 13.7.8", "iPadOS 17.1"), as the device check accepts them
+  const m = /^(?:[a-z]+\s+)?(\d+)(?:\.(\d+))?/i.exec(version.trim());
   if (!product || !m) return undefined;
   const major = os === 'macOS' && m[1] === '10' && m[2] ? `10.${m[2]}` : m[1];
   const q = words(`${DISPLAY[product]} ${major}`);
