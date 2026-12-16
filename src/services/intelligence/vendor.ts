@@ -74,7 +74,7 @@ const newestFirst = (a: Article, b: Article) => b.publishedAt.localeCompare(a.pu
  * Everything the vendor panel shows, from data already loaded: the KEV catalog (vendor name in any case, or
  * NVD's affected products), recent critical/high CVEs, news coverage and, for Microsoft, Patch Tuesday.
  */
-export function vendorSummary(rawName: string, vulns: VulnData | null, articles: Article[], msrc?: MsrcData | null, now = new Date()): VendorSummary {
+export function vendorSummary(rawName: string, vulns: VulnData | null, articles: Article[], msrc?: MsrcData | null, now = new Date(), exploitDb: Record<string, number[]> = {}): VendorSummary {
   const name = canonicalVendor(rawName);
   const key = name.toLowerCase();
   const productsMatch = (products: string[] | undefined) => (products ?? []).some((p) => ledByVendor(p, name));
@@ -138,7 +138,7 @@ export function vendorSummary(rawName: string, vulns: VulnData | null, articles:
     topProducts: [...products.values()].sort((a, b) => b.count - a.count || a.product.localeCompare(b.product)).slice(0, 8),
     recentKev: kev.slice(0, 10),
     newCves,
-    exploitsPublic: [...kev.map((k) => k.cve), ...newCves.map((c) => c.id)].filter((id) => hasPublicExploit(exploits[id])).length,
+    exploitsPublic: [...kev.map((k) => k.cve), ...newCves.map((c) => c.id)].filter((id) => hasPublicExploit(exploits[id], exploitDb[id])).length,
     newsMentions,
     advisoryFeedArticles,
     patchTuesday: month && {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  aggregatePayments, attackProfiles, cvesFromArticles, cvesInTtps, exploitInfo, isPubliclyReported, normalizeGroupDetail,
+  aggregatePayments, hasPublicExploit, attackProfiles, cvesFromArticles, cvesInTtps, exploitInfo, isPubliclyReported, normalizeGroupDetail,
   malpediaProfiles, normalizeGroupName, normalizePublicAttack, stopRansomwareAdvisories, parseMetasploit, parseNuclei, parsePocIndex, paymentFamilyFor, publicReportIndex,
 } from './enrichment';
 import { Article } from '../../types';
@@ -137,5 +137,15 @@ describe('Malpedia', () => {
       { id: '2', title: 'Akira hits again', url: 'https://news.example/b', publishedAt: '2026-10-02T00:00:00Z' } as Article,
     ], ['akira']);
     expect(advisories.get('akira')).toEqual([{ title: '#StopRansomware: Akira Ransomware', url: 'https://www.cisa.gov/a', date: '2026-10-01' }]);
+  });
+});
+
+describe('hasPublicExploit', () => {
+  it('counts Metasploit, Nuclei, GitHub PoCs and Exploit-DB entries', () => {
+    expect(hasPublicExploit(undefined)).toBe(false);
+    expect(hasPublicExploit({})).toBe(false);
+    expect(hasPublicExploit({ pocs: 1 })).toBe(true);
+    expect(hasPublicExploit(undefined, [])).toBe(false);
+    expect(hasPublicExploit(undefined, [51234])).toBe(true);
   });
 });

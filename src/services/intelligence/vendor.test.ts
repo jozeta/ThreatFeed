@@ -104,6 +104,10 @@ describe('vendorSummary', () => {
     expect(s.exploitsPublic).toBe(2);
   });
 
+  it('counts Exploit-DB entries as public exploits', () => {
+    expect(vendorSummary('Fortinet', vulns, articles, undefined, NOW, { 'CVE-2025-0003': [51234], 'CVE-2026-0001': [1] }).exploitsPublic).toBe(3);
+  });
+
   it('separates advisory feeds from news mentions, newest first', () => {
     expect(s.newsMentions.map((a) => a.id)).toEqual(['a1', 'a2']);
     expect(s.advisoryFeedArticles.map((a) => a.id)).toEqual(['a4']);
