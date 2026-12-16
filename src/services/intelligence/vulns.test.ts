@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyNvdUpdates, assignerName, cvssBand, daysToKev, median, timeToKevBucket, decodeNvdCache, encodeNvdCache, isRemoteNoAuth, kevPerMonth, parseVector, normalizeAdvisory, normalizeKev, normalizeNvdCve, summarizeNvd, encodeWatchable, decodeWatchable, severityFromScore } from './vulns';
+import { applyNvdUpdates, assignerName, cvssBand, daysToKev, median, timeToKevBucket, decodeNvdCache, encodeNvdCache, isRemoteNoAuth, kevPerMonth, parseVector, normalizeAdvisory, normalizeKev, normalizeNvdCve, summarizeNvd, needsProvenanceBackfill, encodeWatchable, decodeWatchable, severityFromScore } from './vulns';
 import { CveRecord, KevEntry } from '../../types';
 
 describe('normalizeKev', () => {
@@ -255,5 +255,15 @@ describe('watchable CVEs', () => {
   it('ignores malformed input', () => {
     expect(decodeWatchable(null)).toEqual([]);
     expect(decodeWatchable([['bad'], 5])).toEqual([]);
+  });
+});
+
+describe('needsProvenanceBackfill', () => {
+  const rec = (over: object = {}) => ({ id: 'CVE-2026-1', published: '2026-10-20T00:00:00.000Z', ...over });
+  it('is true for a cache written before NVD statuses were kept, once', () => {
+    expect(needsProvenanceBackfill({ fetchedAt: '2026-10-29T10:00:00.000Z', records: [rec()], kev: { 'CVE-2021-1': rec({ id: 'CVE-2021-1' }) } })).toBe(true);
+    expect(needsProvenanceBackfill({ fetchedAt: '2026-10-29T10:00:00.000Z', records: [rec(), rec({ nvdStatus: 'Received' })], kev: {} })).toBe(false);
+    expect(needsProvenanceBackfill({ fetchedAt: '2026-10-29T10:00:00.000Z', records: [], kev: { 'CVE-2021-1': rec({ nvdStatus: 'Analyzed' }) } })).toBe(false);
+    expect(needsProvenanceBackfill({ fetchedAt: '2026-10-29T10:00:00.000Z', records: [], kev: {} })).toBe(false);
   });
 });

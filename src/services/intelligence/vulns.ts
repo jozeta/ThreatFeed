@@ -285,6 +285,15 @@ export function decodeNvdCache(raw: any): NvdCache | null {
   return { fetchedAt: raw.fetchedAt, records, kev };
 }
 
+/**
+ * A cache from before score provenance was kept: no record has an NVD status (NVD gives every CVE one). The
+ * snapshot then refetches in full once, so KEV entries that never change get their provenance too.
+ */
+export function needsProvenanceBackfill(cache: NvdCache): boolean {
+  const all = [...cache.records, ...Object.values(cache.kev)];
+  return all.length > 0 && !all.some(r => r.nvdStatus);
+}
+
 /** Applies changed CVEs to the cached window: updates replace, new ones are added, ones older than `from` drop out */
 export function applyNvdUpdates(records: CveRecord[], updates: CveRecord[], from: Date): CveRecord[] {
   const byId = new Map(records.map(r => [r.id, r]));

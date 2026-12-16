@@ -22,7 +22,7 @@ Object.assign(globalThis, { window: dom.window, document: dom.window.document, D
 const { parseFeedXml } = await import('../src/services/rss/parser');
 const { filterAndLimitArticles } = await import('../src/services/rss/fetcher');
 const { normalizeVictim, normalizeGroup, normalizeBreach, mergeVictims } = await import('../src/services/intelligence/incidents');
-const { normalizeKev, normalizeNvdCve, summarizeNvd, normalizeAdvisory, encodeNvdCache, decodeNvdCache, encodeWatchable, applyNvdUpdates, statsVector } = await import('../src/services/intelligence/vulns');
+const { normalizeKev, normalizeNvdCve, summarizeNvd, normalizeAdvisory, encodeNvdCache, decodeNvdCache, encodeWatchable, applyNvdUpdates, statsVector, needsProvenanceBackfill } = await import('../src/services/intelligence/vulns');
 const {
   parseMetasploit, parseNuclei, parsePocIndex, exploitInfo, normalizeGroupDetail, cvesInTtps, normalizePublicAttack,
   cvesFromArticles, attackProfiles, aggregatePayments, paymentFamilyFor, malpediaProfiles, stopRansomwareAdvisories,
@@ -252,7 +252,7 @@ async function loadNvdData(kevIds: Set<string>): Promise<{ cache: NvdCache; from
   const age = previous ? to.getTime() - Date.parse(previous.fetchedAt) : Infinity;
 
   try {
-    if (previous && age > 0 && age < NVD_MAX_CACHE_AGE_MS) {
+    if (previous && age > 0 && age < NVD_MAX_CACHE_AGE_MS && !needsProvenanceBackfill(previous)) {
       // Overlap by 15 minutes so CVEs modified while the last run was fetching aren't missed
       const since = new Date(Date.parse(previous.fetchedAt) - 15 * 60 * 1000);
       const updates = await nvdPages(`lastModStartDate=${fmt(since)}&lastModEndDate=${fmt(to)}`, 20000);
@@ -272,7 +272,7 @@ async function loadNvdData(kevIds: Set<string>): Promise<{ cache: NvdCache; from
     const records = await nvdPages(`pubStartDate=${fmt(from)}&pubEndDate=${fmt(to)}`, 20000);
     const kev: Record<string, CveRecord> = {};
     for (const r of await nvdPages('hasKev', 10000)) kev[r.id] = r;
-    report({ id: 'nvd', label: nvdLabel, status: 'ok', count: records.length, detail: previous ? 'full refresh (cache too old)' : 'full download (no usable cache)' });
+    report({ id: 'nvd', label: nvdLabel, status: 'ok', count: records.length, detail: !previous ? 'full download (no usable cache)' : needsProvenanceBackfill(previous) ? 'full refresh (adding score provenance)' : 'full refresh (cache too old)' });
     return { cache: { fetchedAt: to.toISOString(), records, kev }, from, to };
   } catch (err) {
     if (previous) {
