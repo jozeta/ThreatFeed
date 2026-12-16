@@ -26,6 +26,7 @@ import { createSnapshotLoader, type LoadedFor } from '../services/snapshotLoader
 import { loadArticleContent } from '../services/articleContent';
 import { decodeMissingFeeds, type MissingFeed } from '../services/snapshotCoverage';
 import { safeHttpUrl } from '../services/rss/sanitizer';
+import { applyCategoryMoves, parseCategoryMoves } from '../services/feedCategoryMoves';
 import { fetchAllFeeds, fetchFeed, resolveCanonicalFeedUrl } from '../services/rss/fetcher';
 import { withHealthHistory } from '../services/rss/feedHealth';
 import { rescoreArticle } from '../services/rss/parser';
@@ -206,6 +207,9 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
               }
               return stored;
             });
+
+            // Default feeds moved to another category since this install stored them (unless the user recategorised them)
+            storedFeeds = applyCategoryMoves(storedFeeds, parseCategoryMoves(data.categoryMoves));
 
             if (newFeeds.length > 0) {
               storedFeeds = [...storedFeeds, ...newFeeds];

@@ -6,6 +6,19 @@
     "rapid7-blog",
     "security-boulevard"
   ],
+  "_categoryMovesNote": "Default feeds moved to another category. The app moves a stored feed only while it is still in the 'from' category, so a category the user chose is kept.",
+  "categoryMoves": [
+    {
+      "id": "gsmarena",
+      "from": "Platform Ecosystems",
+      "to": "Gadgets"
+    },
+    {
+      "id": "9to5toys",
+      "from": "Consumer Tech",
+      "to": "Gadgets"
+    }
+  ],
   "feeds": [
     {
       "id": "the-hacker-news",
