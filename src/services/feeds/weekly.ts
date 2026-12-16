@@ -22,7 +22,28 @@ export interface WeeklyInput {
   articles: Article[];
   victims: LeakSiteVictim[];
   vulns: VulnData | null;
+  /** Stories collected by every run during the week (the snapshot holds only each feed's newest items) */
+  weekStories?: WeekStories[];
 }
+
+/** A story as kept in the ledger while its week runs: just what the digest needs */
+export interface WeekStory {
+  id: string;
+  title: string;
+  url: string;
+  sourceId: string;
+  sourceName: string;
+  publishedAt: string;
+  severity?: Article['severity'];
+}
+
+export interface WeekStories {
+  week: string; // ISO week id
+  stories: WeekStory[];
+}
+
+/** Stories kept per week; at ~200 bytes each this keeps seen.json around 1 MB at most */
+export const WEEK_STORIES_CAP = 5000;
 
 export const WEEKLY_KEEP = 12;
 export const WEEKLY_CHANNEL = {
@@ -31,6 +52,7 @@ export const WEEKLY_CHANNEL = {
 };
 
 const DAY_MS = 86_400_000;
+const isTime = (v: unknown): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v));
 const TOP_STORIES = 10;
 const TOP_GROUPS = 10;
 const SEVERITY_RANK: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1, info: 0 };
@@ -55,10 +77,63 @@ const inRange = (iso: string | undefined, start: number, end: number) => {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** The digest of one week, from whatever the snapshot holds for it */
+const toStory = (a: Article): WeekStory => ({
+  id: a.id, title: a.title.slice(0, 300), url: a.url, sourceId: a.sourceId, sourceName: a.sourceName, publishedAt: a.publishedAt,
+  ...(a.severity ? { severity: a.severity } : {}),
+});
+
+const fromStory = (s: WeekStory): Article => ({
+  ...s, tags: [], categories: [], read: false, viewed: false, bookmarked: false,
+});
+
+/**
+ * Adds this run's articles to the stories of their week. Keeps the current week and the last completed one (whose
+ * digest the next run after Monday 00:00 UTC builds), newest week first; at most WEEK_STORIES_CAP per week, newest kept.
+ */
+export function collectWeekStories(previous: WeekStories[] | undefined, articles: Article[], now: number): WeekStories[] {
+  const current = isoWeek(now);
+  const last = isoWeek(current.start - 1);
+  const out: WeekStories[] = [];
+  for (const week of [current, last]) {
+    const byId = new Map((previous?.find(b => b.week === week.id)?.stories ?? []).map(s => [s.id, s]));
+    for (const a of articles) if (inRange(a.publishedAt, week.start, week.end) && !byId.has(a.id)) byId.set(a.id, toStory(a));
+    if (byId.size === 0) continue;
+    const stories = [...byId.values()]
+      .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt) || a.id.localeCompare(b.id))
+      .slice(0, WEEK_STORIES_CAP);
+    out.push({ week: week.id, stories });
+  }
+  return out;
+}
+
+/** Validates the ledger's `weekStories`; undefined when absent or not a list, malformed buckets and stories dropped */
+export function decodeWeekStories(raw: unknown): WeekStories[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const str = (v: unknown): v is string => typeof v === 'string';
+  const out: WeekStories[] = [];
+  for (const b of raw) {
+    if (!b || typeof b !== 'object') continue;
+    const { week, stories } = b as Record<string, unknown>;
+    if (!str(week) || !/^\d{4}-W\d{2}$/.test(week) || !Array.isArray(stories)) continue;
+    const kept: WeekStory[] = [];
+    for (const x of stories) {
+      if (!x || typeof x !== 'object') continue;
+      const { id, title, url, sourceId, sourceName, publishedAt, severity } = x as Record<string, unknown>;
+      if (!str(id) || !str(title) || !str(url) || !str(sourceId) || !str(sourceName) || !isTime(publishedAt)) continue;
+      kept.push({ id, title, url, sourceId, sourceName, publishedAt, ...(str(severity) && severity in SEVERITY_RANK ? { severity: severity as WeekStory['severity'] } : {}) });
+    }
+    out.push({ week, stories: kept.slice(0, WEEK_STORIES_CAP) });
+  }
+  return out;
+}
+
+/** The digest of one week, from the stories collected during it plus whatever the snapshot still holds */
 export function buildWeeklyEntry(week: { id: string; start: number; end: number }, input: WeeklyInput, site: string): WeeklyEntry {
   const { start, end } = week;
-  const articles = input.articles.filter(a => inRange(a.publishedAt, start, end));
+  const byId = new Map<string, Article>();
+  for (const s of input.weekStories?.find(b => b.week === week.id)?.stories ?? []) byId.set(s.id, fromStory(s));
+  for (const a of input.articles) if (inRange(a.publishedAt, start, end)) byId.set(a.id, a);
+  const articles = [...byId.values()].filter(a => inRange(a.publishedAt, start, end));
   const stories = clusterArticles(articles)
     .map(c => {
       const members = [c.primaryArticle, ...c.relatedArticles];
@@ -118,7 +193,6 @@ export function updateWeekly(previous: WeeklyEntry[] | undefined, input: WeeklyI
   return entries.sort((a, b) => Date.parse(b.pubDate) - Date.parse(a.pubDate)).slice(0, WEEKLY_KEEP);
 }
 
-const isTime = (v: unknown): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v));
 
 /** Validates the ledger's `weekly` list; undefined when absent or not a list, malformed entries dropped */
 export function decodeWeeklyEntries(raw: unknown): WeeklyEntry[] | undefined {

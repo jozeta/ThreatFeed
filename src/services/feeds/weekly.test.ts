@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { article } from '../../test/fixtures';
 import type { LeakSiteVictim, VulnData } from '../../types';
-import { buildWeeklyEntry, decodeWeeklyEntries, isoWeek, renderWeeklyFeed, updateWeekly, WEEKLY_KEEP, type WeeklyEntry } from './weekly';
+import { buildWeeklyEntry, collectWeekStories, decodeWeekStories, decodeWeeklyEntries, isoWeek, renderWeeklyFeed, updateWeekly, WEEKLY_KEEP, type WeeklyEntry } from './weekly';
 
 const site = 'https://example.org/tf/';
 // Wednesday 16 Dec 2026, in ISO week 2026-W51 (Mon 14 Dec – Sun 20 Dec)
@@ -109,5 +109,39 @@ describe('renderWeeklyFeed', () => {
     expect(xml).toContain('<guid isPermaLink="false">weekly:2026-W50</guid>');
     expect(xml).toContain('<description>&lt;p&gt;a &amp;amp; b&lt;/p&gt;</description>');
     expect(xml).toContain(`${site}data/feeds/weekly.xml`);
+  });
+});
+
+describe('collectWeekStories', () => {
+  const monday = Date.parse('2026-12-21T00:30:00Z'); // first run after W51 ended
+
+  it('keeps stories seen earlier in the week after they leave the snapshot', () => {
+    // Tuesday's run collects the current week (W51) and the last completed one (W50), newest week first
+    const tue = collectWeekStories(undefined, articles, Date.parse('2026-12-15T12:00:00Z'));
+    expect(tue.map(b => b.week)).toEqual(['2026-W51', '2026-W50']);
+    expect(tue[0].stories.map(s => s.id)).toEqual(['c1']);
+    // By Monday the snapshot no longer holds c1, but the digest for W51 still counts it
+    const later = collectWeekStories(tue, [], monday);
+    const entry = updateWeekly(undefined, { articles: [], victims, vulns, weekStories: later }, monday, site)[0];
+    expect(entry.week).toBe('2026-W51');
+    expect(entry.title).toContain('1 article');
+    expect(entry.description).toContain('This week story');
+  });
+
+  it('dedupes by id, drops weeks before the last completed one and caps each week', () => {
+    const once = collectWeekStories(undefined, articles, Date.parse('2026-12-15T12:00:00Z'));
+    expect(collectWeekStories(once, articles, Date.parse('2026-12-15T13:00:00Z'))[0].stories).toHaveLength(1);
+    const twoWeeksOn = collectWeekStories(once, [], Date.parse('2026-12-29T00:30:00Z')); // W53 now; W52 is the last completed
+    expect(twoWeeksOn).toEqual([]);
+    const many = Array.from({ length: 6000 }, (_, i) => article(`m${i}`, { title: `Story ${i}`, publishedAt: new Date(Date.parse('2026-12-14T00:00:00Z') + i * 60e3).toISOString() }));
+    const capped = collectWeekStories(undefined, many, Date.parse('2026-12-20T12:00:00Z'))[0].stories;
+    expect(capped.length).toBeLessThanOrEqual(5000);
+    expect(capped.some(s => s.id === 'm5999')).toBe(true); // the newest are kept
+  });
+
+  it('decodes only well-formed buckets and stories', () => {
+    const good = { week: '2026-W51', stories: [{ id: 'x', title: 't', url: 'https://a.test/', sourceId: 's', sourceName: 'S', publishedAt: '2026-12-15T00:00:00.000Z' }] };
+    expect(decodeWeekStories([good, { week: 'bad', stories: [] }, { week: '2026-W50', stories: [{ id: 1 }] }])).toEqual([good, { week: '2026-W50', stories: [] }]);
+    expect(decodeWeekStories('x')).toBeUndefined();
   });
 });

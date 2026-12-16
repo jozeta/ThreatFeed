@@ -2,7 +2,7 @@ import type { Article, LeakSiteVictim, MsrcData, NpmAdvisoryData, VulnData } fro
 import { newsCandidates, npmCandidates, ransomwareCandidates, vulnCandidates, type FeedCandidate, type FeedName } from './candidates';
 import { emptyLedger, FEED_NAMES, pickPubDate, pruneLedger, type FeedLedger, type LedgerEntry } from './ledger';
 import { renderRss, type RssItem } from './rss';
-import { renderWeeklyFeed, updateWeekly } from './weekly';
+import { collectWeekStories, renderWeeklyFeed, updateWeekly } from './weekly';
 
 export interface FeedInput {
   articles: Article[];
@@ -155,7 +155,9 @@ export function buildFeeds(input: FeedInput, previous: FeedLedger | null, now: n
       lastBuildDate: nowIso,
     }, items);
   }
-  ledger.weekly = updateWeekly(base.weekly, input, now, site);
+  // Every run adds its articles to their week's stories, so the digest isn't limited to what the snapshot still holds
+  ledger.weekStories = collectWeekStories(base.weekStories, input.articles, now);
+  ledger.weekly = updateWeekly(base.weekly, { ...input, weekStories: ledger.weekStories }, now, site);
   counts.weekly = ledger.weekly.length;
   return { files, ledger: pruneLedger(ledger, now), counts, weekly: renderWeeklyFeed(ledger.weekly, now, site) };
 }
