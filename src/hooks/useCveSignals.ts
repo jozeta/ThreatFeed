@@ -5,6 +5,8 @@ import type { CveSignals } from '../types/signals';
 // One request per snapshot, shared by every view that asks; a failed load is tried again on the next call
 let request: Promise<CveSignals> | null = null;
 let requestKey: string | undefined;
+// The last file that loaded: a failed reload serves it, so alert rules don't lose Exploit-DB matches for one check
+let lastGood: CveSignals | null = null;
 
 /**
  * data/cve-signals.json, fetched once and validated (malformed entries dropped). `snapshotKey` (the snapshot's
@@ -16,9 +18,13 @@ export function loadCveSignals(snapshotKey?: string): Promise<CveSignals> {
     if (snapshotKey !== undefined) requestKey = snapshotKey;
     const pending: Promise<CveSignals> = fetch(`${import.meta.env.BASE_URL}data/cve-signals.json`, { cache: 'no-cache' })
       .then(res => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then(raw => parseCveSignals(raw) ?? Promise.reject(new Error('malformed cve-signals.json')));
+      .then(raw => parseCveSignals(raw) ?? Promise.reject(new Error('malformed cve-signals.json')))
+      .then(data => (lastGood = data), err => {
+        if (request === pending) request = null; // try the file again on the next call
+        return lastGood ?? Promise.reject(err);
+      });
     request = pending;
-    pending.catch(() => { if (request === pending) request = null; });
+    pending.catch(() => {}); // handled above; callers see the rejection
   }
   return request;
 }
@@ -43,6 +49,7 @@ export function useExploitDb(enabled: boolean, snapshotKey?: string): Record<str
 export function resetCveSignalsCache() {
   request = null;
   requestKey = undefined;
+  lastGood = null;
 }
 
 /**

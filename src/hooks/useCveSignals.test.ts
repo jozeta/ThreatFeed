@@ -46,3 +46,29 @@ describe('loadCveSignals per snapshot', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('loadCveSignals keeps the last good copy', () => {
+  it('serves the previous snapshot\'s data when reloading for a new snapshot fails', async () => {
+    const good = { generatedAt: '2026-12-16T00:00:00Z', updates: {}, exploited: {}, exploitDb: { 'CVE-2026-0001': [5] }, trending: [] };
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(good)))
+      .mockResolvedValueOnce(new Response('', { status: 503 })));
+    await loadCveSignals('snap-1');
+    expect((await loadCveSignals('snap-2')).exploitDb['CVE-2026-0001']).toEqual([5]);
+  });
+});
+
+describe('loadCveSignals after a fallback', () => {
+  it('tries the file again on the next call', async () => {
+    const v = (n: number) => ({ generatedAt: '2026-12-16T00:00:00Z', updates: {}, exploited: {}, exploitDb: { 'CVE-2026-0001': [n] }, trending: [] });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(v(1))))
+      .mockResolvedValueOnce(new Response('', { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(v(2))));
+    vi.stubGlobal('fetch', fetchMock);
+    await loadCveSignals('snap-1');
+    expect((await loadCveSignals('snap-2')).exploitDb['CVE-2026-0001']).toEqual([1]);
+    expect((await loadCveSignals('snap-2')).exploitDb['CVE-2026-0001']).toEqual([2]);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
