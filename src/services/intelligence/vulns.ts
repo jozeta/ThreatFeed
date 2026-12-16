@@ -105,16 +105,30 @@ function readProducts(cve: any): string[] | undefined {
 }
 
 /** One `cve` object from the NVD 2.0 API */
+/** NVD's own metric is "Primary" (source nvd@nist.gov); a CNA's is "Secondary" */
+function metricSource(metric: any): CveRecord['scoreSource'] {
+  if (metric?.type === 'Primary' || metric?.source === 'nvd@nist.gov') return 'nvd';
+  if (metric?.type === 'Secondary') return 'cna';
+  return undefined;
+}
+
+/** NVD's vulnStatus ("Analyzed", "Awaiting Analysis", …): short plain words only */
+export function readNvdStatus(value: unknown): string | undefined {
+  return typeof value === 'string' && /^[A-Za-z][A-Za-z ]{1,29}$/.test(value) ? value : undefined;
+}
+
 export function normalizeNvdCve(cve: any): CveRecord | null {
   if (!cve || typeof cve.id !== 'string' || !isDate(cve.published)) return null;
   let score: number | undefined;
   let vector: string | undefined;
+  let scoreSource: CveRecord['scoreSource'];
   for (const key of METRIC_ORDER) {
     const metrics: any[] = Array.isArray(cve.metrics?.[key]) ? cve.metrics[key] : [];
     const best = metrics.find(m => m.type === 'Primary') || metrics[0];
     if (best && typeof best.cvssData?.baseScore === 'number') {
       score = best.cvssData.baseScore;
       vector = typeof best.cvssData.vectorString === 'string' ? best.cvssData.vectorString : undefined;
+      scoreSource = metricSource(best);
       break;
     }
   }
@@ -134,6 +148,8 @@ export function normalizeNvdCve(cve: any): CveRecord | null {
     vector,
     ssvc: readSsvc(cve.metrics),
     products: readProducts(cve),
+    scoreSource,
+    nvdStatus: readNvdStatus(cve.vulnStatus),
   };
 }
 
@@ -182,7 +198,8 @@ export interface NvdCache {
   kev: Record<string, CveRecord>;
 }
 
-type CacheTuple = [string, string, number | null, string | null, string | null, string | null, string | null, string | null, string[] | null];
+// The last two (score source 'n'/'c', NVD status) were added later: caches written before have nine elements
+type CacheTuple = [string, string, number | null, string | null, string | null, string | null, string | null, string | null, string[] | null, ('n' | 'c' | null)?, (string | null)?];
 
 const SSVC_CODES = { exploitation: ['none', 'poc', 'active'], automatable: ['no', 'yes'], impact: ['partial', 'total'] } as const;
 const encodeSsvc = (s: SsvcDecision | undefined) =>
@@ -201,13 +218,17 @@ export const statsVector = (vector: string | undefined) => {
 };
 
 function toTuple(r: CveRecord, full: boolean, withDescription: boolean): CacheTuple {
-  return [
+  const t: CacheTuple = [
     r.id, r.published, r.score ?? null, r.cwe ?? null, r.assigner ?? null,
     withDescription ? r.description ?? null : null,
     full ? r.vector ?? null : statsVector(r.vector),
     encodeSsvc(r.ssvc),
     full ? r.products ?? null : null,
+    r.scoreSource === 'nvd' ? 'n' : r.scoreSource === 'cna' ? 'c' : null,
+    r.nvdStatus ?? null,
   ];
+  while (t.length > 9 && t[t.length - 1] === null) t.pop(); // the newer fields are left out when empty
+  return t;
 }
 
 function fromTuple(t: unknown): CveRecord | null {
@@ -219,6 +240,8 @@ function fromTuple(t: unknown): CveRecord | null {
     vector: typeof t[6] === 'string' ? t[6] : undefined,
     ssvc: decodeSsvc(t[7]),
     products: Array.isArray(t[8]) ? t[8].filter((p: unknown) => typeof p === 'string') : undefined,
+    scoreSource: t[9] === 'n' ? 'nvd' : t[9] === 'c' ? 'cna' : undefined,
+    nvdStatus: readNvdStatus(t[10]),
   };
 }
 

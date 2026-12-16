@@ -2,6 +2,7 @@ export interface CvssInfo {
   score: number;
   severity: string;
   version: string;
+  scoreSource?: 'nvd' | 'cna'; // NVD's primary metric or the CNA's secondary one (absent in entries cached before 1.1)
 }
 
 // NVD allows ~5 unauthenticated requests per 30s, so lookups happen on demand (hover) and are cached.
@@ -50,7 +51,12 @@ export function fetchCvss(cve: string): Promise<CvssInfo | null> {
       const metrics = data?.vulnerabilities?.[0]?.cve?.metrics || {};
       const entry = metrics.cvssMetricV40?.[0] || metrics.cvssMetricV31?.[0] || metrics.cvssMetricV30?.[0] || metrics.cvssMetricV2?.[0];
       const info: CvssInfo | null = entry
-        ? { score: entry.cvssData.baseScore, severity: entry.cvssData.baseSeverity || entry.baseSeverity || '', version: entry.cvssData.version }
+        ? {
+          score: entry.cvssData.baseScore,
+          severity: entry.cvssData.baseSeverity || entry.baseSeverity || '',
+          version: entry.cvssData.version,
+          scoreSource: entry.type === 'Primary' || entry.source === 'nvd@nist.gov' ? 'nvd' : entry.type === 'Secondary' ? 'cna' : undefined,
+        }
         : null;
       memory.set(cve, info);
       persist(cve, info);

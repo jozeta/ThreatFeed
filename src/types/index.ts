@@ -134,6 +134,8 @@ export interface KevEntry {
   vector?: string; // CVSS vector, e.g. CVSS:3.1/AV:N/AC:L/PR:N/UI:N/…
   ssvc?: SsvcDecision;
   products?: string[]; // affected "vendor product" pairs from NVD (CPE / CNA data)
+  scoreSource?: 'nvd' | 'cna'; // who scored `cvss`: NVD itself or the CNA (vendor); absent when unscored or unknown
+  nvdStatus?: string; // NVD's analysis status, e.g. "Analyzed", "Awaiting Analysis", "Deferred"
 }
 
 /** CISA's SSVC decision points (from CISA Vulnrichment, carried in NVD records) */
@@ -166,6 +168,8 @@ export interface CveRecord {
   vector?: string;
   ssvc?: SsvcDecision;
   products?: string[];
+  scoreSource?: 'nvd' | 'cna'; // who scored it: NVD's primary metric or the CNA's secondary one; absent when unscored
+  nvdStatus?: string; // NVD's vulnStatus, e.g. "Analyzed", "Awaiting Analysis", "Deferred", "Not Scheduled"
 }
 
 export interface CveDayCount {

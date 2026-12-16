@@ -936,7 +936,7 @@ const vulns: VulnData = {
     .map(({ description: _description, ...k }) => {
       const n = nvdKev[k.cve];
       // The app only reads attack vector, privileges and interaction from the vector; three products are plenty
-      return { ...k, ...epss.get(k.cve), cvss: n?.score, published: n?.published, vector: statsVector(n?.vector) ?? undefined, ssvc: n?.ssvc, products: n?.products?.slice(0, 3) };
+      return { ...k, ...epss.get(k.cve), cvss: n?.score, published: n?.published, vector: statsVector(n?.vector) ?? undefined, ssvc: n?.ssvc, products: n?.products?.slice(0, 3), scoreSource: n?.score !== undefined ? n?.scoreSource : undefined, nvdStatus: n?.nvdStatus };
     })
     .sort((a, b) => b.dateAdded.localeCompare(a.dateAdded)),
   nvd: nvd ? summarizeNvd(nvd.cache.records, nvd.from, nvd.to) : null,
