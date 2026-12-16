@@ -103,6 +103,14 @@ export function mergeSyncData(local: SyncData, remote: Partial<SyncData>): SyncD
   };
 }
 
+/** What is uploaded to the Gist: the merged data without the settings that stay on this device (saved devices) */
+export function gistPayload(data: SyncData): SyncData {
+  if (!data.settings) return data;
+  const { myDevices: _local, ...settings } = data.settings as SyncData['settings'] & { myDevices?: unknown };
+  void _local;
+  return { ...data, settings: settings as SyncData['settings'] };
+}
+
 async function github(path: string, token: string, init: RequestInit = {}) {
   const res = await fetch(`${API}${path}`, {
     ...init,
@@ -134,7 +142,7 @@ export async function syncNow(config: GistSyncConfig): Promise<GistSyncConfig> {
 
   await importThreatFeedData(merged, { fromSync: true });
 
-  const body = JSON.stringify({ description: 'ThreatFeed sync data', files: { [FILE_NAME]: { content: JSON.stringify(merged) } } });
+  const body = JSON.stringify({ description: 'ThreatFeed sync data', files: { [FILE_NAME]: { content: JSON.stringify(gistPayload(merged)) } } });
   if (gistId) {
     await github(`/gists/${gistId}`, config.token, { method: 'PATCH', body });
   } else {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeSyncData, mergeAlertRules } from './gistSync';
+import { mergeSyncData, mergeAlertRules, gistPayload } from './gistSync';
 import type { AlertRule } from '../../types';
 import { article, feed } from '../../test/fixtures';
 
@@ -234,3 +234,14 @@ describe('mergeSyncData expired article states', () => {
     expect(mergeSyncData(local as any, remote as any).articleStates.map(s => s.id).sort()).toEqual(['fresh', 'mine', 'saved']);
   });
 });
+
+describe('gistPayload', () => {
+  it('leaves the saved devices out of what is uploaded', () => {
+    const data = { feeds: [], settings: { mutedKeywords: ['x'], myDevices: [{ id: 'd', platform: 'ios', label: 'Phone', version: '27.1' }] } };
+    const out = gistPayload(data as any) as any;
+    expect(out.settings).toEqual({ mutedKeywords: ['x'] });
+    expect(data.settings.myDevices).toHaveLength(1); // the local copy is untouched
+    expect(gistPayload({ feeds: [], settings: null } as any).settings).toBeNull();
+  });
+});
+
