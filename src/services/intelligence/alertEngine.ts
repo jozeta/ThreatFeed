@@ -32,6 +32,7 @@ export interface RuleState {
   handled: Record<string, string>; // itemId → firstMatchedAt
   quiet?: string[];
   enabled?: boolean; // at the last check, so a Vulns rule switched back on doesn't count as having matched all along
+  edb?: true; // a Vulns rule already checked with Exploit-DB data (its one silent re-baseline is done)
 }
 
 export interface AlertStore {
@@ -406,11 +407,12 @@ export function runAlertCheck(input: CheckInput, store: AlertStore): CheckResult
       if (prev) rules[rule.id] = prev;
       continue;
     }
-    // Vulns rules evaluated with Exploit-DB data for the first time baseline again (silently), so old CVEs that only
-    // now count as having a public exploit don't all alert at once
-    const version = `${rule.builtIn ?? rule.updatedAt}${rule.kind === 'vulns' && input.exploitDb ? '|edb' : ''}`;
+    const version = rule.builtIn ?? rule.updatedAt;
+    // A Vulns rule checked with Exploit-DB data for the first time baselines again (silently), once, so old CVEs that
+    // only now count as having a public exploit don't all alert at once. A later check without the data doesn't undo it.
+    const edb = rule.kind === 'vulns' && (prev?.edb || !!input.exploitDb);
     const terms = builtInTerms(rule, lists);
-    const baseline = !prev || prev.version !== version;
+    const baseline = !prev || prev.version !== version || (edb && !prev.edb);
     const termsAdded = !baseline && terms.some(t => !prev.terms.includes(t));
 
     const hits = ruleHits(rule, lists, data, current);
@@ -444,7 +446,7 @@ export function runAlertCheck(input: CheckInput, store: AlertStore): CheckResult
         quiet.delete(itemId);
       }
     }
-    rules[rule.id] = { version, terms: [...terms], handled, enabled: rule.enabled, ...(quiet.size ? { quiet: [...quiet] } : {}) };
+    rules[rule.id] = { version, terms: [...terms], handled, enabled: rule.enabled, ...(quiet.size ? { quiet: [...quiet] } : {}), ...(edb ? { edb: true as const } : {}) };
   }
 
   const npm = npmCheck(input, store);
