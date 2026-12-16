@@ -15,6 +15,8 @@ export interface TagVuln {
   severity?: CvssSeverity;
   kev: boolean;
   ransomware: boolean;
+  scoreSource?: 'nvd' | 'cna'; // who scored it, for the provenance label
+  nvdStatus?: string;
 }
 
 export interface TagMatches {
@@ -34,12 +36,18 @@ export function cweOfTag(tag: string, cweNames: Record<string, string> = {}): st
   return Object.keys(cweNames).find((id) => cweNames[id].toLowerCase() === lower);
 }
 
+const provenance = (r: Pick<KevEntry, 'scoreSource' | 'nvdStatus'>) => ({
+  ...(r.scoreSource ? { scoreSource: r.scoreSource } : {}),
+  ...(r.nvdStatus ? { nvdStatus: r.nvdStatus } : {}),
+});
 const kevVuln = (k: KevEntry): TagVuln => ({
   cve: k.cve, title: k.name, date: k.dateAdded, score: k.cvss, severity: k.cvss === undefined ? undefined : severityFromScore(k.cvss), kev: true, ransomware: k.ransomware,
+  ...provenance(k),
 });
 const nvdVuln = (c: CveRecord): TagVuln => ({
   cve: c.id, title: c.description || c.products?.join(', ') || c.id, date: c.published, score: c.score,
   severity: c.severity ?? (c.score === undefined ? undefined : severityFromScore(c.score)), kev: false, ransomware: false,
+  ...provenance(c),
 });
 
 /**

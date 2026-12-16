@@ -2,10 +2,13 @@ import React, { useMemo } from 'react';
 import { useHashParam } from '../../hooks/useHashRoute';
 import { Article, ExploitInfo, KevEntry } from '../../types';
 import {
-  ATTACK_VECTORS, CVSS_BANDS, CvssBandId, cvssBand, daysToKev, isRemoteNoAuth, kevPerMonth, median, parseVector, patchPriority, severityFromScore,
+  ATTACK_VECTORS, CVSS_BANDS, CvssBandId, cvssBand, daysToKev, isRemoteNoAuth, kevPerMonth, median, parseVector, patchPriority,
   TIME_TO_KEV_BUCKETS, timeToKevBucket,
 } from '../../services/intelligence/vulns';
 import { hasPublicExploit } from '../../services/intelligence/enrichment';
+import { cvePlatforms, PLATFORMS, type CvePlatform } from '../../services/intelligence/platform';
+import { useCveSignals } from '../../hooks/useCveSignals';
+import { PlatformChips, ScoredPill, TrendingBadge } from './signals';
 import { containsTerm } from '../../utils/textMatch';
 import { localDayKey } from '../../utils/date';
 import { usePagedCount } from '../../hooks/usePagedCount';
@@ -16,7 +19,7 @@ import { DonutChart } from '../../components/charts/DonutChart';
 import { Histogram } from '../../components/charts/Histogram';
 import { sliceTotal } from '../../components/charts/chartData';
 import { epssHistogram, kevByVendor } from '../../services/charts/figures';
-import { CveButton, CweChip, cweLabel, EpssValue, ExploitBadges, SeverityPill, SsvcBadge, StatCards } from './shared';
+import { CveButton, CweChip, cweLabel, EpssValue, ExploitBadges, SsvcBadge, StatCards } from './shared';
 import { VendorButton } from '../../components/VendorLink';
 import { EntityLink } from '../../components/EntityText';
 import { Building2, Search, Skull } from 'lucide-react';
@@ -28,6 +31,8 @@ const RANGES = [
   { days: 365, label: '1 year' },
   { days: 0, label: 'All' },
 ];
+
+const EMPTY_EDB: Record<string, number[]> = {};
 
 const productKey = (k: KevEntry) => `${k.vendor} ${k.product}`;
 
@@ -65,6 +70,11 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
   const ransomwareOnly = ransomwareParam === '1';
   const setRansomwareOnly = (on: boolean) => setRansomwareParam(on ? '1' : '');
   const [query, setQuery] = useHashParam('q');
+  const [platformParam, setPlatform] = useHashParam('kevPlatform');
+  const platform = (PLATFORMS.some((p) => p.id === platformParam) ? platformParam : '') as CvePlatform | '';
+  // Exploit-DB IDs and trending CVEs (data/cve-signals.json); without the file those markers just don't show
+  const signals = useCveSignals().data;
+  const edb = signals?.exploitDb ?? EMPTY_EDB;
   const [av, setAv] = useHashParam('av');
   // On/off filters: public exploit code, remote with no login or click, CISA "automatable", My Stack
   const [flagsParam, setFlagsParam] = useHashParam('only');
@@ -86,14 +96,15 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
       (!band || cvssBand(k.cvss) === band) &&
       (minCvss === 0 || (k.cvss ?? 0) >= minCvss) &&
       (!ransomwareOnly || k.ransomware) &&
+      (!platform || cvePlatforms(k).includes(platform)) &&
       (!av || parseVector(k.vector).av === av) &&
-      (!flags.has('exploit') || hasPublicExploit(exploits[k.cve])) &&
+      (!flags.has('exploit') || hasPublicExploit(exploits[k.cve], edb[k.cve])) &&
       (!flags.has('remote') || isRemoteNoAuth(k.vector)) &&
       (!flags.has('auto') || k.ssvc?.automatable === 'yes') &&
       (!flags.has('stack') || inStack(k, stackKeywords)) &&
       (!q || `${k.cve} ${k.vendor} ${k.product} ${k.name} ${(k.products ?? []).join(' ')}`.toLowerCase().includes(q))
     );
-  }, [kev, vendor, product, cwe, band, minCvss, ransomwareOnly, query, av, flagsParam, exploits, stackKeywords]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kev, vendor, product, cwe, band, minCvss, ransomwareOnly, platform, query, av, flagsParam, exploits, edb, stackKeywords]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const today = localDayKey(new Date());
   const since = days ? localDayKey(Date.now() - days * DAY_MS) : '';
@@ -135,12 +146,12 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
     };
   }, [inRange]);
   const exploitStats = useMemo(() => ({
-    any: inRange.filter((k) => hasPublicExploit(exploits[k.cve])).length,
+    any: inRange.filter((k) => hasPublicExploit(exploits[k.cve], edb[k.cve])).length,
     msf: inRange.filter((k) => exploits[k.cve]?.msf?.length).length,
     nuclei: inRange.filter((k) => exploits[k.cve]?.nuclei).length,
     remote: inRange.filter((k) => isRemoteNoAuth(k.vector)).length,
     automatable: inRange.filter((k) => k.ssvc?.automatable === 'yes').length,
-  }), [inRange, exploits]);
+  }), [inRange, exploits, edb]);
   const pct = (n: number) => (inRange.length ? `${Math.round((n / inRange.length) * 100)}%` : '');
 
   const patchFirst = useMemo(
@@ -175,12 +186,19 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
       </div>
 
       <div className="flex flex-wrap items-center gap-2 -mt-3">
-        <button onClick={() => toggleFlag('exploit')} className={chipClass(flags.has('exploit'))} title="Metasploit module, Nuclei template or proof-of-concept code on GitHub">Public exploit</button>
+        <button onClick={() => toggleFlag('exploit')} className={chipClass(flags.has('exploit'))} title="Metasploit module, Nuclei template, proof-of-concept code on GitHub or an Exploit-DB entry">Public exploit</button>
         <button onClick={() => toggleFlag('remote')} className={chipClass(flags.has('remote'))} title="CVSS: network attack vector, no privileges, no user interaction">Remote · no login · no click</button>
         <button onClick={() => toggleFlag('auto')} className={chipClass(flags.has('auto'))} title="CISA SSVC: exploitation can be automated">Automatable</button>
         {stackKeywords.length > 0 && (
           <button onClick={() => toggleFlag('stack')} className={chipClass(flags.has('stack'))} title="Matches your My Stack products (vendor, product or NVD's affected products)">My stack</button>
         )}
+        <span className="mx-1 text-theme-border">|</span>
+        <div role="group" aria-label="Platform" className="flex flex-wrap items-center gap-2">
+          <button onClick={() => setPlatform('')} aria-pressed={!platform} className={chipClass(!platform)}>All platforms</button>
+          {PLATFORMS.map((p) => (
+            <button key={p.id} onClick={() => setPlatform(platform === p.id ? '' : p.id)} aria-pressed={platform === p.id} className={chipClass(platform === p.id)} title={`${p.label} entries (from the catalog's vendor and product)`}>{p.label}</button>
+          ))}
+        </div>
       </div>
 
       {(product || cwe || band || av) && (
@@ -241,7 +259,7 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
             { key: 'auto', label: 'Automatable (SSVC)', value: exploitStats.automatable },
           ]} />
           <p className="mt-3 text-[11px] font-mono text-theme-text-muted">
-            {pct(exploitStats.any)} of these have exploit code in the open (Metasploit, Nuclei, GitHub PoCs)
+            {pct(exploitStats.any)} of these have exploit code in the open (Metasploit, Nuclei, GitHub PoCs, Exploit-DB)
           </p>
         </div>
       </div>
@@ -298,10 +316,12 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
               <li key={k.cve} className="py-2.5 space-y-1">
                 <div className="flex flex-wrap items-center gap-2 font-mono">
                   <CveButton cve={k.cve} onOpen={onOpenCve} />
-                  <SeverityPill severity={k.cvss === undefined ? undefined : severityFromScore(k.cvss)} score={k.cvss} />
+                  <ScoredPill score={k.cvss} scoreSource={k.scoreSource} nvdStatus={k.nvdStatus} />
                   <span className="text-theme-text-muted">EPSS <EpssValue epss={k.epss} /></span>
                   {k.ransomware && <span className="px-1 rounded bg-rose-600 text-white text-[9px] font-bold uppercase">ransomware</span>}
-                  <ExploitBadges info={exploits[k.cve]} />
+                  <PlatformChips entry={k} />
+                  <TrendingBadge cve={k.cve} signals={signals} />
+                  <ExploitBadges info={exploits[k.cve]} edb={edb[k.cve]} />
                   <SsvcBadge ssvc={k.ssvc} inKev />
                 </div>
                 <p className="font-serif text-theme-text">{k.name}</p>
@@ -320,7 +340,7 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
                 <th className="py-2 pr-3 font-semibold">Added</th>
                 <th className="py-2 pr-3 font-semibold">CVE</th>
                 <th className="py-2 pr-3 font-semibold">Vulnerability</th>
-                <th className="py-2 pr-3 font-semibold" title="CVSS base score from NVD">CVSS</th>
+                <th className="py-2 pr-3 font-semibold" title="CVSS base score, and who scored it: NVD or the CNA (vendor)">CVSS</th>
                 <th className="py-2 pr-3 font-semibold" title="Probability of exploitation in the next 30 days">EPSS</th>
                 <th className="py-2 pr-3 font-semibold" title="Public exploit code and CISA's SSVC assessment">Exploit</th>
                 <th className="py-2 pr-3 font-semibold">Due</th>
@@ -335,14 +355,15 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
                   <td className="py-2 pr-3 text-theme-text">
                     <span className="font-serif">{k.name}</span>
                     {k.ransomware && <span className="ml-1.5 px-1 rounded bg-rose-600 text-white text-[9px] font-bold uppercase">ransomware</span>}
+                    <span className="ml-1.5 inline-flex flex-wrap gap-1 align-middle"><PlatformChips entry={k} /><TrendingBadge cve={k.cve} signals={signals} /></span>
                     <span className="block text-[10px] text-theme-text-muted">
                       <EntityLink entity={{ kind: 'vendor', id: k.vendor }}>{k.vendor}</EntityLink> · {k.product}
                       {k.cwes.map((c) => <React.Fragment key={c}> <CweChip cwe={c} name={cweNames[c]} /></React.Fragment>)}
                     </span>
                   </td>
-                  <td className="py-2 pr-3"><SeverityPill severity={k.cvss === undefined ? undefined : severityFromScore(k.cvss)} score={k.cvss} /></td>
+                  <td className="py-2 pr-3"><ScoredPill score={k.cvss} scoreSource={k.scoreSource} nvdStatus={k.nvdStatus} /></td>
                   <td className="py-2 pr-3"><EpssValue epss={k.epss} /></td>
-                  <td className="py-2 pr-3"><div className="flex flex-col gap-1 items-start"><ExploitBadges info={exploits[k.cve]} /><SsvcBadge ssvc={k.ssvc} inKev /></div></td>
+                  <td className="py-2 pr-3"><div className="flex flex-col gap-1 items-start"><ExploitBadges info={exploits[k.cve]} edb={edb[k.cve]} /><SsvcBadge ssvc={k.ssvc} inKev /></div></td>
                   <td className={`py-2 pr-3 whitespace-nowrap ${k.dueDate && k.dueDate >= today && k.dueDate <= in14Days ? 'text-orange-500 font-bold' : 'text-theme-text-muted'}`}>{k.dueDate ?? '—'}</td>
                   <td className="py-2 pr-3 text-theme-text-muted">{news.get(k.cve)?.length || ''}</td>
                 </tr>

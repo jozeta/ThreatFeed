@@ -6,12 +6,13 @@ import { useSettings } from '../context/SettingsContext';
 import { useMsrc, useTrends, useVulns } from '../hooks/useVulns';
 import { closePanel, goToPage, openPanel } from '../hooks/useHashRoute';
 import { canonicalVendor, fetchWikiSummary, vendorSummary, VendorSummary, WikiSummary } from '../services/intelligence/vendor';
-import { severityFromScore } from '../services/intelligence/vulns';
 import { weeklySeries } from '../services/intelligence/trends';
 import { formatRelativeTime } from '../utils/date';
 import { SectionTitle } from '../pages/incidents/shared';
 import { StackedBars } from './charts/StackedBars';
-import { CveButton, EpssValue, SEVERITY_FILL, SeverityPill, StatCards } from '../pages/vulns/shared';
+import { CveButton, EpssValue, SEVERITY_FILL, StatCards } from '../pages/vulns/shared';
+import { ScoredPill } from '../pages/vulns/signals';
+import { useCveSignals } from '../hooks/useCveSignals';
 import { PanelCloseButton, SidePanel } from './Common/SidePanel';
 import { EntityText } from './EntityText';
 import { displayImageUrl } from '../services/images';
@@ -135,7 +136,7 @@ export const VendorPanel: React.FC<VendorPanelProps> = ({ summary: s, mentions =
             { label: 'Ransomware', value: s.ransomwareLinked, note: s.kevTotal ? `${Math.round((s.ransomwareLinked / s.kevTotal) * 100)}% of KEV` : '' },
             { label: 'CVSS', value: s.avgCvss?.toFixed(1) ?? '—', note: s.maxCvss !== undefined ? `average · max ${s.maxCvss.toFixed(1)}` : 'no scores' },
             { label: 'New CVEs', value: s.newCves.length, note: 'CVSS ≥ 7, last 14 days' },
-            { label: 'Public exploits', value: s.exploitsPublic, note: 'Metasploit, Nuclei, PoCs' },
+            { label: 'Public exploits', value: s.exploitsPublic, note: 'Metasploit, Nuclei, PoCs, Exploit-DB' },
           ]} />
 
           <div>
@@ -200,7 +201,7 @@ export const VendorPanel: React.FC<VendorPanelProps> = ({ summary: s, mentions =
                     <li key={k.cve} className="py-2 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2 font-mono">
                         <CveButton cve={k.cve} onOpen={onOpenCve} />
-                        <SeverityPill severity={k.cvss === undefined ? undefined : severityFromScore(k.cvss)} score={k.cvss} />
+                        <ScoredPill score={k.cvss} scoreSource={k.scoreSource} nvdStatus={k.nvdStatus} />
                         <span className="text-theme-text-muted">EPSS <EpssValue epss={k.epss} /></span>
                         {k.ransomware && <Skull className="w-3 h-3 text-rose-500" aria-label="Used by ransomware" />}
                         <span className="ml-auto text-theme-text-muted">{k.dateAdded}</span>
@@ -221,7 +222,7 @@ export const VendorPanel: React.FC<VendorPanelProps> = ({ summary: s, mentions =
                   <li key={c.id} className="py-2 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2 font-mono">
                       <CveButton cve={c.id} onOpen={onOpenCve} />
-                      <SeverityPill severity={c.severity} score={c.score} />
+                      <ScoredPill score={c.score} severity={c.severity} scoreSource={c.scoreSource} nvdStatus={c.nvdStatus} />
                       <span className="ml-auto text-theme-text-muted">{c.published.slice(0, 10)}</span>
                     </div>
                     {c.description ? <p className="font-serif text-theme-text line-clamp-2"><EntityText text={c.description} self={{ kind: 'vendor', id: s.name }} /></p> : c.products && <p className="font-mono text-theme-text-muted">{c.products.join(', ')}</p>}
@@ -276,7 +277,9 @@ const VendorPanelHost: React.FC<HostProps> = (props) => {
 const VendorView: React.FC<HostProps & { vulns: VulnData | null; msrc?: MsrcData | null }> = ({ vendor, vulns, msrc, onOpenArticle }) => {
   const { articles } = useFeeds();
   const { settings, updateSettings } = useSettings();
-  const summary = useMemo(() => vendorSummary(vendor, vulns, articles, msrc), [vendor, vulns, articles, msrc]);
+  // Exploit-DB entries count as public exploits once data/cve-signals.json has loaded
+  const exploitDb = useCveSignals().data?.exploitDb;
+  const summary = useMemo(() => vendorSummary(vendor, vulns, articles, msrc, new Date(), exploitDb), [vendor, vulns, articles, msrc, exploitDb]);
   const trends = useTrends();
   // The history counts vendors under the KEV catalog's spelling
   const mentions = useMemo(() => weeklySeries(trends, [`vendor:${summary.name}`, `vendor:${summary.kevVendor ?? summary.name}`]), [trends, summary.name, summary.kevVendor]);
