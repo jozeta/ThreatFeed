@@ -1,6 +1,6 @@
 {
-  "version": "1.6",
-  "updatedAt": "2026-10-30T10:00:00Z",
+  "version": "1.7",
+  "updatedAt": "2026-12-16T12:00:00Z",
   "_retiredFeedIdsNote": "Default feeds removed for good (broken at the source). The app removes these from existing installs; custom feeds are never touched.",
   "retiredFeedIds": [
     "rapid7-blog",
@@ -918,7 +918,7 @@
       "id": "9to5toys",
       "name": "9to5Toys",
       "url": "https://9to5toys.com/feed/",
-      "category": "Consumer Tech",
+      "category": "Gadgets",
       "tags": [
         "deals",
         "gadgets"
@@ -1617,7 +1617,7 @@
       "id": "gsmarena",
       "name": "GSMArena",
       "url": "https://www.gsmarena.com/rss-news-reviews.php3",
-      "category": "Platform Ecosystems",
+      "category": "Gadgets",
       "tags": [
         "android",
         "iphone",
@@ -2209,6 +2209,519 @@
         "tech",
         "news",
         "community"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "threatfabric",
+      "name": "ThreatFabric",
+      "url": "https://www.threatfabric.com/blogs/rss.xml",
+      "category": "Mobile Security",
+      "tags": [
+        "mobile",
+        "android",
+        "banking-trojan",
+        "malware"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "moonlock",
+      "name": "Moonlock",
+      "url": "https://moonlock.com/feed",
+      "category": "Mobile Security",
+      "tags": [
+        "macos",
+        "malware",
+        "research"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "jamf-blog",
+      "name": "Jamf Blog",
+      "url": "https://www.jamf.com/blog/rss/",
+      "category": "Mobile Security",
+      "tags": [
+        "apple",
+        "mobile",
+        "mdm",
+        "threat-labs"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "amnesty-security-lab",
+      "name": "Amnesty Security Lab",
+      "url": "https://securitylab.amnesty.org/feed/",
+      "category": "Mobile Security",
+      "tags": [
+        "spyware",
+        "forensics",
+        "mobile"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "mobile-hacker",
+      "name": "Mobile Hacker",
+      "url": "https://www.mobile-hacker.com/feed/",
+      "category": "Mobile Security",
+      "tags": [
+        "android",
+        "ios",
+        "research"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "cert-fr",
+      "name": "CERT-FR",
+      "url": "https://cert.cyber.gouv.fr/feed/",
+      "category": "Vulnerabilities",
+      "tags": [
+        "advisories",
+        "cert",
+        "france"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "cert-polska",
+      "name": "CERT Polska",
+      "url": "https://cert.pl/en/rss.xml",
+      "category": "Vulnerabilities",
+      "tags": [
+        "cert",
+        "cve",
+        "research"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ncsc-fi",
+      "name": "NCSC-FI",
+      "url": "https://www.kyberturvallisuuskeskus.fi/feed/rss/en",
+      "category": "Vulnerabilities",
+      "tags": [
+        "cert",
+        "advisories",
+        "finland"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "rapid7",
+      "name": "Rapid7 Blog",
+      "url": "https://www.rapid7.com/rss.xml",
+      "category": "Vulnerabilities",
+      "tags": [
+        "exploits",
+        "vulnerabilities",
+        "research"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "red-hat-security",
+      "name": "Red Hat Security Blog",
+      "url": "https://www.redhat.com/en/rss/blog/channel/security",
+      "category": "Vulnerabilities",
+      "tags": [
+        "linux",
+        "vendor",
+        "advisories"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "oracle-security-alerts",
+      "name": "Oracle Security Alerts",
+      "url": "https://www.oracle.com/ocom/groups/public/@otn/documents/webcontent/rss-otn-sec.xml",
+      "category": "Vulnerabilities",
+      "tags": [
+        "vendor",
+        "cpu",
+        "advisories"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "projectdiscovery",
+      "name": "ProjectDiscovery",
+      "url": "https://projectdiscovery.io/rss.xml",
+      "category": "Vulnerabilities",
+      "tags": [
+        "nuclei",
+        "vulnerabilities",
+        "research"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "socket-dev",
+      "name": "Socket.dev",
+      "url": "https://socket.dev/api/blog/feed.atom",
+      "category": "Malware",
+      "tags": [
+        "supply-chain",
+        "npm",
+        "malware"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ahnlab-asec",
+      "name": "AhnLab ASEC",
+      "url": "https://asec.ahnlab.com/en/feed/",
+      "category": "Malware",
+      "tags": [
+        "malware",
+        "analysis"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "seqrite-labs",
+      "name": "Seqrite Labs",
+      "url": "https://www.seqrite.com/blog/feed/",
+      "category": "Malware",
+      "tags": [
+        "malware",
+        "analysis"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "malpedia-library",
+      "name": "Malpedia Library",
+      "url": "https://malpedia.caad.fkie.fraunhofer.de/feeds/rss/latest",
+      "category": "Malware",
+      "tags": [
+        "malware",
+        "research",
+        "library"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "greynoise",
+      "name": "GreyNoise",
+      "url": "https://www.greynoise.io/blog/rss.xml",
+      "category": "Threat Intelligence",
+      "tags": [
+        "scanning",
+        "exploitation",
+        "telemetry"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "cyble",
+      "name": "Cyble",
+      "url": "https://cyble.com/feed/",
+      "category": "Threat Intelligence",
+      "tags": [
+        "threat-intel",
+        "darkweb",
+        "malware"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "citizen-lab",
+      "name": "Citizen Lab",
+      "url": "https://citizenlab.ca/feed/",
+      "category": "Privacy & Policy",
+      "tags": [
+        "spyware",
+        "surveillance",
+        "research"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "eff-updates",
+      "name": "EFF Updates",
+      "url": "https://www.eff.org/rss/updates.xml",
+      "category": "Privacy & Policy",
+      "tags": [
+        "privacy",
+        "policy",
+        "rights"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "404-media",
+      "name": "404 Media",
+      "url": "https://www.404media.co/rss/",
+      "category": "Privacy & Policy",
+      "tags": [
+        "journalism",
+        "surveillance",
+        "hacking"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "the-cyberwire",
+      "name": "The CyberWire",
+      "url": "https://thecyberwire.com/index.rss",
+      "category": "Security News",
+      "tags": [
+        "news",
+        "daily"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "computer-weekly-security",
+      "name": "Computer Weekly IT Security",
+      "url": "https://www.computerweekly.com/rss/IT-security.xml",
+      "category": "Security News",
+      "tags": [
+        "news",
+        "enterprise"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "the-cyber-express",
+      "name": "The Cyber Express",
+      "url": "https://thecyberexpress.com/feed/",
+      "category": "Security News",
+      "tags": [
+        "news"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "metacurity",
+      "name": "Metacurity",
+      "url": "https://www.metacurity.com/rss/",
+      "category": "Security News",
+      "tags": [
+        "news",
+        "digest"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "this-week-in-security",
+      "name": "this week in security",
+      "url": "https://this.weekinsecurity.com/rss/",
+      "category": "Security News",
+      "tags": [
+        "news",
+        "weekly",
+        "digest"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "sammobile",
+      "name": "SamMobile",
+      "url": "https://www.sammobile.com/feed/",
+      "category": "Platform Ecosystems",
+      "tags": [
+        "samsung",
+        "android",
+        "updates"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "macstories",
+      "name": "MacStories",
+      "url": "https://www.macstories.net/feed/",
+      "category": "Platform Ecosystems",
+      "tags": [
+        "apple",
+        "ios"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "daring-fireball",
+      "name": "Daring Fireball",
+      "url": "https://daringfireball.net/feeds/main",
+      "category": "Platform Ecosystems",
+      "tags": [
+        "apple",
+        "commentary"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "der-flounder",
+      "name": "Der Flounder",
+      "url": "https://derflounder.wordpress.com/feed/",
+      "category": "Platform Ecosystems",
+      "tags": [
+        "macos",
+        "mac-admin",
+        "security"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "android-headlines",
+      "name": "Android Headlines",
+      "url": "https://www.androidheadlines.com/feed",
+      "category": "Platform Ecosystems",
+      "tags": [
+        "android",
+        "news"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "grapheneos-releases",
+      "name": "GrapheneOS Releases",
+      "url": "https://grapheneos.org/releases.atom",
+      "category": "Platform Ecosystems",
+      "tags": [
+        "android",
+        "hardened",
+        "releases"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "sofa-apple-security",
+      "name": "SOFA Apple Security Releases",
+      "url": "https://sofafeed.macadmins.io/v1/rss_feed.xml",
+      "category": "Platform Ecosystems",
+      "tags": [
+        "apple",
+        "security-releases",
+        "mac-admin"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "computer-sweden",
+      "name": "Computer Sweden",
+      "url": "https://computersweden.se/feed/",
+      "category": "Swedish Tech",
+      "tags": [
+        "swedish",
+        "it",
+        "security"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "swedroid",
+      "name": "Swedroid",
+      "url": "https://swedroid.se/feed/",
+      "category": "Swedish Tech",
+      "tags": [
+        "swedish",
+        "android",
+        "mobile"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "macworld-sverige",
+      "name": "Macworld Sverige",
+      "url": "https://www.macworld.se/feed",
+      "category": "Swedish Tech",
+      "tags": [
+        "swedish",
+        "apple"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "sweclockers",
+      "name": "SweClockers",
+      "url": "https://www.sweclockers.com/feeds/nyheter",
+      "category": "Swedish Tech",
+      "tags": [
+        "swedish",
+        "hardware"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "m3",
+      "name": "M3",
+      "url": "https://www.m3.se/feed",
+      "category": "Swedish Tech",
+      "tags": [
+        "swedish",
+        "tech"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "pc-for-alla",
+      "name": "PC för Alla",
+      "url": "https://www.pcforalla.se/feed",
+      "category": "Swedish Tech",
+      "tags": [
+        "swedish",
+        "tech"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "liliputing",
+      "name": "Liliputing",
+      "url": "https://liliputing.com/feed/",
+      "category": "Gadgets",
+      "tags": [
+        "gadgets",
+        "mini-pc",
+        "linux"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "gizmochina",
+      "name": "Gizmochina",
+      "url": "https://www.gizmochina.com/feed/",
+      "category": "Gadgets",
+      "tags": [
+        "gadgets",
+        "mobile"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "gadgets360",
+      "name": "Gadgets360",
+      "url": "https://feeds.feedburner.com/gadgets360-latest",
+      "category": "Gadgets",
+      "tags": [
+        "gadgets",
+        "mobile"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "phonearena",
+      "name": "PhoneArena",
+      "url": "https://www.phonearena.com/feed",
+      "category": "Gadgets",
+      "tags": [
+        "gadgets",
+        "mobile"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "neowin",
+      "name": "Neowin",
+      "url": "https://www.neowin.net/news/rss/",
+      "category": "Gadgets",
+      "tags": [
+        "gadgets",
+        "windows",
+        "news"
       ],
       "enabled": true
     }

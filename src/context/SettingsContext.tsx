@@ -4,7 +4,7 @@ import { getSettingsFromDB, saveSettingsToDB } from '../services/storage/indexed
 import { ALERT_GAP_OPTIONS, createBuiltInRules, migrateAlertRules } from '../services/intelligence/alertRules';
 import { migrateTvInterval, parseTvAnimationSpeed, parseTvTileSize } from '../services/tv/tvSettings';
 import { DEFAULT_WATCHLIST_KEYWORDS, WATCHLIST_DEFAULTS_VERSION, upgradeWatchlistKeywords } from '../services/intelligence/watchlist';
-import { DEFAULT_DISABLED_CATEGORIES, SETTINGS_DEFAULTS_VERSION, migrateDefaults } from '../services/settingsMigrations';
+import { DEFAULT_DISABLED_CATEGORIES, DEFAULT_FRONT_PAGE_HIDDEN, SETTINGS_DEFAULTS_VERSION, migrateDefaults } from '../services/settingsMigrations';
 import { DEFAULT_SHOWN_VENDORS, cleanShownVendors } from '../services/intelligence/vendorFilter';
 import { cleanPackageList } from '../services/npm/packageList';
 import { cleanEcosystemList } from '../services/packages/entries';
@@ -102,7 +102,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   watchlistNotifications: false,
   stackKeywords: [],
   mutedKeywords: [],
-  frontPageHiddenCategories: [],
+  frontPageHiddenCategories: [...DEFAULT_FRONT_PAGE_HIDDEN],
   savedSearches: [],
   hiddenVulnVendors: [],
   shownVulnVendors: [...DEFAULT_SHOWN_VENDORS],

@@ -35,7 +35,7 @@ export const AMBIGUOUS_VENDORS = new Set([
 ]);
 
 // Feed categories of general tech and consumer news: Apple fan sites would otherwise make Apple the top vendor
-const GENERAL_CATEGORIES = new Set(['General Tech', 'Consumer Tech', 'Tech Guides & How-To', 'Platform Ecosystems', 'Swedish (Feber)']);
+const GENERAL_CATEGORIES = new Set(['General Tech', 'Consumer Tech', 'Tech Guides & How-To', 'Platform Ecosystems', 'Swedish (Feber)', 'Gadgets', 'Swedish Tech']);
 
 function uniqueTerms(terms: string[]): string[] {
   const seen = new Map<string, string>();
