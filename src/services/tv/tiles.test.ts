@@ -125,7 +125,7 @@ describe('tilesForBriefing', () => {
 
   it('makes a kev tile naming the CVE', () => {
     const b = {
-      generatedAt: ago(0), windowHours: 24, articleCount: 1, topStories: [], watchlist: [], stack: [],
+      generatedAt: ago(0), span: 'day', windowHours: 24, articleCount: 1, topStories: [], watchlist: [], stack: [], corroborated: [], kevAdded: [],
       newKev: [{ cve: 'CVE-2026-1234', intel: { kev: true, kevName: 'Acme Gateway RCE' }, articles: [] }],
       ransomware: { count: 0, byGroup: [] }, breaches: [], trending: [],
       stackVulns: { kev: [], cves: [], advisories: [] },
