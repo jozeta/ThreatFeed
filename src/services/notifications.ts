@@ -17,7 +17,7 @@ export function formatAlertNotification(matches: AlertMatch[]): { title: string;
   return {
     title: `ThreatFeed: ${matches.length} new ${matches.length === 1 ? 'match' : 'matches'}`,
     body: lines.join('\n'),
-    hash: matches.some(m => m.kind === 'vulns') ? '#/feed/vulns' : '#/feed/news',
+    hash: matches.some(m => m.kind === 'vulns') ? '#/feed/vulns' : matches.some(m => m.kind === 'ransomware') ? '#/feed/ransomware' : '#/feed/news',
   };
 }
 

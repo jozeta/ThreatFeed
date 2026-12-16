@@ -49,7 +49,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
   const { filters, updateFilter } = useFilter();
   const { settings } = useSettings();
   const { newCount } = useAlertFeed();
-  const feedNewCount = newCount.news + newCount.vulns;
+  const feedNewCount = newCount.news + newCount.vulns + newCount.ransomware;
 
   const unreadCount = articles.filter((a) => !a.read).length;
   const bookmarkedCount = articles.filter((a) => a.bookmarked).length;

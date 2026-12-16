@@ -1,4 +1,4 @@
-import { AlertRule, AlertRuleKind, ConditionGroup, NewsCondition, ThreatSeverity, VulnCondition } from '../../types';
+import { AlertRule, AlertRuleKind, ConditionGroup, NewsCondition, RansomwareCondition, ThreatSeverity, VulnCondition } from '../../types';
 
 export type ValueKind = 'list' | 'severity' | 'cvss' | 'epss' | 'days' | 'none';
 export interface FieldDef { field: string; label: string; value: ValueKind; operator: string }
@@ -30,7 +30,13 @@ export const VULN_FIELDS: FieldDef[] = [
   { field: 'watched', label: 'On your watched CVEs', value: 'none', operator: 'is true' },
 ];
 
-export const fieldsFor = (kind: AlertRuleKind) => (kind === 'news' ? NEWS_FIELDS : VULN_FIELDS);
+export const RANSOMWARE_FIELDS: FieldDef[] = [
+  { field: 'country', label: 'Victim country (code or name)', value: 'list', operator: 'is any of' },
+  { field: 'sector', label: 'Victim sector', value: 'list', operator: 'contains any of' },
+  { field: 'group', label: 'Ransomware group', value: 'list', operator: 'is any of' },
+];
+
+export const fieldsFor = (kind: AlertRuleKind) => (kind === 'news' ? NEWS_FIELDS : kind === 'ransomware' ? RANSOMWARE_FIELDS : VULN_FIELDS);
 export const fieldDef = (kind: AlertRuleKind, field: string): FieldDef =>
   fieldsFor(kind).find(f => f.field === field) ?? fieldsFor(kind)[0];
 
@@ -66,7 +72,7 @@ const num = (text: string, lo: number, hi: number) => {
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
 };
 
-type AnyCondition = NewsCondition | VulnCondition;
+type AnyCondition = NewsCondition | VulnCondition | RansomwareCondition;
 
 export function conditionFromForm(kind: AlertRuleKind, c: FormCondition): AnyCondition {
   const def = fieldDef(kind, c.field);

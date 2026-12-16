@@ -1,5 +1,8 @@
-import { AlertRule, AlertRuleKind, Article, ConditionGroup, CveIntel, NewsCondition, UserSettings, VulnCondition, VulnData } from '../../types';
-import { buildVulnItems, builtInTerms, matchesNews, matchesVuln, resolveRoot, EvalContext, VulnItem } from './alertRules';
+import {
+  AlertRule, AlertRuleKind, Article, ConditionGroup, CveIntel, IncidentData, LeakSiteVictim, NewsCondition, RansomwareCondition, UserSettings, VulnCondition, VulnData,
+} from '../../types';
+import { buildVulnItems, builtInTerms, matchesNews, matchesVictim, matchesVuln, resolveRoot, EvalContext, VulnItem } from './alertRules';
+import { groupDisplayName } from '../../utils/countries';
 import { buildWatchState, diffCveWatch, CveWatchState } from './cveWatch';
 import type { NpmAdvisoryData, NpmMalwareData } from '../npm/advisories';
 import { matchPackages, resultKey, type AdvisoriesByEcosystem, type WatchedEntry } from '../npm/match';
@@ -36,7 +39,7 @@ export interface AlertStore {
   watch: Record<string, CveWatchState>; // last seen state per watched CVE, the baseline for its events
   pending: AlertMatch[]; // notifiable matches held back by the gap
   lastNotifiedAt?: string;
-  seen: { news?: string; vulns?: string; npm?: string }; // "Mark all seen" per My Feed sub-tab; npm: the Vulns npm tab last opened
+  seen: { news?: string; vulns?: string; npm?: string; ransomware?: string }; // "Mark all seen" per My Feed sub-tab; npm: the Vulns npm tab last opened
   npmSeen: string[]; // affecting keys (`advisoryId|package[@version]`, other ecosystems `advisoryId|eco:package[@version]`) already alerted or baselined, oldest first
   npmKnownEntries: string[]; // watched package entries already baselined on this device (npm unprefixed, the others `eco:`)
 }
@@ -55,6 +58,8 @@ export interface CheckInput {
   permissionGranted: boolean;
   /** The watched packages and the npm data; missing leaves the npm state as it is */
   npm?: NpmInput;
+  /** The snapshot's leak-site victims for Ransomware rules; null or missing (not loaded) leaves those rules as they are */
+  victims?: LeakSiteVictim[] | null;
 }
 
 export interface NpmInput {
@@ -84,7 +89,7 @@ const NEWS_MAX_AGE_MS = DAY_MS; // older articles are recorded but never notify,
 /** `seen` starts at creation time, so whatever is baselined on day one isn't NEW */
 export function emptyAlertStore(now: Date = new Date()): AlertStore {
   const stamp = now.toISOString();
-  return { rules: {}, watch: {}, pending: [], seen: { news: stamp, vulns: stamp, npm: stamp }, npmSeen: [], npmKnownEntries: [] };
+  return { rules: {}, watch: {}, pending: [], seen: { news: stamp, vulns: stamp, npm: stamp, ransomware: stamp }, npmSeen: [], npmKnownEntries: [] };
 }
 
 // isNew runs once per My Feed row; a Set per quiet list keeps that from scanning thousands of baseline IDs each time
@@ -117,6 +122,7 @@ interface WatchEvent {
 
 interface MatchData {
   articles: Article[];
+  victims: LeakSiteVictim[] | null;
   items: Map<string, VulnItem> | null;
   events: Map<string, WatchEvent[]>; // CVE → its watched-CVE events this check
   now: Date;
@@ -131,6 +137,17 @@ function hasField(node: unknown, field: string): boolean {
   }
   return false;
 }
+
+/**
+ * The victims Ransomware rules run on: the snapshot's structured list only (stable ids). Without one (no snapshot yet,
+ * or a live-only setup) the rules wait rather than baseline against the RSS-parsed fallback, whose ids differ.
+ */
+export const victimsForAlerts = (incidents: IncidentData | null): LeakSiteVictim[] | null =>
+  incidents && incidents.victims.length > 0 ? incidents.victims : null;
+
+/** "Acme AB (Qilin · SE · Healthcare)" */
+export const victimTitle = (v: LeakSiteVictim) =>
+  `${v.victim} (${[groupDisplayName(v.group), v.country, v.sector].filter(Boolean).join(' · ')})`;
 
 const vulnTitle = (cve: string, item?: VulnItem) => [cve, item?.vendor, item?.product].filter(Boolean).join(' ');
 
@@ -160,6 +177,13 @@ function ruleHits(rule: AlertRule, lists: RuleLists, d: MatchData, vulnRuleCves:
     const ctx: EvalContext = { now: d.now, feedCategory: d.feedCategory, vulnRuleMatches: cve => vulnRuleCves.has(cve) };
     for (const a of d.articles) {
       if (matchesNews(root as ConditionGroup<NewsCondition>, a, ctx)) hits.set(a.id, { ref: a.id, title: a.title, published: a.publishedAt });
+    }
+    return hits;
+  }
+  if (rule.kind === 'ransomware') {
+    const ctx: EvalContext = { now: d.now, feedCategory: d.feedCategory };
+    for (const v of d.victims ?? []) {
+      if (matchesVictim(root as ConditionGroup<RansomwareCondition>, v, ctx)) hits.set(v.id, { ref: v.id, title: victimTitle(v), published: v.discoveredAt });
     }
     return hits;
   }
@@ -350,6 +374,7 @@ export function runAlertCheck(input: CheckInput, store: AlertStore): CheckResult
   const watch = vulns ? watchEvents(input, vulns, store.watch) : null;
   const data: MatchData = {
     articles: input.articles,
+    victims: input.victims ?? null,
     items: vulns ? buildVulnItems(vulns, input.cveIntel) : null,
     events: watch?.events ?? new Map(),
     now,
@@ -364,13 +389,18 @@ export function runAlertCheck(input: CheckInput, store: AlertStore): CheckResult
   const rules: Record<string, RuleState> = {};
   const fresh: AlertMatch[] = [];
   const conditionRules = input.rules.filter(r => r.builtIn !== NPM_RULE_ID);
-  const ordered = [...conditionRules.filter(r => r.kind === 'vulns'), ...conditionRules.filter(r => r.kind === 'news')];
+  const ordered = [...conditionRules.filter(r => r.kind === 'vulns'), ...conditionRules.filter(r => r.kind !== 'vulns')];
 
   for (const rule of ordered) {
     const prev = store.rules[rule.id];
     const dependsOnVulns = rule.kind === 'news' && hasField(resolveRoot(rule, lists), 'cveMatchesVulnRule');
     // News rules looking at Vulns matches wait for vulns too, or they would baseline against nothing
     if ((rule.kind === 'vulns' || dependsOnVulns) && !vulns) {
+      if (prev) rules[rule.id] = prev;
+      continue;
+    }
+    // Ransomware rules wait for the victim list the same way, or they would baseline against nothing
+    if (rule.kind === 'ransomware' && !data.victims) {
       if (prev) rules[rule.id] = prev;
       continue;
     }
@@ -445,7 +475,7 @@ export function runAlertCheck(input: CheckInput, store: AlertStore): CheckResult
       watch: watch?.next ?? store.watch,
       pending,
       ...(lastNotifiedAt ? { lastNotifiedAt } : {}),
-      seen: { news: store.seen?.news ?? stamp, vulns: store.seen?.vulns ?? stamp, npm: store.seen?.npm ?? stamp },
+      seen: { news: store.seen?.news ?? stamp, vulns: store.seen?.vulns ?? stamp, npm: store.seen?.npm ?? stamp, ransomware: store.seen?.ransomware ?? stamp },
       npmSeen: npm.seen,
       npmKnownEntries: npm.known,
     },
@@ -479,10 +509,10 @@ export function feedMatches(
 ): AlertMatch[] {
   const lists = input.settings;
   const items = input.vulns ? buildVulnItems(input.vulns, input.cveIntel) : null;
-  const data: MatchData = { articles: input.articles, items, events: new Map(), now: new Date(), feedCategory: input.feedCategory };
-  const enabled = input.rules.filter(r => r.enabled && r.builtIn !== NPM_RULE_ID && (r.kind === 'news' || items));
+  const data: MatchData = { articles: input.articles, victims: input.victims ?? null, items, events: new Map(), now: new Date(), feedCategory: input.feedCategory };
+  const enabled = input.rules.filter(r => r.enabled && r.builtIn !== NPM_RULE_ID && (r.kind !== 'vulns' || items));
   const vulnRules = enabled.filter(r => r.kind === 'vulns');
-  const newsRules = enabled.filter(r => r.kind === 'news');
+  const newsRules = enabled.filter(r => r.kind !== 'vulns');
 
   const out: AlertMatch[] = [];
   const current = new Set<string>();
