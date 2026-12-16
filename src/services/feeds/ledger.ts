@@ -1,4 +1,5 @@
 import type { FeedName } from './candidates';
+import { decodeWeeklyEntries, type WeeklyEntry } from './weekly';
 
 /** One published (or baseline) item: when it was first and last seen, and its identity keys. */
 export interface LedgerEntry {
@@ -13,6 +14,7 @@ export interface LedgerEntry {
 export interface FeedLedger {
   version: 1;
   feeds: Record<FeedName, Record<string, LedgerEntry>>;
+  weekly?: WeeklyEntry[]; // the weekly digests as rendered, newest first (their weeks' data is gone later)
 }
 
 export const FEED_NAMES: FeedName[] = ['news', 'vulns', 'ransomware', 'npm'];
@@ -54,6 +56,8 @@ export function decodeLedger(raw: unknown): FeedLedger | null {
     // fromEntries defines own properties, so a guid such as "__proto__" stays plain data
     ledger.feeds[feed] = Object.fromEntries(kept);
   }
+  const weekly = decodeWeeklyEntries(raw.weekly);
+  if (weekly) ledger.weekly = weekly;
   return ledger;
 }
 
@@ -66,6 +70,7 @@ export function pruneLedger(ledger: FeedLedger, now: number, keepDays = 90): Fee
       Object.entries(ledger.feeds[feed]).filter(([, entry]) => Date.parse(entry.lastSeen) >= cutoff),
     );
   }
+  if (ledger.weekly) out.weekly = ledger.weekly;
   return out;
 }
 

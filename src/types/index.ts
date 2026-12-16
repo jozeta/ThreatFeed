@@ -498,7 +498,7 @@ export type TvTileSize = 'large' | 'medium' | 'small' | 'xsmall';
 
 export type ActiveNavTab = 'newspaper' | 'unread' | 'briefing' | 'feed' | 'ransomware' | 'vulnerabilities' | 'bookmarks' | 'sources' | 'health' | 'settings';
 
-export type AlertRuleKind = 'news' | 'vulns';
+export type AlertRuleKind = 'news' | 'vulns' | 'ransomware';
 export type BuiltInRule = 'watchlist' | 'stack-news' | 'stack-vulns' | 'watched-cves' | 'npm-packages';
 export type NewsCondition =
   | { field: 'keyword'; values: string[] } // checkWatchlistMatch semantics
@@ -514,10 +514,12 @@ export type VulnCondition =
   | { field: 'kevAddedWithinDays'; days: number }
   | { field: 'cwe' | 'cve'; values: string[] }
   | { field: 'watched' }; // the live watchedCves list; event-driven
+// Leak-site victims (incidents.victims): country as ISO code or name, part of a sector name, group name
+export type RansomwareCondition = { field: 'country' | 'sector' | 'group'; values: string[] };
 export interface ConditionGroup<C> { op: 'all' | 'any'; items: (C | ConditionGroup<C>)[] }
 export interface AlertRule {
   id: string; name: string; kind: AlertRuleKind; enabled: boolean; notify: boolean;
-  root: ConditionGroup<NewsCondition> | ConditionGroup<VulnCondition>;
+  root: ConditionGroup<NewsCondition> | ConditionGroup<VulnCondition> | ConditionGroup<RansomwareCondition>;
   builtIn?: BuiltInRule; createdAt: string; updatedAt: string;
 }
 

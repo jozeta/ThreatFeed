@@ -1,13 +1,17 @@
 import React, { useState } from 'react';
 import { Rss, Copy, Check } from 'lucide-react';
 import { CHANNELS } from '../services/feeds/build';
-import type { FeedName } from '../services/feeds/candidates';
+import { WEEKLY_CHANNEL } from '../services/feeds/weekly';
+import type { FeedName as ItemFeedName } from '../services/feeds/candidates';
 
-const ROWS: { name: FeedName; label: string }[] = [
-  { name: 'news', label: 'News' },
-  { name: 'vulns', label: 'Vulnerabilities' },
-  { name: 'ransomware', label: 'Ransomware' },
-  { name: 'npm', label: 'npm advisories' },
+type FeedName = ItemFeedName | 'weekly';
+
+const ROWS: { name: FeedName; label: string; description: string }[] = [
+  { name: 'news', label: 'News', description: CHANNELS.news.description },
+  { name: 'vulns', label: 'Vulnerabilities', description: CHANNELS.vulns.description },
+  { name: 'ransomware', label: 'Ransomware', description: CHANNELS.ransomware.description },
+  { name: 'npm', label: 'npm advisories', description: CHANNELS.npm.description },
+  { name: 'weekly', label: 'Weekly digest', description: `${WEEKLY_CHANNEL.description} The last 12 weeks.` },
 ];
 
 const feedUrl = (name: FeedName) => `${window.location.origin}${import.meta.env.BASE_URL}data/feeds/${name}.xml`;
@@ -33,14 +37,14 @@ export const FeedSubscribe: React.FC = () => {
         Subscribe
       </h2>
       <p className="font-serif text-sm text-theme-text-muted mt-1">
-        Add these to any RSS reader. They cover the last 7 days and every item opens in ThreatFeed.
+        Add these to any RSS reader. They cover the last 7 days (the weekly digest the last 12 weeks) and every item opens in ThreatFeed.
       </p>
       <ul className="mt-4 divide-y divide-theme-border">
-        {ROWS.map(({ name, label }) => (
+        {ROWS.map(({ name, label, description }) => (
           <li key={name} className="py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
             <div className="min-w-0 flex-1">
               <div className="font-bold text-sm text-theme-text">{label}</div>
-              <div className="text-xs text-theme-text-muted">{CHANNELS[name].description}</div>
+              <div className="text-xs text-theme-text-muted">{description}</div>
               <code className="block mt-1 font-mono text-xs text-theme-text break-all">{feedUrl(name)}</code>
             </div>
             <button

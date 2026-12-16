@@ -1,6 +1,8 @@
 import {
-  AlertRule, Article, BuiltInRule, ConditionGroup, CveIntel, CveRecord, NewsCondition, ThreatSeverity, UserSettings, VulnCondition, VulnData,
+  AlertRule, Article, BuiltInRule, ConditionGroup, CveIntel, CveRecord, LeakSiteVictim, NewsCondition, RansomwareCondition, ThreatSeverity, UserSettings,
+  VulnCondition, VulnData,
 } from '../../types';
+import { countryCodeFromName } from '../../utils/countries';
 import { containsTerm } from '../../utils/textMatch';
 import { checkWatchlistMatch } from './watchlist';
 import { isRemoteNoAuth } from './vulns';
@@ -154,12 +156,45 @@ function vulnCondition(c: VulnCondition, v: VulnItem, ctx: EvalContext): boolean
   }
 }
 
+/** A country condition value as an ISO code: two letters as given, otherwise looked up by name */
+const countryCode = (value: string): string | undefined => {
+  const v = value.trim();
+  if (/^[a-z]{2}$/i.test(v)) return v.toUpperCase();
+  return countryCodeFromName(v)?.toUpperCase();
+};
+const groupKey = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+function victimCondition(c: RansomwareCondition, v: LeakSiteVictim): boolean {
+  if (!Array.isArray(c.values)) return false;
+  const values = c.values.filter(x => typeof x === 'string' && x.trim() !== '');
+  switch (c.field) {
+    case 'country': {
+      const have = v.country?.toUpperCase();
+      return !!have && values.some(x => countryCode(x) === have);
+    }
+    case 'sector': {
+      const have = v.sector?.toLowerCase();
+      return !!have && values.some(x => have.includes(x.trim().toLowerCase()));
+    }
+    case 'group': {
+      const have = groupKey(v.group);
+      return values.some(x => groupKey(x) === have && have !== '');
+    }
+    default: return false;
+  }
+}
+
 export function matchesNews(group: ConditionGroup<NewsCondition>, a: Article, ctx: EvalContext): boolean {
   return evalGroup(group, c => newsCondition(c, a, ctx));
 }
 
 export function matchesVuln(group: ConditionGroup<VulnCondition>, v: VulnItem, ctx: EvalContext): boolean {
   return evalGroup(group, c => vulnCondition(c, v, ctx));
+}
+
+/** A leak-site victim against a Ransomware rule; a missing country or sector never matches */
+export function matchesVictim(group: ConditionGroup<RansomwareCondition>, v: LeakSiteVictim, _ctx: EvalContext): boolean {
+  return evalGroup(group, c => victimCondition(c, v));
 }
 
 export const ALERT_GAP_OPTIONS = [1, 2, 3, 4, 6, 12, 24] as const;
@@ -339,7 +374,7 @@ export function sanitizeRule(r: unknown): AlertRule | null {
   if (!r || typeof r !== 'object') return null;
   const x = r as Partial<AlertRule>;
   if (typeof x.id !== 'string' || typeof x.name !== 'string') return null;
-  if (x.kind !== 'news' && x.kind !== 'vulns') return null;
+  if (x.kind !== 'news' && x.kind !== 'vulns' && x.kind !== 'ransomware') return null;
   if (typeof x.enabled !== 'boolean' || typeof x.notify !== 'boolean') return null;
   if (x.builtIn !== undefined && !BUILT_IN_ORDER.includes(x.builtIn)) return null;
   const builtIn = BUILT_IN_ORDER.find(b => b === x.id) ?? x.builtIn;

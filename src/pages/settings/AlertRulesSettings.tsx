@@ -5,8 +5,10 @@ import { useFeeds } from '../../context/FeedContext';
 import { useVulns } from '../../hooks/useVulns';
 import { AlertRule, BuiltInRule } from '../../types';
 import {
-  ALERT_GAP_OPTIONS, buildVulnItems, builtInTerms, duplicateRule, matchedVulnCves, matchesNews, matchesVuln, resolveRoot, stackRuleTemplates, hasStackTemplates,
+  ALERT_GAP_OPTIONS, buildVulnItems, builtInTerms, duplicateRule, matchedVulnCves, matchesNews, matchesVictim, matchesVuln, resolveRoot, stackRuleTemplates,
+  hasStackTemplates,
 } from '../../services/intelligence/alertRules';
+import { victimsForAlerts } from '../../services/intelligence/alertEngine';
 import { applyRuleEdit, containsField } from '../../services/intelligence/ruleForm';
 import { notificationsSupported, requestNotificationPermission } from '../../services/notifications';
 import { RuleEditor } from './RuleEditor';
@@ -27,7 +29,8 @@ const SOURCE_LABEL: Record<BuiltInRule, { text: string; anchor?: string }> = {
 
 export const AlertRulesSettings: React.FC = () => {
   const { settings, updateSettings } = useSettings();
-  const { feeds, articles, cveIntel } = useFeeds();
+  const { feeds, articles, cveIntel, incidents } = useFeeds();
+  const victims = useMemo(() => victimsForAlerts(incidents), [incidents]);
   const vulns = useVulns();
   const [editing, setEditing] = useState<{ rule: AlertRule; isNew: boolean; kindLocked?: boolean } | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -51,8 +54,9 @@ export const AlertRulesSettings: React.FC = () => {
     const root = resolveRoot(rule, lists);
     const ctx = { now: new Date(), feedCategory: (id: string) => categories.get(id), vulnRuleMatches: (cve: string) => vulnRuleCves.has(cve) };
     if (rule.kind === 'news') return articles.filter(a => matchesNews(root as never, a, ctx)).length;
+    if (rule.kind === 'ransomware') return (victims ?? []).filter(v => matchesVictim(root as never, v, ctx)).length;
     return (vulnItems ?? []).filter(v => matchesVuln(root as never, v, ctx)).length;
-  }, [lists, categories, articles, vulnItems, vulnRuleCves]);
+  }, [lists, categories, articles, vulnItems, vulnRuleCves, victims]);
 
   const setRules = (next: AlertRule[]) => updateSettings({ alertRules: next });
   // Toggles from the list leave updatedAt alone; only saving from the editor stamps it
@@ -127,7 +131,7 @@ export const AlertRulesSettings: React.FC = () => {
               <div className="flex flex-wrap items-center gap-3 p-3 rounded-lg border border-theme-border bg-theme-card">
                 <div className="flex-1 min-w-[10rem]">
                   <div className="font-serif font-bold text-sm text-theme-text">
-                    {rule.name || 'Untitled'} <span className="text-xs font-mono font-normal text-theme-text-muted">{rule.kind === 'news' ? 'news' : 'vulns'}{rule.builtIn ? ' · built-in' : ''}</span>
+                    {rule.name || 'Untitled'} <span className="text-xs font-mono font-normal text-theme-text-muted">{rule.kind}{rule.builtIn ? ' · built-in' : ''}</span>
                   </div>
                   {source && (
                     <div className="text-xs font-serif text-theme-text-muted">
@@ -138,7 +142,10 @@ export const AlertRulesSettings: React.FC = () => {
                     </div>
                   )}
                   <div className="text-xs font-mono text-theme-text-muted">
-                    {eventDriven ? 'On change' : rule.kind === 'vulns' && !vulnItems ? 'Loading…' : `${countMatches(rule)} matches`}
+                    {eventDriven ? 'On change'
+                      : rule.kind === 'vulns' && !vulnItems ? 'Loading…'
+                        : rule.kind === 'ransomware' && !victims ? 'Waiting for victim data from the server snapshot'
+                          : `${countMatches(rule)} matches`}
                   </div>
                 </div>
                 <button className={toggleClass(rule.enabled)} onClick={() => patchRule(rule.id, { enabled: !rule.enabled })} aria-pressed={rule.enabled}>
@@ -173,6 +180,7 @@ export const AlertRulesSettings: React.FC = () => {
                   onCancel={() => setEditing(null)}
                   preview={countMatches}
                   previewLoading={!vulnItems}
+                  victimsLoading={!victims}
                   onDuplicate={duplicate}
                   requestNotify={requestNotify}
                 />
@@ -193,6 +201,7 @@ export const AlertRulesSettings: React.FC = () => {
           onCancel={() => setEditing(null)}
           preview={countMatches}
           previewLoading={!vulnItems}
+          victimsLoading={!victims}
           onDuplicate={duplicate}
           requestNotify={requestNotify}
         />

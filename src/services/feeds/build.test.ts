@@ -243,3 +243,21 @@ describe('buildFeeds', () => {
     }
   });
 });
+
+describe('buildFeeds: weekly digest', () => {
+  it('adds last week\'s digest to the ledger and renders it as weekly.xml', () => {
+    const built = buildFeeds(input({ articles: [article('w1', { publishedAt: iso(now - 3 * day) })] }), null, now, site);
+    expect(built.ledger.weekly?.map((w) => w.week)).toEqual(['2026-W44']);
+    expect(guids(built.weekly)).toEqual(['weekly:2026-W44']);
+    expect(built.counts.weekly).toBe(1);
+  });
+
+  it('keeps earlier digests from the previous ledger', () => {
+    const previous: FeedLedger = {
+      ...buildFeeds(input(), null, now, site).ledger,
+      weekly: [{ week: '2026-W43', pubDate: '2026-10-26T00:00:00.000Z', title: 'Week 43', description: '', link: site }],
+    };
+    const built = buildFeeds(input(), previous, now, site);
+    expect(built.ledger.weekly?.map((w) => w.week)).toEqual(['2026-W44', '2026-W43']);
+  });
+});

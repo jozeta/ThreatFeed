@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo } from 'react';
-import { Article, VulnData, OpenArticle } from '../types';
+import { Article, LeakSiteVictim, VulnData, OpenArticle } from '../types';
 import { useFeeds } from '../context/FeedContext';
 import { useSettings } from '../context/SettingsContext';
 import { useTabInk } from '../hooks/useTabInk';
@@ -15,9 +15,10 @@ import { EntityLink, EntityText } from '../components/EntityText';
 import { LoadMoreButton } from '../components/Common/LoadMoreButton';
 import { ExploitBadges, SeverityPill } from './vulns/shared';
 import { formatRelativeTime } from '../utils/date';
-import { Inbox, CheckCheck, SlidersHorizontal, Newspaper, ShieldAlert } from 'lucide-react';
+import { countryName, groupDisplayName } from '../utils/countries';
+import { Inbox, CheckCheck, SlidersHorizontal, Newspaper, ShieldAlert, Skull } from 'lucide-react';
 
-const SUBS = ['news', 'vulns'] as const;
+const SUBS = ['news', 'vulns', 'ransomware'] as const;
 type Sub = (typeof SUBS)[number];
 
 const PAGE_SIZE = 50;
@@ -82,8 +83,34 @@ const VulnRow: React.FC<{ row: AlertRow; vulns: VulnData | null; onOpen: () => v
   );
 };
 
+/** A leak-site victim a Ransomware rule matched; opens it highlighted on the Ransomware page */
+const VictimRow: React.FC<{ row: AlertRow; victim?: LeakSiteVictim }> = ({ row, victim }) => {
+  const href = victim
+    ? buildHash('ransomware', '', new URLSearchParams({ victim: victim.id, group: victim.group.toLowerCase() }))
+    : buildHash('ransomware');
+  return (
+    <a
+      href={href}
+      className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 px-4 py-3 min-h-[44px] border-b border-theme-border/60 hover:bg-theme-surface/80 transition-colors"
+    >
+      <div className="flex items-center gap-2 flex-wrap min-w-0 flex-grow">
+        {row.isNew && <NewTag />}
+        <span className="font-serif font-bold text-sm text-theme-text break-words">{victim?.victim ?? row.matches[0].title}</span>
+        {victim && (
+          <span className="font-mono text-[11px] text-theme-text-muted">
+            {[groupDisplayName(victim.group), victim.country ? countryName(victim.country) : 'country unknown', victim.sector || 'sector unknown'].join(' · ')}
+          </span>
+        )}
+        <RuleLabels row={row} />
+      </div>
+      <time className="flex-shrink-0 font-mono text-xs text-theme-text-muted">{formatRelativeTime(victim?.discoveredAt ?? row.firstMatchedAt)}</time>
+    </a>
+  );
+};
+
 export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArticle }) => {
-  const { articles } = useFeeds();
+  const { articles, incidents } = useFeeds();
+  const victimById = useMemo(() => new Map((incidents?.victims ?? []).map((v) => [v.id, v])), [incidents]);
   const vulns = useVulns();
   const { settings } = useSettings();
   const feed = useAlertFeed();
@@ -99,7 +126,7 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
   const articleById = useMemo(() => new Map(articles.map((a) => [a.id, a])), [articles]);
 
   // Articles that have aged out of the store can no longer be opened, so their rows are dropped
-  const allRows = sub === 'news' ? feed.news.filter((r) => articleById.has(r.ref)) : feed.vulns;
+  const allRows = sub === 'news' ? feed.news.filter((r) => articleById.has(r.ref)) : sub === 'ransomware' ? feed.ransomware : feed.vulns;
   const chips = useMemo(() => {
     const byId = new Map<string, string>();
     for (const row of allRows) for (const m of row.matches) byId.set(m.ruleId, m.ruleName);
@@ -115,11 +142,12 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
   );
   // The reader's Next/Prev walk the stories as shown here
   const openFromLayout = useCallback((article: Article) => onOpenArticle(article, layoutArticles), [onOpenArticle, layoutArticles]);
-  const listedArticles = rows.slice(0, visibleCount).flatMap((r) => (r.kind === 'vulns' ? [] : [articleById.get(r.ref)!]));
+  const listedArticles = rows.slice(0, visibleCount).flatMap((r) => (r.kind === 'news' ? [articleById.get(r.ref)!] : []));
 
   const subTabs: { id: Sub; label: string; icon: React.ReactNode }[] = [
     { id: 'news', label: 'News', icon: <Newspaper className="w-4 h-4" /> },
     { id: 'vulns', label: 'Vulns', icon: <ShieldAlert className="w-4 h-4" /> },
+    { id: 'ransomware', label: 'Ransomware', icon: <Skull className="w-4 h-4" /> },
   ];
   const chipClass = (active: boolean) =>
     `press px-2.5 py-1 rounded-lg text-xs font-mono transition-all flex-shrink-0 ${
@@ -198,6 +226,7 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
       ) : (
         <div className="rounded-lg border border-theme-border bg-theme-card overflow-hidden">
           {rows.slice(0, visibleCount).map((row) => {
+            if (row.kind === 'ransomware') return <VictimRow key={row.ref} row={row} victim={victimById.get(row.ref)} />;
             if (row.kind === 'vulns') return <VulnRow key={row.ref} row={row} vulns={vulns} onOpen={() => (isCve(row.ref) ? openCve(row.ref) : openPanel('advisory', row.ref))} />;
             const article = articleById.get(row.ref)!;
             return (

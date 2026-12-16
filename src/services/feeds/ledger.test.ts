@@ -54,3 +54,17 @@ describe('feed ledger', () => {
     expect(pickPubDate(undefined, firstSeen)).toBe(firstSeen);
   });
 });
+
+describe('feed ledger: weekly digests', () => {
+  const entry = { week: '2026-W44', pubDate: '2026-11-02T00:00:00.000Z', title: 'Week 44', description: '<p>x</p>', link: 'https://example.test/' };
+
+  it('decodeLedger keeps valid weekly entries and drops malformed ones', () => {
+    const decoded = decodeLedger({ version: 1, feeds: { news: {} }, weekly: [entry, { week: 'bad' }] });
+    expect(decoded!.weekly).toEqual([entry]);
+    expect(decodeLedger({ version: 1, feeds: {} })!.weekly).toBeUndefined();
+  });
+
+  it('pruneLedger carries the weekly entries over', () => {
+    expect(pruneLedger({ ...emptyLedger(), weekly: [entry] }, now).weekly).toEqual([entry]);
+  });
+});
