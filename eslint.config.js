@@ -7,7 +7,7 @@ import nounsanitized from 'eslint-plugin-no-unsanitized';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'public', '.cache', '.superpowers', '.remember'] },
+  { ignores: ['dist', 'node_modules', 'public', '.cache', '.superpowers', '.remember', '.claude/worktrees', '.worktrees'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   nounsanitized.configs.recommended,
