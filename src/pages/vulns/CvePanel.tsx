@@ -1,6 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { Article, VulnData, OpenArticle } from '../../types';
-import { nvdUrl, severityFromScore } from '../../services/intelligence/vulns';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Article, MsrcData, VulnData, OpenArticle } from '../../types';
+import type { CveSignals, PlatformData } from '../../types/signals';
+import { exploitedSources, firstSeenExploited, kevLagDays } from '../../services/intelligence/exploited';
+import { buildCveTimeline } from '../../services/intelligence/cveTimeline';
+import { exploitDbUrl } from '../../services/intelligence/signalLinks';
+import { CveTimelineList, ExploitedSourceChips, PlatformChips, ScoreFact, TrendingBadge } from './signals';
+import { nvdUrl } from '../../services/intelligence/vulns';
 import { fetchCveDescription } from '../../services/intelligence/cvss';
 import { fetchEpssHistory } from '../../services/intelligence/cveWatch';
 import { buildHash } from '../../hooks/useHashRoute';
@@ -8,13 +13,16 @@ import { Sparkline } from '../../components/Common/Sparkline';
 import { EntityLink, EntityText } from '../../components/EntityText';
 import { formatRelativeTime } from '../../utils/date';
 import { SectionTitle } from '../incidents/shared';
-import { CweChip, EpssValue, ExploitBadges, SeverityPill, SsvcBadge, vectorText } from './shared';
+import { CweChip, EpssValue, ExploitBadges, SsvcBadge, vectorText } from './shared';
 import { PanelCloseButton, SidePanel } from '../../components/Common/SidePanel';
 import { ExternalLink, Skull, Star } from 'lucide-react';
 
 interface CvePanelProps {
   cve: string;
   vulns: VulnData | null;
+  signals?: CveSignals | null; // data/cve-signals.json, when loaded
+  platforms?: PlatformData | null; // data/platforms.json, when loaded
+  msrc?: MsrcData | null; // Patch Tuesday data, when another view loaded it
   news: Article[]; // articles mentioning this CVE, newest first
   watched: boolean;
   onToggleWatch: () => void;
@@ -23,7 +31,7 @@ interface CvePanelProps {
 }
 
 /** Everything the app knows about one CVE: KEV entry, CVSS, EPSS, advisories and news coverage. */
-export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, news, watched, onToggleWatch, onOpenArticle, onClose }) => {
+export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, signals = null, platforms = null, msrc = null, news, watched, onToggleWatch, onOpenArticle, onClose }) => {
   const kev = vulns?.kev.find((k) => k.cve === cve);
   const nvd = vulns?.notable.find((r) => r.id === cve);
   const advisories = vulns?.advisories.filter((a) => a.cve === cve) ?? [];
@@ -34,6 +42,14 @@ export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, news, watched, o
   const ssvc = kev?.ssvc ?? nvd?.ssvc;
   const products = kev?.products ?? nvd?.products ?? [];
   const cwes = kev?.cwes ?? (nvd?.cwe ? [nvd.cwe] : []);
+  const edb = signals?.exploitDb[cve] ?? [];
+  const exploited = useMemo(() => exploitedSources(cve, { kev, ssvc, signals, platforms }), [cve, kev, ssvc, signals, platforms]);
+  const firstExploited = firstSeenExploited(exploited);
+  const kevLag = kevLagDays(exploited);
+  const timeline = useMemo(
+    () => buildCveTimeline({ cve, published: nvd?.published ?? kev?.published, exploited, msrc, platforms, news }),
+    [cve, nvd?.published, kev?.published, exploited, msrc, platforms, news]
+  );
 
   // EPSS over the last 30 days, straight from FIRST: a rising line is an early warning
   const [history, setHistory] = useState<{ date: string; epss: number }[]>([]);
@@ -67,8 +83,8 @@ export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, news, watched, o
         )}
       </span>
     )],
-    ...(nvd || kev?.cvss !== undefined
-      ? [['CVSS', <SeverityPill severity={nvd?.severity ?? severityFromScore(kev!.cvss!)} score={nvd?.score ?? kev!.cvss} />] as [string, React.ReactNode]]
+    ...(nvd || kev
+      ? [['CVSS', <ScoreFact score={nvd?.score ?? kev?.cvss} severity={nvd?.severity} scoreSource={nvd?.scoreSource ?? kev?.scoreSource} nvdStatus={nvd?.nvdStatus ?? kev?.nvdStatus} />] as [string, React.ReactNode]]
       : []),
     ...(kev ? [
       ['Added to KEV', kev.dateAdded] as [string, React.ReactNode],
@@ -93,6 +109,8 @@ export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, news, watched, o
           <div className="flex flex-wrap gap-1.5 mt-2 text-[10px] font-mono font-bold uppercase">
             {kev && <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white">Known exploited (CISA KEV)</span>}
             {kev?.ransomware && <span className="px-1.5 py-0.5 rounded bg-theme-text text-theme-bg inline-flex items-center gap-1"><Skull className="w-3 h-3" /> Used by ransomware</span>}
+            {kev && <PlatformChips entry={kev} />}
+            <TrendingBadge cve={cve} signals={signals} />
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -122,35 +140,71 @@ export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, news, watched, o
         ))}
       </dl>
 
-      {exploit && (
+      {exploited.length > 0 && (
+        <div>
+          <SectionTitle>Exploited in the wild</SectionTitle>
+          <ExploitedSourceChips sources={exploited} />
+          {(firstExploited || kevLag !== undefined) && (
+            <p className="mt-2 text-[11px] font-mono text-theme-text-muted">
+              {firstExploited && <>First seen exploited <strong className="text-theme-text">{firstExploited}</strong></>}
+              {kevLag !== undefined && <> · CISA KEV listed it {kevLag} day{kevLag === 1 ? '' : 's'} later</>}
+            </p>
+          )}
+          {exploited.some((e) => e.source === 'vulncheck' || e.source === 'euvd') && (
+            <p className="mt-1 text-[10px] font-mono text-theme-text-muted">
+              Sources: {exploited.filter((e) => e.source === 'vulncheck' || e.source === 'euvd').map((e) => e.label).join(' · ')}
+            </p>
+          )}
+        </div>
+      )}
+
+      {(exploit || edb.length > 0) && (
         <div>
           <SectionTitle>Public exploit code</SectionTitle>
-          <div className="mb-2"><ExploitBadges info={exploit} /></div>
+          <div className="mb-2"><ExploitBadges info={exploit} edb={edb} /></div>
           <ul className="space-y-1 text-xs font-mono">
-            {exploit.msf?.map((m) => (
+            {exploit?.msf?.map((m) => (
               <li key={m}>
                 <a href={`https://github.com/rapid7/metasploit-framework/blob/master/modules/${m}.rb`} target="_blank" rel="noopener noreferrer" className="text-theme-accent hover:underline inline-flex items-center gap-1">
                   Metasploit: {m} <ExternalLink className="w-3 h-3" />
                 </a>
               </li>
             ))}
-            {exploit.nuclei && (
+            {exploit?.nuclei && (
               <li>
                 <a href={`https://github.com/projectdiscovery/nuclei-templates/blob/main/${exploit.nuclei}`} target="_blank" rel="noopener noreferrer" className="text-theme-accent hover:underline inline-flex items-center gap-1">
                   Nuclei detection template <ExternalLink className="w-3 h-3" />
                 </a>
               </li>
             )}
-            {exploit.pocUrls?.map((u) => (
+            {exploit?.pocUrls?.map((u) => (
               <li key={u}>
                 <a href={u} target="_blank" rel="noopener noreferrer nofollow" className="text-theme-accent hover:underline inline-flex items-center gap-1">
                   PoC: {u.replace('https://github.com/', '')} <ExternalLink className="w-3 h-3" />
                 </a>
               </li>
             ))}
-            {(exploit.pocs ?? 0) > (exploit.pocUrls?.length ?? 0) && <li className="text-theme-text-muted">…and {exploit.pocs! - exploit.pocUrls!.length} more proof-of-concept repositories</li>}
+            {exploit && (exploit.pocs ?? 0) > (exploit.pocUrls?.length ?? 0) && <li className="text-theme-text-muted">…and {exploit.pocs! - (exploit.pocUrls?.length ?? 0)} more proof-of-concept repositories</li>}
+            {edb.slice(0, 5).map((id) => (
+              <li key={id}>
+                <a href={exploitDbUrl(id)} target="_blank" rel="noopener noreferrer nofollow" className="text-theme-accent hover:underline inline-flex items-center gap-1">
+                  Exploit-DB {id} <ExternalLink className="w-3 h-3" />
+                </a>
+              </li>
+            ))}
+            {edb.length > 5 && <li className="text-theme-text-muted">+{edb.length - 5} more on Exploit-DB</li>}
           </ul>
-          <p className="mt-2 text-[10px] font-serif text-theme-text-muted">Third-party code from GitHub: review before running anything, and only against systems you're authorized to test.</p>
+          <p className="mt-2 text-[10px] font-serif text-theme-text-muted">Third-party code from GitHub and Exploit-DB: review before running anything, and only against systems you're authorized to test.</p>
+        </div>
+      )}
+
+      {timeline.length > 0 && (
+        <div>
+          <SectionTitle>Timeline</SectionTitle>
+          <CveTimelineList
+            events={timeline}
+            onOpenArticle={(id) => { const a = news.find((n) => n.id === id); if (a) onOpenArticle(a, news.slice(0, 15)); }}
+          />
         </div>
       )}
 

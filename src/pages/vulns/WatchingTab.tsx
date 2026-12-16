@@ -5,6 +5,9 @@ import {
 } from '../../services/intelligence/cveWatch';
 import { SectionTitle } from '../incidents/shared';
 import { CveButton, EpssValue } from './shared';
+import { useCveSignals } from '../../hooks/useCveSignals';
+import { ExploitedFlag, TrendingBadge } from './signals';
+import { exploitedElsewhere } from '../../services/intelligence/exploited';
 import { Eye, Plus, StarOff } from 'lucide-react';
 
 interface WatchingTabProps {
@@ -22,6 +25,7 @@ export const WatchingTab: React.FC<WatchingTabProps> = ({ watched, vulns, cveInt
   const [store, setStore] = useState<CveWatchStore | null>(null);
   const [epss, setEpss] = useState<Map<string, number>>(new Map());
   const [draft, setDraft] = useState('');
+  const signals = useCveSignals().data;
 
   useEffect(() => {
     const reload = () => { loadWatchStore().then(setStore); };
@@ -36,6 +40,8 @@ export const WatchingTab: React.FC<WatchingTabProps> = ({ watched, vulns, cveInt
     return { cve, now, changes: diffCveWatch(cve, store?.seen[cve], now) };
   }), [watched, vulns, cveIntel, articles, epss, store]);
   const changed = rows.filter((r) => r.changes.length > 0).length;
+  // Not in KEV but flagged as exploited by EUVD, VulnCheck KEV, a vendor or CISA SSVC
+  const ssvcOf = (cve: string) => (vulns?.notable.find((r) => r.id === cve) ?? vulns?.watchable?.find((r) => r.id === cve))?.ssvc;
 
   const markSeen = async () => {
     const next = await loadWatchStore();
@@ -89,7 +95,14 @@ export const WatchingTab: React.FC<WatchingTabProps> = ({ watched, vulns, cveInt
               {rows.map(({ cve, now, changes }) => (
                 <tr key={cve} className={`align-top ${changes.length ? 'bg-amber-500/5' : ''}`}>
                   <td className="py-2 pr-3"><CveButton cve={cve} onOpen={onOpenCve} /></td>
-                  <td className="py-2 pr-3">{now.kev ? <span className="px-1 rounded bg-rose-600 text-white text-[9px] font-bold uppercase">KEV {now.kevDateAdded ?? ''}</span> : <span className="text-theme-text-muted">—</span>}</td>
+                  <td className="py-2 pr-3">
+                    {now.kev
+                      ? <span className="px-1 rounded bg-rose-600 text-white text-[9px] font-bold uppercase">KEV {now.kevDateAdded ?? ''}</span>
+                      : exploitedElsewhere(cve, signals, ssvcOf(cve))
+                        ? <ExploitedFlag cve={cve} signals={signals} ssvc={ssvcOf(cve)} inKev={false} />
+                        : <span className="text-theme-text-muted">—</span>}
+                    <span className="block mt-0.5"><TrendingBadge cve={cve} signals={signals} /></span>
+                  </td>
                   <td className="py-2 pr-3"><EpssValue epss={now.epss} /></td>
                   <td className="py-2 pr-3 text-theme-text-muted">{now.articleIds.length || ''}</td>
                   <td className="py-2 pr-3">

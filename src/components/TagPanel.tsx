@@ -3,7 +3,8 @@ import { Article, VulnData, OpenArticle } from '../types';
 import { cleanTag, dailyCounts, tagMatches, TagVuln } from '../services/intelligence/tags';
 import { formatRelativeTime } from '../utils/date';
 import { SectionTitle } from '../pages/incidents/shared';
-import { CveButton, SeverityPill, StatCards } from '../pages/vulns/shared';
+import { CveButton, StatCards } from '../pages/vulns/shared';
+import { ScoredPill } from '../pages/vulns/signals';
 import { SeverityBadge } from './Common/ThreatBadges';
 import { PanelCloseButton, SidePanel } from './Common/SidePanel';
 import { DailyBars } from './charts/DailyBars';
@@ -52,7 +53,7 @@ const VulnRows: React.FC<{ vulns: TagVuln[]; onOpenCve: (cve: string) => void }>
           <li key={v.cve} className="lift -mx-2 px-2 py-2 rounded space-y-0.5">
             <div className="flex flex-wrap items-center gap-2 font-mono">
               <CveButton cve={v.cve} onOpen={onOpenCve} />
-              <SeverityPill severity={v.severity} score={v.score} />
+              <ScoredPill score={v.score} severity={v.severity} scoreSource={v.scoreSource} nvdStatus={v.nvdStatus} />
               {v.kev && <span className="px-1 rounded bg-rose-600 text-white text-[9px] font-bold uppercase">KEV</span>}
               {v.ransomware && <Skull className="w-3 h-3 text-rose-500" aria-label="Used by ransomware" />}
               <span className="ml-auto text-theme-text-muted" title={v.kev ? 'Added to KEV' : 'Published'}>{v.date.slice(0, 10)}</span>

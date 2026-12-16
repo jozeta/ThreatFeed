@@ -2,12 +2,20 @@ import React, { useMemo } from 'react';
 import { Article, OpenArticle } from '../../types';
 import { useSettings } from '../../context/SettingsContext';
 import { useVulns } from '../../hooks/useVulns';
+import { useFeeds } from '../../context/FeedContext';
+import { useCveSignals } from '../../hooks/useCveSignals';
+import { usePlatforms } from '../../hooks/usePlatforms';
 import { articlesByCve } from './shared';
 import { CvePanel } from './CvePanel';
 
 /** The CVE panel (?cve=…), mounted once by the app over any page; vulns.json only loads once one is opened */
 export const CvePanelHost: React.FC<{ cve: string; articles: Article[]; onOpenArticle: OpenArticle; onClose: () => void }> = ({ cve, articles, onOpenArticle, onClose }) => {
   const vulns = useVulns();
+  // Exploitation flags, Exploit-DB IDs and trending (cve-signals.json) and Apple/Android fixes (platforms.json) load
+  // with the first panel; Patch Tuesday data is used only when another view already loaded it
+  const signals = useCveSignals().data;
+  const platforms = usePlatforms().data;
+  const { msrc } = useFeeds();
   const { settings, updateSettings } = useSettings();
   const watched = settings.watchedCves;
   const news = useMemo(() => articlesByCve(articles).get(cve) ?? [], [articles, cve]);
@@ -15,6 +23,9 @@ export const CvePanelHost: React.FC<{ cve: string; articles: Article[]; onOpenAr
     <CvePanel
       cve={cve}
       vulns={vulns}
+      signals={signals}
+      platforms={platforms}
+      msrc={msrc}
       news={news}
       watched={watched.includes(cve)}
       onToggleWatch={() => updateSettings({ watchedCves: watched.includes(cve) ? watched.filter((c) => c !== cve) : [...watched, cve] })}

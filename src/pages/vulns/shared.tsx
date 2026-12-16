@@ -89,15 +89,16 @@ export const CveButton: React.FC<{ cve: string; onOpen: (cve: string) => void }>
   <button onClick={() => onOpen(cve)} className="font-mono font-bold text-theme-accent hover:underline whitespace-nowrap">{cve}</button>
 );
 
-/** Compact markers for public exploit code: Metasploit module, Nuclei template, GitHub PoCs */
-export const ExploitBadges: React.FC<{ info?: ExploitInfo }> = ({ info }) => {
-  if (!info) return null;
+/** Compact markers for public exploit code: Metasploit module, Nuclei template, GitHub PoCs, Exploit-DB entries (`edb`) */
+export const ExploitBadges: React.FC<{ info?: ExploitInfo; edb?: number[] }> = ({ info, edb }) => {
+  if (!info && !edb?.length) return null;
   const badge = 'inline-block px-1 rounded text-[9px] font-bold uppercase whitespace-nowrap';
   return (
     <span className="inline-flex flex-wrap gap-1 align-middle">
-      {info.msf?.length ? <span className={`${badge} bg-rose-600 text-white`} title={`Metasploit: ${info.msf.join(', ')}`}>MSF</span> : null}
-      {info.nuclei ? <span className={`${badge} bg-violet-600 text-white`} title={`Nuclei template: ${info.nuclei}`}>Nuclei</span> : null}
-      {info.pocs ? <span className={`${badge} bg-theme-text text-theme-bg`} title={`${info.pocs} proof-of-concept repositories on GitHub`}>PoC {info.pocs > 1 ? `×${info.pocs}` : ''}</span> : null}
+      {info?.msf?.length ? <span className={`${badge} bg-rose-600 text-white`} title={`Metasploit: ${info.msf.join(', ')}`}>MSF</span> : null}
+      {info?.nuclei ? <span className={`${badge} bg-violet-600 text-white`} title={`Nuclei template: ${info.nuclei}`}>Nuclei</span> : null}
+      {info?.pocs ? <span className={`${badge} bg-theme-text text-theme-bg`} title={`${info.pocs} proof-of-concept repositories on GitHub`}>PoC {info.pocs > 1 ? `×${info.pocs}` : ''}</span> : null}
+      {edb?.length ? <span className={`${badge} bg-amber-600 text-white`} title={`${edb.length} Exploit-DB entr${edb.length === 1 ? 'y' : 'ies'}`}>EDB{edb.length > 1 ? ` ×${edb.length}` : ''}</span> : null}
     </span>
   );
 };

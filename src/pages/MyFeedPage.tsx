@@ -13,7 +13,8 @@ import { ListThumbnailView } from '../components/Layouts/ListThumbnailView';
 import { EmptyState } from '../components/Common/EmptyState';
 import { EntityLink, EntityText } from '../components/EntityText';
 import { LoadMoreButton } from '../components/Common/LoadMoreButton';
-import { ExploitBadges, SeverityPill } from './vulns/shared';
+import { ExploitBadges } from './vulns/shared';
+import { ScoredPill } from './vulns/signals';
 import { formatRelativeTime } from '../utils/date';
 import { countryName, groupDisplayName } from '../utils/countries';
 import { Inbox, CheckCheck, SlidersHorizontal, Newspaper, ShieldAlert, Skull } from 'lucide-react';
@@ -48,6 +49,9 @@ function cveFacts(cve: string, vulns: VulnData | null) {
     product: kev?.product,
     score,
     severity: record?.severity,
+    // Who scored it follows whichever record the score came from
+    scoreSource: kev?.cvss !== undefined ? kev.scoreSource : record?.scoreSource,
+    nvdStatus: kev?.cvss !== undefined ? kev.nvdStatus : record?.nvdStatus ?? kev?.nvdStatus,
     exploit: vulns?.exploits?.[cve],
   };
 }
@@ -76,7 +80,7 @@ const VulnRow: React.FC<{ row: AlertRow; vulns: VulnData | null; onOpen: () => v
         <RuleLabels row={row} />
       </div>
       <div className="flex items-center gap-3 flex-shrink-0 font-mono text-xs text-theme-text-muted">
-        {facts.score !== undefined && <SeverityPill severity={facts.severity} score={facts.score} />}
+        {facts.score !== undefined && <ScoredPill score={facts.score} severity={facts.severity} scoreSource={facts.scoreSource} nvdStatus={facts.nvdStatus} />}
         <time>{formatRelativeTime(row.firstMatchedAt)}</time>
       </div>
     </article>
