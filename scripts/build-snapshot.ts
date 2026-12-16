@@ -41,6 +41,7 @@ const { ECOSYSTEMS } = await import('../src/services/packages/ecosystems');
 const { buildPopular, decodePopular } = await import('../src/services/packages/popular');
 const { readPrevious, decodePreviousSnapshot, decodePreviousIntel, decodePreviousKev, pickKev, hasActorsData, hasMsrcData } = await import('../src/services/snapshotCarryOver');
 const { npmHighImpact, npmTopDependents, npmTopDownloads } = await import('npm-high-impact');
+const { loadPlatforms } = await import('./sources/platforms');
 type Feed = import('../src/types').Feed;
 type FeedHealth = import('../src/types').FeedHealth;
 type Article = import('../src/types').Article;
@@ -848,6 +849,8 @@ const ecoAdvisoriesPromise = (async () => {
 })();
 const popularPromise = buildPopularNames();
 const npmMalwarePromise = fetchNpmMalware();
+// Apple releases (SOFA), Android bulletins (OSV) and end-of-support data, each refreshed when due: data/platforms.json
+const platformsPromise = loadPlatforms(PREVIOUS_BASE, url => getJson(url, 60000), report);
 const { feeds, results } = await fetchFeeds();
 const articles = results.flatMap(r => r.articles);
 const feedHealth = Object.fromEntries(results.map(r => [r.health.feedId, r.health]));
@@ -862,6 +865,7 @@ const watchable = (nvd?.cache.records ?? []).filter(r => (r.score ?? 0) >= 7 && 
 
 // The npm advisories' CVEs get fresh EPSS scores at most daily (epssAt); between refreshes they keep theirs
 const [npm, npmMalware, ecoFetches, popular] = await Promise.all([npmPromise, npmMalwarePromise, ecoAdvisoriesPromise, popularPromise]);
+const platforms = await platformsPromise;
 const npmRecentFrom = new Date(Date.now() - NPM_RECENT_DAYS * DAY_MS).toISOString();
 const npmEpssCves = npm && hoursSince(npm.previous?.epssAt) >= 24
   ? [...npm.reviewed, ...(npm.previous?.recent ?? [])].filter(a => a.published >= npmRecentFrom || a.updated >= npmRecentFrom).flatMap(a => a.cves)
@@ -1191,6 +1195,7 @@ for (const eco of OTHER_ECOSYSTEMS) {
 }
 const popularJson = JSON.stringify(popular);
 writeFileSync(POPULAR_OUT, popularJson);
+if (platforms.json) writeFileSync(resolve(root, 'public/data/platforms.json'), platforms.json);
 
 const healthy = results.filter(r => r.health.status === 'healthy').length;
 const mb = (s: string) => `${(s.length / 1e6).toFixed(2)} MB`;
@@ -1228,5 +1233,6 @@ console.log(`Popular names: ${popular.npm.allow.length} npm (${popular.npm.targe
 console.log(npmMalware
   ? `npm malware: ${npmMalware.data.entries.length} packages (${new Set(npmMalware.data.entries.map(m => m[0])).size} advisories, ${NPM_MALWARE_DAYS}d), ${npmMalware.requests} GitHub requests, ${(npmMalwareJson.length / 1024).toFixed(0)} KB, ${gzKb(npmMalwareJson).toFixed(0)} KB gzipped${gzKb(npmMalwareJson) > 600 ? ' (over the 600 KB gzipped budget)' : ''}`
   : `npm malware: not written (${sources.find(x => x.id === 'npm-malware')?.detail ?? 'no data'})`);
+console.log(platforms.summary);
 console.log(`Sources: ${sources.map(x => `${x.id}=${x.status}`).join(' ')}`);
 for (const r of results.filter(r => r.health.status !== 'healthy')) console.log(`  ✗ ${r.health.feedId}: ${r.health.status} ${r.health.errorMessage ?? ''}`);

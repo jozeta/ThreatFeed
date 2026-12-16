@@ -1,0 +1,87 @@
+{
+ "schema_version": "1.2.1",
+ "generated_at": "2026-12-16T01:10:51+00:00",
+ "last_modified": "2026-12-16T00:07:42+00:00",
+ "result": {
+  "name": "ios",
+  "label": "Apple iOS",
+  "releases": [
+   {
+    "name": "27",
+    "codename": null,
+    "label": "27",
+    "releaseDate": "2026-09-14",
+    "isLts": false,
+    "ltsFrom": null,
+    "isEoas": false,
+    "eoasFrom": null,
+    "isEol": false,
+    "eolFrom": null,
+    "isMaintained": true,
+    "latest": {
+     "name": "27.3",
+     "date": "2026-12-14",
+     "link": "https://developer.apple.com/documentation/ios-ipados-release-notes/ios-ipados-27-release-notes"
+    },
+    "custom": null
+   },
+   {
+    "name": "26",
+    "codename": null,
+    "label": "26",
+    "releaseDate": "2025-09-15",
+    "isLts": false,
+    "ltsFrom": null,
+    "isEoas": true,
+    "eoasFrom": "2026-09-14",
+    "isEol": false,
+    "eolFrom": null,
+    "isMaintained": true,
+    "latest": {
+     "name": "26.7.4",
+     "date": "2026-12-14",
+     "link": "https://developer.apple.com/documentation/ios-ipados-release-notes/ios-ipados-26-release-notes"
+    },
+    "custom": null
+   },
+   {
+    "name": "17",
+    "codename": null,
+    "label": "17",
+    "releaseDate": "2023-09-18",
+    "isLts": false,
+    "ltsFrom": null,
+    "isEoas": true,
+    "eoasFrom": "2024-09-16",
+    "isEol": true,
+    "eolFrom": "2025-05-13",
+    "isMaintained": false,
+    "latest": {
+     "name": "17.7.7",
+     "date": "2025-05-13",
+     "link": "https://developer.apple.com/documentation/ios-ipados-release-notes/ios-ipados-17-release-notes"
+    },
+    "custom": null
+   },
+   {
+    "name": "5",
+    "codename": null,
+    "label": "5",
+    "releaseDate": "2011-10-12",
+    "isLts": false,
+    "ltsFrom": null,
+    "isEoas": true,
+    "eoasFrom": "2012-09-19",
+    "isEol": true,
+    "eolFrom": "2012-11-01",
+    "isMaintained": false,
+    "latest": {
+     "name": "5.1.1",
+     "date": "2012-05-07",
+     "link": "https://support.apple.com/102998"
+    },
+    "custom": null
+   }
+  ]
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "AppVersions": [
+  {
+   "AppVersion": "Safari 27",
+   "SecurityReleases": [
+    {
+     "UpdateName": "Safari 27.3",
+     "ProductName": "Safari",
+     "ProductVersion": "27.3",
+     "ReleaseDate": "2026-12-14T00:00:00Z",
+     "ReleaseType": "Safari",
+     "SecurityInfo": "https://support.apple.com/en-us/150149",
+     "CVEs": {
+      "CVE-2026-125350": {
+       "NISTURL": "https://nvd.nist.gov/vuln/detail/CVE-2026-125350",
+       "ActivelyExploited": true,
+       "InKEV": true
+      },
+      "CVE-2026-132361": {},
+      "CVE-2026-132374": {}
+     },
+     "ActivelyExploitedCVEs": [
+      "CVE-2026-125350"
+     ],
+     "UniqueCVEsCount": 31
+    }
+   ]
+  }
+ ]
+}
