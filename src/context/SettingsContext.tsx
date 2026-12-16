@@ -117,6 +117,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   sectionsEnabled: false,
   alertRules: createBuiltInRules(false, new Date()),
   alertGapHours: 1,
+  noRemoteImages: false,
 };
 
 /** Cleans and validates settings read from IndexedDB (or a restored backup) and runs the changed-defaults migrations */
@@ -161,6 +162,7 @@ export function loadSavedSettings(saved: UserSettings): UserSettings {
     alertRules: migrateAlertRules(saved, new Date()),
     alertGapHours: (ALERT_GAP_OPTIONS as readonly number[]).includes(saved.alertGapHours as number) ? saved.alertGapHours : 1,
     syncLog: cleanSyncLog(saved.syncLog),
+    noRemoteImages: saved.noRemoteImages === true,
   };
   // Changed defaults move only settings still at the old default; a missing version (old install, backup) counts as 0
   const savedDefaultsVersion = typeof saved.defaultsVersion === 'number' ? saved.defaultsVersion : 0;

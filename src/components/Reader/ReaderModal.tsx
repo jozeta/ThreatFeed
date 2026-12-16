@@ -4,6 +4,7 @@ import { useFeeds } from '../../context/FeedContext';
 import { useSettings } from '../../context/SettingsContext';
 import { formatFullDateTime } from '../../utils/date';
 import { ArticleImage } from '../Common/ArticleImage';
+import { displayImageUrl, IMAGE_WIDTH } from '../../services/images';
 import { SeverityBadge, WatchlistBadge, CveChip, StackBadge } from '../Common/ThreatBadges';
 import { downloadText, iocsToCsv, iocsToStix } from '../../services/intelligence/iocExport';
 import { extractIOCs } from '../../services/intelligence/iocExtractor';
@@ -100,7 +101,9 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
   }, [article, content]);
 
   // Content is sanitized at ingest; sanitizing again at render is cheap insurance for raw HTML (shard text comes off the network)
-  const safeContent = useMemo(() => sanitizeHtml(content), [content]);
+  // With "No remote images" on, the article's <img> elements are dropped here, before React puts the HTML in the page
+  const allowImages = !settings.noRemoteImages;
+  const safeContent = useMemo(() => sanitizeHtml(content, { allowImages }), [content, allowImages]);
   // Names in the article open their panels: linked in the DOM after React has put the sanitized HTML there
   const contentRef = useRef<HTMLDivElement>(null);
   useLinkedHtml(contentRef, safeContent);
@@ -416,7 +419,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
           </h1>
 
           {/* Hero Image */}
-          {article.image && (
+          {displayImageUrl(article.image, IMAGE_WIDTH.hero, settings.noRemoteImages, window.location.origin) && (
             <div className="mb-8 rounded-lg overflow-hidden border border-theme-border/60">
               <ArticleImage
                 src={article.image}
@@ -424,6 +427,8 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                 sourceName={article.sourceName}
                 category={article.categories[0] || 'Security'}
                 aspectClass="aspect-[16/9] max-h-[460px]"
+                targetWidth={IMAGE_WIDTH.hero}
+                placeholder={false}
               />
             </div>
           )}
