@@ -75,13 +75,14 @@ describe('rankByCorroboration', () => {
 });
 
 describe('ranking cost', () => {
-  it('clusters and ranks 4000 articles in well under a frame budget', () => {
+  // About 70 ms on a laptop; the limit only catches an accidental quadratic step, not load on a busy CI runner
+  it('clusters and ranks 4000 articles without a pathological slowdown', () => {
     const articles = makeArticles(4000, 7);
     const t0 = performance.now();
     const counts = corroborationCounts(clusterArticles(articles));
     rankByCorroboration(articles, { importance: () => 2, sources: counts, now });
     const ms = performance.now() - t0;
     console.info(`corroboration ranking, 4000 articles: ${ms.toFixed(1)} ms`);
-    expect(ms).toBeLessThan(200);
+    expect(ms).toBeLessThan(1500);
   });
 });
