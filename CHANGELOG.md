@@ -6,6 +6,24 @@ The project has no tagged releases yet, so changes before 1.0.1 are grouped by d
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-16
+
+- Apple tab: Apple security releases by day from SOFA (`data/platforms.json`, refreshed at most every 4 hours), with "Exploited (Apple)" and "In CISA KEV" kept apart, Background Security Improvements marked "(a)", an OS filter and end-of-support badges from endoflife.date
+- Android tab: Android Security Bulletins and Pixel Update Bulletins by month from OSV (daily, 24 months), with counts by severity, type and component, critical and KEV-listed CVEs, and a note on short months
+- My devices tab: an Apple OS version or Android patch level lists the exploited and critical CVEs fixed after it and the update to install; up to 10 saved devices (`myDevices`), kept in local backups but never sent to Gist sync
+- CVE signals (`data/cve-signals.json`): exploited flags from EUVD, VulnCheck KEV (needs the optional `VULNCHECK_API_KEY` secret), MSRC and Chrome Releases; Exploit-DB IDs; Intruder cvemon trending. The CVE panel shows an Exploited section with source chips, first-seen date and KEV lag, Exploit-DB links and a timeline (audit FEAT-006); CVE rows get Exploited and Trending markers, and the Exploit prediction tab a Trending CVEs list
+- CVSS scores show their source (NVD or CNA) and NVD's analysis status; the first data run with an older NVD cache refetches it once to record this
+- KEV tab: Android, Apple and Chrome chips and a platform filter (`kevPlatform`)
+- Front page: sections rank stories by corroboration (distinct sources) with an 18-hour half-life, and lead cards show "+N sources" with clustering off
+- Briefing: Weekly mode (`?span=week`) with the most-covered stories and the week's KEV additions; new weekly RSS feed `data/feeds/weekly.xml`
+- Alert rules: ransomware victim rules by country, sector and group, with a My Feed tab (audit FEAT-008)
+- 44 new default feeds, among them the new categories Mobile Security, Swedish Tech and Gadgets; GSMArena and 9to5Toys move to Gadgets; Malpedia items are dated from their description
+- Defaults: Gadgets, Consumer Tech and Swedish Tech are kept off the front page (Consumer Tech is no longer turned off app-wide); existing installs move only if they never changed those settings
+- Feed Health lists the default feeds the snapshot couldn't fetch (every visitor fetches those live), and the data job logs them as a warning
+- Images: smaller renditions from image servers that support them and a fix for HTML-escaped `&` in image URLs; new **No remote images** setting; images in article text load lazily without a referrer
+- Removed the demo seed articles and their stock-photo requests
+- Dependencies: `npm audit fix` for dev-only alerts (cross-spawn, minimatch, ws); `fflate` (dev) unpacks the OSV archive in the data job
+
 ## 1.0.2 - 2026-12-15
 
 - Data job: a previous `snapshot.json` or `ransomware.json` that can't be read (anything but a 404) is retried, and if it still fails that file isn't written this run, so the 90-day victim history and per-group intel are no longer truncated for good; the deploy restores the published `snapshot`, `ransomware`, `vulns` and `nvd-cache` files when they are missing

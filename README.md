@@ -12,17 +12,17 @@ Inspired by the editorial elegance, typography, and usability of **Newsify for i
 </tr>
 </table>
 
-Version: **1.0.2**
+Version: **1.1.0**
 
-## What's new in 1.0.2
+## What's new in 1.1.0
 
-Fixes from a full bug check:
-
-- The data job no longer loses the ransomware history, or publishes an empty KEV list or empty actor/Patch Tuesday files, when a read or download fails.
-- Backups and Gist sync validate every article state field; removing a custom feed syncs to your other devices, and the same feed added twice is kept once; old read states are pruned.
-- A proxy's `Retry-After` is honoured, and one site's rate limit can no longer close a shared proxy for every feed.
-- Reader Next/Prev follow the list you opened the article from, and Back closes the reader; Unread no longer sticks after Back.
-- Alert notifications work on Android; the System theme follows the OS; smaller fixes to Feed Health, item links and dates, the NVD chart and Patch Tuesday at phone width.
+- **Apple and Android patch views**: two new Vulnerabilities tabs list Apple security releases by day (from SOFA) and Android/Pixel bulletins by month (from OSV). Apple's own "may have been exploited" note and CISA KEV listing are shown apart, and older OS lines get an end-of-support badge (endoflife.date).
+- **My devices**: enter an iOS/macOS version or an Android patch level to see which exploited and critical CVEs are fixed in later updates, and which update to install. It all runs in your browser, and saved devices never go to Gist sync.
+- **Where a judgement comes from**: every CVSS score says whether NVD or the vendor (CNA) scored it. "Exploited" now combines CISA KEV, SSVC, the EU vulnerability database (EUVD), VulnCheck KEV (when configured), Microsoft, Apple and Chrome, with source chips, a first-seen date and the KEV lag.
+- **More exploit signals**: Exploit-DB IDs, a Trending badge and list (Intruder cvemon), Android/Apple/Chrome chips and filter on KEV, and a timeline per CVE (published, exploited, KEV, patched, news).
+- **Front page**: stories covered by more sources rank higher, with "+N sources"; a **Weekly** briefing and a weekly RSS feed; ransomware victim alert rules by country, sector or group.
+- **44 new feeds** in three new categories (Mobile Security, Swedish Tech, Gadgets) and the existing ones. Gadget news (Gadgets, Consumer Tech, Swedish Tech) is kept off the front page by default but has its own tabs.
+- **Lighter and more private**: article images are requested at the size they're shown (about 80% fewer bytes on the images measured), a **No remote images** setting stops third-party image requests, and the old demo articles (with their stock-photo requests) are gone.
 
 Older changes: see [CHANGELOG.md](CHANGELOG.md).
 
@@ -50,15 +50,19 @@ Older changes: see [CHANGELOG.md](CHANGELOG.md).
 
 ### 3. Established Security Feeds Configuration
 Pre-configured with curated, verified security feeds organized by category:
-- **Security News**: The Hacker News, Krebs on Security, SANS Internet Storm Center, BleepingComputer, SecurityWeek, Dark Reading, Help Net Security.
-- **Vulnerabilities**: CISA Advisories and Alerts (KEV additions), Google Project Zero, PortSwigger Web Security Research, Exploit-DB, ZDI, MSRC; national CERTs (CERT/CC, CERT-SE, NCSC-NL, CERT-EU, Canadian Centre for Cyber Security, JPCERT/CC); vendor PSIRTs (Cisco, Fortinet, Palo Alto Networks); Ubuntu and Debian security notices, Chrome Releases, Wordfence and Horizon3.ai, NCSC UK, CISA ICS Advisories.
+- **Security News**: The Hacker News, Krebs on Security, SANS Internet Storm Center, BleepingComputer, SecurityWeek, Dark Reading, Help Net Security, The CyberWire, Computer Weekly, The Cyber Express, Metacurity, this week in security.
+- **Malware & supply chain** (added in 1.1.0): Socket.dev, AhnLab ASEC, Seqrite Labs, Malpedia Library; GreyNoise and Cyble under Threat Intelligence.
+- **Vulnerabilities**: CISA Advisories and Alerts (KEV additions), Google Project Zero, PortSwigger Web Security Research, Exploit-DB, ZDI, MSRC, Rapid7, Red Hat, Oracle Critical Patch Updates, ProjectDiscovery; national CERTs (CERT/CC, CERT-SE, CERT-FR, CERT Polska, NCSC-FI, NCSC-NL, CERT-EU, Canadian Centre for Cyber Security, JPCERT/CC); vendor PSIRTs (Cisco, Fortinet, Palo Alto Networks); Ubuntu and Debian security notices, Chrome Releases, Wordfence and Horizon3.ai, NCSC UK, CISA ICS Advisories.
 - **Threat Intelligence**: Cisco Talos, Microsoft Security, SentinelOne Labs, Securelist (Kaspersky), Sekoia.io, Group-IB, Proofpoint Threat Insight, Trend Micro Research, Bitdefender Labs, BushidoToken.
 - **Malware Research**: Malwarebytes Labs, ESET WeLiveSecurity, Sophos X-Ops, Malware Traffic Analysis, Didier Stevens, Hexacorn, Emsisoft.
 - **Red Team & Offensive Tradecraft**: SpecterOps, Bishop Fox.
 - **Blue Team & Detection Engineering**: Huntress, Elastic Security Labs, Windows Incident Response, Inversecos, Invictus IR, AboutDFIR, DFIR Diva, Arctic Wolf Labs.
 - **Cloud & Research**: Wiz, Datadog Security Labs, Sysdig, AWS Security Blog, Google Cloud Security Blog, Cloudflare Blog.
 - **CISO & Leadership**: Resilient Cyber, tl;dr sec.
-- **Platform Ecosystems**: The Keyword (Google), Google Workspace Updates, Android Developers Blog, Apple Newsroom, Apple Developer News, The Eclectic Light Company, Michael Tsai, Windows Blog.
+- **Mobile Security**: ThreatFabric, Moonlock, Jamf Threat Labs, Amnesty Security Lab, Mobile Hacker.
+- **Privacy & Policy**: Citizen Lab, EFF, 404 Media, TorrentFreak.
+- **Swedish Tech** and **Gadgets** (off the front page by default): Computer Sweden, Swedroid, Macworld Sverige, SweClockers, M3, PC för Alla; Liliputing, Gizmochina, Gadgets360, PhoneArena, Neowin, GSMArena, 9to5Toys.
+- **Platform Ecosystems**: SamMobile, MacStories, Daring Fireball, Der Flounder, Android Headlines, GrapheneOS releases, SOFA (Apple security releases), The Keyword (Google), Google Workspace Updates, Android Developers Blog, Apple Newsroom, Apple Developer News, The Eclectic Light Company, Michael Tsai, Windows Blog.
 - **Microsoft Admin & IT**: Office 365 for IT Pros, Practical 365, Born's Tech and Windows World, AskWoody, 4sysops, Petri IT Knowledgebase.
 - **General Tech**: LWN.net, Phoronix, GitHub Blog, Kubernetes Blog, Hacker News front page.
 
@@ -88,7 +92,7 @@ Pre-configured with curated, verified security feeds organized by category:
 - Optional auto-refresh (15 min to 3 h). A per-feed cooldown (default 1 h) skips feeds that were fetched successfully within that window; manual refresh always fetches everything. Auto-refresh pauses while the tab is in the background and catches up when you return, unless the tab can send desktop notifications (permission granted and an enabled alert rule with 🔔), in which case it keeps refreshing so alerts still fire.
 - Requests to public proxies are paced and shared across all fetch workers: an HTTP 429 pauses that proxy for every worker (honouring `Retry-After`, otherwise exponential backoff with jitter) and the feed is retried up to 3 times.
 - Articles appear while a refresh is still running (merged about once a second) instead of after the slowest feed.
-- Individual retry buttons for every feed, plus a Feed Health page with per-gateway diagnostics and latency probes. Each feed shows when it was last updated and how (**GitHub Action** snapshot, a proxy, or a direct fetch), failed feeds show their last attempt and last success, and a status card shows how old the server snapshot is and when the next one is due.
+- Individual retry buttons for every feed, plus a Feed Health page with per-gateway diagnostics and latency probes. Each feed shows when it was last updated and how (**GitHub Action** snapshot, a proxy, or a direct fetch), failed feeds show their last attempt and last success, and a status card shows how old the server snapshot is and when the next one is due. Default feeds the snapshot couldn't fetch are listed separately, since every visitor fetches those live.
 
 ### 6. Distraction-Free Article Reader
 - Dedicated reading view with full typography controls.
@@ -100,7 +104,7 @@ Pre-configured with curated, verified security feeds organized by category:
 ### 7. Instant Search, Combinable Filters & Sorting
 - Client-side full-text search (MiniSearch) across titles, summaries, sources, tags, CVEs and authors: ranked, prefix-matching and typo-tolerant (`ransomwar atack` still finds ransomware attacks). Sort by **Relevance** while searching, and star a query to keep it as a **saved search**.
 - **Mute rules**: muted keywords hide articles everywhere (bookmarks excepted), and whole categories can be left off the newspaper front page (Settings → Mute Rules).
-- **Categories in use** (Settings → Intelligence): turn news categories off for the whole app, including tabs, search, Briefing, trends, alerts and TV mode. Consumer Tech, Swedish (Feber) and Tech Guides & How-To are off by default. Bookmarks are kept, and at least one category stays on.
+- **Categories in use** (Settings → Intelligence): turn news categories off for the whole app, including tabs, search, Briefing, trends, alerts and TV mode. Swedish (Feber) and Tech Guides & How-To are off by default. Gadgets, Consumer Tech and Swedish Tech are on but left off the newspaper front page by default (Settings → Mute Rules). Bookmarks are kept, and at least one category stays on.
 - Unread counts per category in the category menu, and per feed on the Sources page.
 - Combinable filters:
   - Category (Security News, Threat Intel, Vulnerabilities, Malware, Red Team, Blue Team, Research)
@@ -117,6 +121,7 @@ Pre-configured with curated, verified security feeds organized by category:
 - **Light Mode Palette**: Crisp print editorial aesthetic.
 - **Custom Accents**: Crimson, Amber, Emerald, Cyber Cyan, Electric Blue, Violet, or custom hex picker.
 - **Newspaper Customizer**: Spacing (compact, comfortable, spacious), borders (none, subtle, strong), image sizing, and typography scale.
+- **Images**: article images are requested at the size they are shown where the publisher's image server supports it (WordPress, Foundry, Ghost, Blogger and others), falling back to the original. **No remote images** (Settings, default off) shows placeholders instead and strips images from article text before it is displayed, so no third-party image server is contacted.
 
 ### 9. Keyboard Navigation Shortcuts
 - <kbd>r</kbd> : Refresh all enabled feeds
@@ -145,7 +150,7 @@ Every article is enriched in the browser while its feed is parsed, and the resul
 
 ### 12. Intelligence Views
 - **Article text** is not part of the main snapshot: the reader loads it per day when you open a story (see Data files), so first load is smaller; bookmarked stories keep their text.
-- **Daily Briefing** tab: the last 24 hours (or 3 / 7 days) in one page: critical and high severity stories, watchlist hits, stories about your stack, CVEs newly added to CISA KEV, **vulnerabilities in your stack** (new KEV entries, critical CVEs and GitHub advisories matching your My Stack products), ransomware leak-site activity by group, and trending entities. Copy or download it as Markdown, copy it as rich text (HTML, for mail and documents) or download it as an HTML file.
+- **Daily Briefing** tab (with a **Weekly** mode, `#/briefing?span=week`: the most-covered stories of the week, the week's KEV additions and ransomware activity): the last 24 hours (or 3 / 7 days) in one page: critical and high severity stories, watchlist hits, stories about your stack, CVEs newly added to CISA KEV, **vulnerabilities in your stack** (new KEV entries, critical CVEs and GitHub advisories matching your My Stack products), ransomware leak-site activity by group, and trending entities. Copy or download it as Markdown, copy it as rich text (HTML, for mail and documents) or download it as an HTML file.
 - **Ransomware & Breaches** tab, built from structured data in the snapshot:
   - **Leak-site victims** from the [Ransomware.live](https://www.ransomware.live) API (90 days, accumulated across snapshot runs): a daily activity chart, filters by period, group, country, sector and text, quick chips for your own country and the Nordics, a "publicly reported" badge and filter for victims also named in press reports or breach notices, newly appeared and gone-quiet groups, top groups / sectors / countries, and a panel per group. The panel shows its profile, first-seen date and aliases, tactics and techniques with tools (Ransomware.live), its MITRE ATT&CK entry, the CVEs it is known to exploit (from its documented TTPs, CISA #StopRansomware advisories and news coverage, linked to the Vulns page), known ransom payments, victims and coverage in your feeds. Links go to Ransomware.live, never to the leak sites themselves.
   - **Groups**: every group in the collected history, sortable by activity (7 / 30 days), growth or first-seen date, with a 13-week trend line, what it targets most, leak-site status (sites online, as counts only) and which intel exists for it. The group panel adds rank, trend and change versus the previous 30 days, CISA #StopRansomware advisories, vendor tracking names and research write-ups from [Malpedia](https://malpedia.caad.fkie.fraunhofer.de).
@@ -167,6 +172,10 @@ Every article is enriched in the browser while its feed is parsed, and the resul
   - **Vulnerability news**: your feeds' coverage split into exploited-in-the-wild, vendor & CERT advisories, and other vulnerability reporting, grouped by story.
   - **Watching**: star a CVE in its panel (or add it by ID) to follow it. After each refresh ThreatFeed checks whether it was added to KEV, whether its EPSS jumped (live from FIRST.org) or whether new articles mention it; changes are highlighted until you mark them seen and, with the Watched CVEs rule's 🔔 on, send a desktop notification.
 - **Patch Tuesday** tab: Microsoft's monthly security updates from the MSRC API (`msrc.json`), with counts by severity and product, exploited and publicly disclosed CVEs, and a month picker.
+- **Apple** tab: Apple security releases by day from SOFA (Mac Admins Open Source, Apache-2.0): CVE counts, CVEs Apple says may have been exploited and CVEs in CISA KEV (shown apart), Background Security Improvements marked "(a)", an OS filter and end-of-support badges (endoflife.date).
+- **Android** tab: Android Security Bulletins and Pixel Update Bulletins by month from OSV (CC-BY 4.0): counts by severity, type and component, critical and KEV-listed CVEs. OSV has no exploitation flag, so "exploited" means listed in CISA KEV.
+- **My devices** tab: enter an iOS/iPadOS or macOS version, or an Android security patch level (`2026-11-01`), to list the exploited and critical CVEs fixed after it and the update that fixes them, with support status. Save up to 10 devices; they stay in this browser and in local backups, never in Gist sync.
+- **Signals on every CVE**: the score's source (NVD or the vendor's CNA, plus NVD's analysis status), an Exploited section combining CISA KEV, SSVC, EUVD (ENISA), VulnCheck KEV, Microsoft, Apple and Chrome with the first date it was seen exploited and the KEV lag, Exploit-DB links, a Trending badge from Intruder cvemon (and a Trending CVEs list on the Exploit prediction tab), and a timeline: published, exploited, added to KEV, patched, first and latest news. The KEV tab has Android / Apple / Chrome chips and a platform filter.
 - **Entity links and panels**: vendors, ransomware groups, threat actors, malware and CVEs mentioned in article text look like plain text, underline on hover and open their panel (built from `entities.json`). Panels open from any page via `?actor=`, `?malware=`, `?group=`, `?vendor=`, `?cve=` or `?tag=`; open several and the newest sits on top, with Back or <kbd>Esc</kbd> peeling them off one at a time. Actor and malware panels (from `actors.json`) show aliases, targets, tooling and coverage in your feeds, with a mentions-over-time chart from `trends.json`. Old `#/actors?actor=` links redirect and open the panel.
 - **Clickable tags**: every tag opens a panel with the matching articles and vulnerabilities and a 30-day chart.
 - **Plots**: a vendor severity-over-time scatter in vendor panels, mentions-over-time charts for actors, malware, groups and vendors, and a severity x impact heatmap on Patch Tuesday.
@@ -184,6 +193,8 @@ Every article is enriched in the browser while its feed is parsed, and the resul
   - **Briefing**: stories by category (7 d), stories per day by severity (14 d) and the most-mentioned vendors this week.
 - **Phones**: a compact toolbar keeps the first headline high on the screen; the view controls stay in the header on tabs without the Filter sheet.
 - **My Stack**: list the products you run (Settings → My Stack). Matching articles get a "Your stack" badge, rank higher within newspaper sections, and get their own briefing section.
+- **Corroboration ranking**: within newspaper sections, a story covered by more distinct sources ranks higher (importance × (1 + log2 sources), halving every 18 hours), and lead cards show "+N sources" even with clustering off. Chronological mode stays strictly newest first.
+- **Ransomware alert rules**: a third rule kind matches new leak-site victims by country (code or name), sector and group, with its own My Feed tab (`#/feed/ransomware`) and notifications like the others.
 - **My Feed and alert rules**: write your own News and Vulns rules in Settings → Alert Rules with an all/any condition builder, alongside the built-in Watchlist, My Stack (news and vulns) and Watched CVEs rules (fixed and off by default, so My Feed starts empty; enable them or turn on the bell, or duplicate one as a custom rule). The **My Feed** tab lists everything that matches an enabled rule, with NEW tags; its News and Vulns sub-tabs can be linked directly as `#/feed/news` and `#/feed/vulns`. "Add from template: my stack" adds two disabled Vulns rules (stack vendors with CVSS 9+, and stack vendors that are in KEV or have EPSS 50%+); they hold the stack as it was when added, so edit them if the stack changes. Each check sends at most one combined desktop notification, with a minimum gap of 1, 2, 3, 4, 6, 12 or 24 hours between notifications (default 1). Notifications only fire while a ThreatFeed tab is open (a background tab keeps refreshing for this purpose once notifications are allowed and a rule has the bell on); with several tabs open, one of them runs the checks. New CVEs below CVSS 7 only match when they are in KEV or mentioned in an article; public exploit data covers KEV and CVSS 7+ CVEs, EPSS covers KEV, CVSS 9+ and article-mentioned CVEs.
 
 ### 13. Sync & Resilience
@@ -219,13 +230,14 @@ Every article is enriched in the browser while its feed is parsed, and the resul
 - **Trend history**: dashboard trends are built from `stats.json` (see [Feed Snapshot](#-feed-snapshot--cve-intelligence)), so they fill in over the coming weeks. "vs last week" figures stay hidden until there is history to compare against.
 
 ### 15. RSS Feeds
-Four RSS 2.0 feeds are published by the scheduled snapshot job, so you can follow ThreatFeed from any reader. The same URLs, with copy buttons, are in the **Subscribe** section of the Sources page.
+Five RSS 2.0 feeds are published by the scheduled snapshot job, so you can follow ThreatFeed from any reader. The same URLs, with copy buttons, are in the **Subscribe** section of the Sources page.
 
 | Feed | URL | Contents | Max items |
 | --- | --- | --- | --- |
 | News | <https://jozeta.github.io/ThreatFeed/data/feeds/news.xml> | Important security stories, one per story | 100 |
 | Vulnerabilities | <https://jozeta.github.io/ThreatFeed/data/feeds/vulns.xml> | New CISA KEV entries, critical CVEs, public exploits and Patch Tuesday | 300 |
 | Ransomware | <https://jozeta.github.io/ThreatFeed/data/feeds/ransomware.xml> | Every leak-site victim (about 35 a day) and every ransomware story | 400 |
+| Weekly | <https://jozeta.github.io/ThreatFeed/data/feeds/weekly.xml> | One digest per ISO week (published Monday): the most-covered stories, new KEV entries and ransomware victims by group | 12 |
 | npm advisories | <https://jozeta.github.io/ThreatFeed/data/feeds/npm.xml> | Reviewed GitHub advisories for npm packages; links open the advisory panel (`#/vulns/npm?advisory=GHSA-…`) | 100 |
 
 - **Window**: the last 7 days, newest first, capped as above.
