@@ -6,6 +6,10 @@ The project has no tagged releases yet, so changes before 1.0.1 are grouped by d
 
 ## Unreleased
 
+## 1.1.1 - 2026-12-16
+
+- Only security categories are on by default: General Tech, Consumer Tech, Tech Guides & How-To, Platform Ecosystems, Gadgets, Swedish (Feber) and Swedish Tech start turned off. Installs whose category list is still the old default move to the new one (settings defaults step 3)
+- SOFA Apple Security Releases and GrapheneOS Releases moved from Platform Ecosystems to Mobile Security (feeds.json 1.8)
 - Data job: a week's collected stories are dropped from the feed ledger (`seen.json`) once its weekly digest is built
 
 ## 1.1.0 - 2026-12-16

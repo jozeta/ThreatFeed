@@ -1,5 +1,5 @@
 {
-  "version": "1.7",
+  "version": "1.8",
   "updatedAt": "2026-12-16T12:00:00Z",
   "_retiredFeedIdsNote": "Default feeds removed for good (broken at the source). The app removes these from existing installs; custom feeds are never touched.",
   "retiredFeedIds": [
@@ -17,6 +17,16 @@
       "id": "9to5toys",
       "from": "Consumer Tech",
       "to": "Gadgets"
+    },
+    {
+      "id": "sofa-apple-security",
+      "from": "Platform Ecosystems",
+      "to": "Mobile Security"
+    },
+    {
+      "id": "grapheneos-releases",
+      "from": "Platform Ecosystems",
+      "to": "Mobile Security"
     }
   ],
   "feeds": [
@@ -2593,7 +2603,7 @@
       "id": "grapheneos-releases",
       "name": "GrapheneOS Releases",
       "url": "https://grapheneos.org/releases.atom",
-      "category": "Platform Ecosystems",
+      "category": "Mobile Security",
       "tags": [
         "android",
         "hardened",
@@ -2605,7 +2615,7 @@
       "id": "sofa-apple-security",
       "name": "SOFA Apple Security Releases",
       "url": "https://sofafeed.macadmins.io/v1/rss_feed.xml",
-      "category": "Platform Ecosystems",
+      "category": "Mobile Security",
       "tags": [
         "apple",
         "security-releases",

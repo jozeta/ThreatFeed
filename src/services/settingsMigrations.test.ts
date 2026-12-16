@@ -106,8 +106,10 @@ describe('categories off by default', () => {
     (feedsFile.feeds as { category: string }[]).map(f => f.category)
   );
 
-  it('new installs turn two categories off and keep gadget news off the front page', () => {
-    expect(DEFAULT_SETTINGS.disabledCategories).toEqual(['Swedish (Feber)', 'Tech Guides & How-To']);
+  it('new installs keep only security categories on and gadget news off the front page', () => {
+    expect(DEFAULT_SETTINGS.disabledCategories).toEqual([
+      'General Tech', 'Consumer Tech', 'Tech Guides & How-To', 'Platform Ecosystems', 'Gadgets', 'Swedish (Feber)', 'Swedish Tech',
+    ]);
     expect(DEFAULT_SETTINGS.frontPageHiddenCategories).toEqual(['Gadgets', 'Consumer Tech', 'Swedish Tech']);
     expect(DEFAULT_FRONT_PAGE_HIDDEN).toEqual(DEFAULT_SETTINGS.frontPageHiddenCategories);
   });
@@ -143,6 +145,35 @@ describe('categories off by default', () => {
       const s = v1({ defaultsVersion: SETTINGS_DEFAULTS_VERSION, frontPageHiddenCategories: [] });
       expect(migrateDefaults(s, SETTINGS_DEFAULTS_VERSION)).toBe(s);
     });
+  });
+
+  describe('step 3', () => {
+    const v2 = (over: Partial<UserSettings> = {}) => oldInstall({ defaultsVersion: 2, ...over });
+    it('turns off the non-security categories when the list is still the version-2 default', () => {
+      const out = migrateDefaults(v2({ disabledCategories: ['Tech Guides & How-To', 'Swedish (Feber)'] }), 2);
+      expect(out.disabledCategories).toEqual(DEFAULT_DISABLED_CATEGORIES);
+    });
+    it('a version-1 default goes through step 2 to the security-only default', () => {
+      const out = migrateDefaults(oldInstall({ defaultsVersion: 1, disabledCategories: ['Consumer Tech', 'Swedish (Feber)', 'Tech Guides & How-To'] }), 1);
+      expect(out.disabledCategories).toEqual(DEFAULT_DISABLED_CATEGORIES);
+    });
+    it('keeps a disabled list the user changed', () => {
+      expect(migrateDefaults(v2({ disabledCategories: ['Swedish (Feber)'] }), 2).disabledCategories).toEqual(['Swedish (Feber)']);
+    });
+  });
+
+  it('only security categories stay on by default', () => {
+    const on = [...feedCategories].filter(c => !DEFAULT_DISABLED_CATEGORIES.includes(c)).sort();
+    expect(on).toEqual([
+      'Blue Team', 'CISO & Leadership', 'Malware', 'Microsoft Security', 'Mobile Security', 'Privacy & Policy',
+      'Red Team', 'Research', 'Security News', 'Threat Intelligence', 'Vulnerabilities',
+    ]);
+  });
+
+  it('the security feeds from Platform Ecosystems live in Mobile Security', () => {
+    const byId = new Map((feedsFile.feeds as { id: string; category: string }[]).map(f => [f.id, f.category]));
+    expect(byId.get('sofa-apple-security')).toBe('Mobile Security');
+    expect(byId.get('grapheneos-releases')).toBe('Mobile Security');
   });
 
   it('every default front page category exists in feeds.json', () => {

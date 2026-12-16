@@ -6,10 +6,18 @@ import { DEFAULT_WATCHLIST_KEYWORDS, WATCHLIST_V2_DEFAULTS } from './intelligenc
  * Version of the "changed defaults" migrations below. Bump it when adding a step. A step moves only settings that
  * are still exactly at the old default; anything the user changed is kept.
  */
-export const SETTINGS_DEFAULTS_VERSION = 2;
+export const SETTINGS_DEFAULTS_VERSION = 3;
 
-/** Categories turned off in "Categories in use" on new installs; spelled as the `category` values in public/data/feeds.json */
-export const DEFAULT_DISABLED_CATEGORIES = ['Swedish (Feber)', 'Tech Guides & How-To'];
+/**
+ * Categories turned off in "Categories in use" on new installs (everything that isn't security news); spelled as the
+ * `category` values in public/data/feeds.json
+ */
+export const DEFAULT_DISABLED_CATEGORIES = [
+  'General Tech', 'Consumer Tech', 'Tech Guides & How-To', 'Platform Ecosystems', 'Gadgets', 'Swedish (Feber)', 'Swedish Tech',
+];
+
+/** The version-2 default of the list above; step 3 only moves a list that still equals it */
+const DISABLED_CATEGORIES_V2 = ['Swedish (Feber)', 'Tech Guides & How-To'];
 
 /** The version-1 default of the list above; step 2 only moves a list that still equals it */
 const DISABLED_CATEGORIES_V1 = ['Consumer Tech', 'Swedish (Feber)', 'Tech Guides & How-To'];
@@ -52,15 +60,23 @@ const toVersion1: Step = (s) => ({
 const toVersion2: Step = (s) => ({
   ...s,
   disabledCategories: sameTerms(s.disabledCategories, DISABLED_CATEGORIES_V1)
-    ? [...DEFAULT_DISABLED_CATEGORIES]
+    ? [...DISABLED_CATEGORIES_V2]
     : s.disabledCategories,
   frontPageHiddenCategories: !Array.isArray(s.frontPageHiddenCategories) || s.frontPageHiddenCategories.length === 0
     ? [...DEFAULT_FRONT_PAGE_HIDDEN]
     : s.frontPageHiddenCategories,
 });
 
+/** Version 3: only security categories stay on; the non-security ones are turned off unless the user changed the list */
+const toVersion3: Step = (s) => ({
+  ...s,
+  disabledCategories: sameTerms(s.disabledCategories, DISABLED_CATEGORIES_V2)
+    ? [...DEFAULT_DISABLED_CATEGORIES]
+    : s.disabledCategories,
+});
+
 /** Steps in order; step N runs when the saved version is below N. Add the next one here and bump SETTINGS_DEFAULTS_VERSION. */
-const STEPS: Step[] = [toVersion1, toVersion2];
+const STEPS: Step[] = [toVersion1, toVersion2, toVersion3];
 
 /**
  * Brings settings saved at `savedVersion` (0 when unknown: old installs, backups without the field) up to the current
