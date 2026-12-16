@@ -3,6 +3,7 @@ import { EntityText } from '../EntityText';
 import { TagChip } from '../TagChip';
 import { Article } from '../../types';
 import { ArticleImage } from '../Common/ArticleImage';
+import { IMAGE_WIDTH } from '../../services/images';
 import { ArticleActions } from '../Common/ArticleActions';
 import { formatRelativeTime } from '../../utils/date';
 import { SeverityBadge, WatchlistBadge, StackBadge } from '../Common/ThreatBadges';
@@ -41,6 +42,7 @@ export const QuarterBriefArticle: React.FC<QuarterBriefArticleProps> = ({
             sourceName={article.sourceName}
             category={article.categories[0] || 'Security'}
             aspectClass="aspect-video max-h-36"
+            targetWidth={IMAGE_WIDTH.card}
           />
         </div>
       )}

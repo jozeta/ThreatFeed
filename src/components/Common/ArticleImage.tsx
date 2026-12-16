@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSettings } from '../../context/SettingsContext';
 import { getEditorialPlaceholder } from '../../utils/imagePlaceholder';
+import { displayImageUrl, IMAGE_WIDTH } from '../../services/images';
 import { ShieldAlert, Terminal, Cpu, Smartphone, Laptop, BookOpen, ShieldCheck } from 'lucide-react';
 
 interface ArticleImageProps {
@@ -10,6 +11,10 @@ interface ArticleImageProps {
   category: string;
   aspectClass?: string;
   className?: string;
+  /** Widest the image is shown (CSS px, 2x screens included): a smaller rendition is asked for where the host supports it */
+  targetWidth?: number;
+  /** false: render nothing (instead of the placeholder) when there is no image to show */
+  placeholder?: boolean;
 }
 
 export const ArticleImage: React.FC<ArticleImageProps> = ({
@@ -19,19 +24,28 @@ export const ArticleImage: React.FC<ArticleImageProps> = ({
   category,
   aspectClass = 'aspect-video',
   className = '',
+  targetWidth = IMAGE_WIDTH.card,
+  placeholder: showPlaceholder = true,
 }) => {
   const { settings } = useSettings();
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
+  // URLs that failed to load: the smaller rendition first, then the feed's own URL, then the placeholder
+  const [failed, setFailed] = useState<string[]>([]);
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
 
   // If user disabled images in settings
   if (settings.imageBehavior === 'hidden') {
     return null;
   }
 
+  const smaller = displayImageUrl(src, targetWidth, settings.noRemoteImages, window.location.origin);
+  const imageUrl = [smaller, smaller === undefined ? undefined : src].find((u): u is string => !!u && !failed.includes(u));
+  const isLoaded = loadedUrl === imageUrl;
+
+  if (!imageUrl && !showPlaceholder) return null;
+
   const placeholder = getEditorialPlaceholder(sourceName, category);
 
-  if (!src || loadFailed) {
+  if (!imageUrl) {
     const catLower = category.toLowerCase();
     return (
       <div
@@ -78,13 +92,14 @@ export const ArticleImage: React.FC<ArticleImageProps> = ({
         <div className="absolute inset-0 bg-theme-card animate-pulse" />
       )}
       <img
-        src={src}
+        key={imageUrl}
+        src={imageUrl}
         alt={alt}
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
-        onLoad={() => setIsLoaded(true)}
-        onError={() => setLoadFailed(true)}
+        onLoad={() => setLoadedUrl(imageUrl)}
+        onError={() => setFailed((list) => [...list, imageUrl])}
         className={`w-full h-full object-cover transition-all duration-500 ease-out group-hover:scale-105 ${
           isLoaded ? 'opacity-100' : 'opacity-0'
         }`}

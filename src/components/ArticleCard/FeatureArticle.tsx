@@ -3,6 +3,7 @@ import { EntityText } from '../EntityText';
 import { TagChip } from '../TagChip';
 import { Article } from '../../types';
 import { ArticleImage } from '../Common/ArticleImage';
+import { IMAGE_WIDTH } from '../../services/images';
 import { ArticleActions } from '../Common/ArticleActions';
 import { formatRelativeTime } from '../../utils/date';
 import { SeverityBadge, WatchlistBadge, CveChip, ClusterPill, StackBadge } from '../Common/ThreatBadges';
@@ -58,6 +59,7 @@ export const FeatureArticle: React.FC<FeatureArticleProps> = ({
           sourceName={article.sourceName}
           category={article.categories[0] || 'Intelligence'}
           aspectClass={orientation === 'horizontal' ? 'aspect-video sm:h-full' : 'aspect-[16/10]'}
+          targetWidth={IMAGE_WIDTH.wide}
         />
       </div>
 

@@ -114,3 +114,25 @@ describe('sanitizeStoredArticle state fields', () => {
     expect(a.bookmarkNotes).toBe('note');
   });
 });
+
+describe('sanitizeHtml images', () => {
+  it('keeps images lazy, async and without a referrer', () => {
+    const img = parse(sanitizeHtml('<p><img src="https://cdn.example.com/a.jpg" alt="a"></p>')).querySelector('img');
+    expect(img?.getAttribute('src')).toBe('https://cdn.example.com/a.jpg');
+    expect(img?.getAttribute('loading')).toBe('lazy');
+    expect(img?.getAttribute('decoding')).toBe('async');
+    expect(img?.getAttribute('referrerpolicy')).toBe('no-referrer');
+  });
+
+  it('drops every image when images are off, keeping the text around them', () => {
+    const out = parse(sanitizeHtml('<figure><img src="https://cdn.example.com/a.jpg"><figcaption>Cap</figcaption></figure><p>Text<img src="/local.png"></p>', { allowImages: false }));
+    expect(out.querySelector('img')).toBeNull();
+    expect(out.textContent).toContain('Cap');
+    expect(out.textContent).toContain('Text');
+  });
+
+  it('a later call without the option keeps images again', () => {
+    sanitizeHtml('<img src="https://cdn.example.com/a.jpg">', { allowImages: false });
+    expect(parse(sanitizeHtml('<img src="https://cdn.example.com/a.jpg">')).querySelector('img')).not.toBeNull();
+  });
+});

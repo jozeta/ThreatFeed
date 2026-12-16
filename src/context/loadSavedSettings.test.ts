@@ -31,4 +31,12 @@ describe('loadSavedSettings', () => {
     expect(loadSavedSettings(save({ shownVulnVendors: ['Acme', 5] })).shownVulnVendors).toEqual(['Acme']);
     expect(loadSavedSettings(save({ shownVulnVendors: 'x' })).shownVulnVendors).toBeNull();
   });
+
+  it('noRemoteImages defaults to off, keeps a saved true and drops garbage', () => {
+    const saved = save({});
+    delete (saved as unknown as Record<string, unknown>).noRemoteImages;
+    expect(loadSavedSettings(saved).noRemoteImages).toBe(false);
+    expect(loadSavedSettings(save({ noRemoteImages: true })).noRemoteImages).toBe(true);
+    expect(loadSavedSettings(save({ noRemoteImages: 'yes' })).noRemoteImages).toBe(false);
+  });
 });

@@ -469,6 +469,7 @@ export interface UserSettings {
   sectionsEnabled: boolean;
   alertRules: AlertRule[];
   alertGapHours: number; // minimum hours between desktop notifications
+  noRemoteImages: boolean; // no article images or other pictures from third-party hosts (also no requests to them)
   syncLog?: SyncLog; // when list items were last added/removed, so Gist sync can propagate deletions
 }
 

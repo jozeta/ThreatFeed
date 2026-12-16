@@ -14,6 +14,7 @@ import { StackedBars } from './charts/StackedBars';
 import { CveButton, EpssValue, SEVERITY_FILL, SeverityPill, StatCards } from '../pages/vulns/shared';
 import { PanelCloseButton, SidePanel } from './Common/SidePanel';
 import { EntityText } from './EntityText';
+import { displayImageUrl } from '../services/images';
 import { SeverityScatter } from './charts/SeverityScatter';
 import { MentionsSection } from './charts/MentionsArea';
 import { ExternalLink, Skull, Layers, EyeOff, Building2 } from 'lucide-react';
@@ -65,6 +66,7 @@ const ArticleList: React.FC<{ articles: Article[]; onOpen: OpenArticle }> = ({ a
 /** The Wikipedia lead, as plain text; nothing at all when there is no fitting article */
 const WikiIntro: React.FC<{ vendor: string }> = ({ vendor }) => {
   const [wiki, setWiki] = useState<WikiSummary | null>(null);
+  const { settings } = useSettings();
   useEffect(() => {
     let cancelled = false;
     setWiki(null);
@@ -72,9 +74,10 @@ const WikiIntro: React.FC<{ vendor: string }> = ({ vendor }) => {
     return () => { cancelled = true; };
   }, [vendor]);
   if (!wiki) return null;
+  const thumbnail = displayImageUrl(wiki.thumbnail, 128, settings.noRemoteImages, window.location.origin);
   return (
     <div className="flex gap-4">
-      {wiki.thumbnail && <img src={wiki.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-16 h-16 object-contain rounded bg-white/80 p-1 shrink-0" />}
+      {thumbnail && <img src={thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-16 h-16 object-contain rounded bg-white/80 p-1 shrink-0" />}
       <div className="min-w-0">
         {wiki.description && <p className="text-[11px] font-mono uppercase tracking-wider text-theme-text-muted">{wiki.description}</p>}
         <p className="text-sm font-serif text-theme-text leading-relaxed line-clamp-6"><EntityText text={wiki.extract} self={{ kind: 'vendor', id: vendor }} /></p>
