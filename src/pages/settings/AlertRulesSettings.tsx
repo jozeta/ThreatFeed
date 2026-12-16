@@ -3,6 +3,7 @@ import { Bell, BellOff } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { useFeeds } from '../../context/FeedContext';
 import { useVulns } from '../../hooks/useVulns';
+import { useExploitDb } from '../../hooks/useCveSignals';
 import { AlertRule, BuiltInRule } from '../../types';
 import {
   ALERT_GAP_OPTIONS, buildVulnItems, builtInTerms, duplicateRule, matchedVulnCves, matchesNews, matchesVictim, matchesVuln, resolveRoot, stackRuleTemplates,
@@ -41,7 +42,8 @@ export const AlertRulesSettings: React.FC = () => {
     () => ({ watchlistKeywords: settings.watchlistKeywords, stackKeywords: settings.stackKeywords, watchedCves: settings.watchedCves }),
     [settings.watchlistKeywords, settings.stackKeywords, settings.watchedCves],
   );
-  const vulnItems = useMemo(() => (vulns ? Array.from(buildVulnItems(vulns, cveIntel).values()) : null), [vulns, cveIntel]);
+  const exploitDb = useExploitDb(!!vulns);
+  const vulnItems = useMemo(() => (vulns ? Array.from(buildVulnItems(vulns, cveIntel, exploitDb).values()) : null), [vulns, cveIntel, exploitDb]);
   const categories = useMemo(() => new Map(feeds.map(f => [f.id, f.category])), [feeds]);
   // For previewing "CVE matches a vulnerability rule": CVEs the enabled Vulns rules match right now
   const vulnRuleCves = useMemo(

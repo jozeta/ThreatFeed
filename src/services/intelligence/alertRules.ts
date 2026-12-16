@@ -6,6 +6,7 @@ import { countryCodeFromName } from '../../utils/countries';
 import { containsTerm } from '../../utils/textMatch';
 import { checkWatchlistMatch } from './watchlist';
 import { isRemoteNoAuth } from './vulns';
+import { hasPublicExploit } from './enrichment';
 import { fieldsFor } from './ruleForm';
 import { cleanEcosystemList } from '../packages/entries';
 
@@ -41,7 +42,8 @@ export interface EvalContext {
 const DAY_MS = 86_400_000;
 
 /** Union of KEV, notable, watchable and cveIntel; KEV fields win when a CVE is in several sources */
-export function buildVulnItems(vulns: VulnData, cveIntel: Record<string, CveIntel>): Map<string, VulnItem> {
+/** `exploitDb` (from data/cve-signals.json) makes an Exploit-DB entry count as a public exploit, as on the KEV tab */
+export function buildVulnItems(vulns: VulnData, cveIntel: Record<string, CveIntel>, exploitDb: Record<string, number[]> = {}): Map<string, VulnItem> {
   const items = new Map<string, VulnItem>();
   const get = (cve: string): VulnItem => {
     let item = items.get(cve);
@@ -91,8 +93,7 @@ export function buildVulnItems(vulns: VulnData, cveIntel: Record<string, CveInte
   }
 
   for (const item of items.values()) {
-    const x = vulns.exploits?.[item.cve];
-    item.publicExploit = !!x && ((x.msf?.length ?? 0) > 0 || !!x.nuclei || (x.pocs ?? 0) > 0);
+    item.publicExploit = hasPublicExploit(vulns.exploits?.[item.cve], exploitDb[item.cve]);
     if ((vulns.cveGroups?.[item.cve]?.length ?? 0) > 0) item.ransomware = true;
   }
   return items;

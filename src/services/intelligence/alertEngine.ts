@@ -60,6 +60,8 @@ export interface CheckInput {
   npm?: NpmInput;
   /** The snapshot's leak-site victims for Ransomware rules; null or missing (not loaded) leaves those rules as they are */
   victims?: LeakSiteVictim[] | null;
+  /** Exploit-DB IDs per CVE (data/cve-signals.json), so Exploit-DB counts as a public exploit */
+  exploitDb?: Record<string, number[]>;
 }
 
 export interface NpmInput {
@@ -375,7 +377,7 @@ export function runAlertCheck(input: CheckInput, store: AlertStore): CheckResult
   const data: MatchData = {
     articles: input.articles,
     victims: input.victims ?? null,
-    items: vulns ? buildVulnItems(vulns, input.cveIntel) : null,
+    items: vulns ? buildVulnItems(vulns, input.cveIntel, input.exploitDb) : null,
     events: watch?.events ?? new Map(),
     now,
     feedCategory: input.feedCategory,
@@ -404,7 +406,9 @@ export function runAlertCheck(input: CheckInput, store: AlertStore): CheckResult
       if (prev) rules[rule.id] = prev;
       continue;
     }
-    const version = rule.builtIn ?? rule.updatedAt;
+    // Vulns rules evaluated with Exploit-DB data for the first time baseline again (silently), so old CVEs that only
+    // now count as having a public exploit don't all alert at once
+    const version = `${rule.builtIn ?? rule.updatedAt}${rule.kind === 'vulns' && input.exploitDb ? '|edb' : ''}`;
     const terms = builtInTerms(rule, lists);
     const baseline = !prev || prev.version !== version;
     const termsAdded = !baseline && terms.some(t => !prev.terms.includes(t));
@@ -508,7 +512,7 @@ export function feedMatches(
   store: AlertStore,
 ): AlertMatch[] {
   const lists = input.settings;
-  const items = input.vulns ? buildVulnItems(input.vulns, input.cveIntel) : null;
+  const items = input.vulns ? buildVulnItems(input.vulns, input.cveIntel, input.exploitDb) : null;
   const data: MatchData = { articles: input.articles, victims: input.victims ?? null, items, events: new Map(), now: new Date(), feedCategory: input.feedCategory };
   const enabled = input.rules.filter(r => r.enabled && r.builtIn !== NPM_RULE_ID && (r.kind !== 'vulns' || items));
   const vulnRules = enabled.filter(r => r.kind === 'vulns');

@@ -4,6 +4,7 @@ import { useSettings } from '../context/SettingsContext';
 import { AlertMatch, AlertStore, feedMatches, isNew, victimsForAlerts } from '../services/intelligence/alertEngine';
 import { ALERT_STORE_EVENT, loadAlertStore, saveAlertSeen } from '../services/intelligence/alertStore';
 import { AlertRuleKind } from '../types';
+import { useExploitDb } from './useCveSignals';
 
 /** One My Feed row: an item and every rule that matched it */
 export interface AlertRow {
@@ -45,6 +46,7 @@ export function useAlertFeed(): AlertFeed {
   const { feeds, articles, vulns, cveIntel, npmAdvisories, npmMalware, ecosystemAdvisories, incidents } = useFeeds();
   const { settings } = useSettings();
   const [store, setStore] = useState<AlertStore | null>(null);
+  const exploitDb = useExploitDb(!!vulns);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,11 +66,12 @@ export function useAlertFeed(): AlertFeed {
       vulns,
       cveIntel,
       victims: victimsForAlerts(incidents),
+      exploitDb,
       feedCategory: id => categories.get(id),
       npm: { packages: settings.npmPackages, advisories: npmAdvisories, malware: npmMalware, ecosystemPackages: settings.ecosystemPackages, ecosystems: ecosystemAdvisories },
     }, store);
     return groupMatches(matches, store);
-  }, [store, feeds, articles, vulns, cveIntel, incidents, npmAdvisories, npmMalware, ecosystemAdvisories, settings]);
+  }, [store, feeds, articles, vulns, cveIntel, exploitDb, incidents, npmAdvisories, npmMalware, ecosystemAdvisories, settings]);
 
   const markSeen = useCallback(async (kind: AlertRuleKind) => {
     await saveAlertSeen(kind, new Date().toISOString());

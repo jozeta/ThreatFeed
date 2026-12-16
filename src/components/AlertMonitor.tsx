@@ -6,6 +6,7 @@ import { alertSettingsFrom, rulesNeedVulns, type AlertSettings } from '../servic
 import { getSettingsFromDB } from '../services/storage/indexeddb';
 import { loadAlertStore, saveAlertStore } from '../services/intelligence/alertStore';
 import { fetchEpssScores } from '../services/intelligence/cveWatch';
+import { loadCveSignals } from '../hooks/useCveSignals';
 import { listenForNotificationClicks, notificationsSupported, notifyAlertMatches } from '../services/notifications';
 import { otherEcosystemEntries } from '../services/packages/entries';
 import type { OtherEcosystem } from '../services/packages/ecosystems';
@@ -103,6 +104,8 @@ export function AlertMonitor(): null {
       for (const eco of ecos) void ensureEcosystemAdvisories(eco);
       const watched = s.watchedCves;
       const epss = watched.length > 0 ? await fetchEpssScores(watched) : new Map<string, number>();
+      // Exploit-DB counts as a public exploit; only fetched once the vulns data is in (undefined if it can't be loaded)
+      const exploitDb = latest.current.vulns ? await loadCveSignals().then(sig => sig.exploitDb, () => undefined) : undefined;
       const { feeds: feedList, articles: list, cveIntel: intel, vulns: data, npmAdvisories: npmData, npmMalware: malware, ecosystemAdvisories: ecoData, incidents: incidentData } = latest.current; // read after the await
       const store = await loadAlertStore();
       const categories = new Map(feedList.map(f => [f.id, f.category]));
@@ -115,6 +118,7 @@ export function AlertMonitor(): null {
         epss,
         feedCategory: id => categories.get(id),
         victims: victimsForAlerts(incidentData),
+        exploitDb: data ? exploitDb : undefined,
         now: new Date(),
         permissionGranted: notificationsSupported() && Notification.permission === 'granted',
         // Matched once both files are in: malware arriving after the advisories would read as new reports

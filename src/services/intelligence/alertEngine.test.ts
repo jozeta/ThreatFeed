@@ -671,3 +671,16 @@ describe('npm packages', () => {
     expect(migrateAlertRules({ alertRules: migrated }, later(HOUR)).filter(r => r.builtIn === 'npm-packages')).toHaveLength(1);
   });
 });
+
+describe('Exploit-DB data arriving', () => {
+  const exploitRule = rule('exploit', 'vulns', vulnsRoot({ field: 'kev' }, { field: 'publicExploit' }));
+
+  it('records old CVEs that now count as having a public exploit silently the first time', () => {
+    const before = runAlertCheck(input({ rules: [exploitRule] }), emptyAlertStore(NOW));
+    const upgrade = runAlertCheck(input({ rules: [exploitRule], exploitDb: { 'CVE-2026-1000': [50001] }, now: later(HOUR) }), before.store);
+    expect(upgrade.notify).toEqual([]);
+    // From then on a CVE that gains an Exploit-DB entry alerts as usual
+    const next = runAlertCheck(input({ rules: [exploitRule], exploitDb: { 'CVE-2026-1000': [50001], 'CVE-2026-2000': [50002] }, now: later(2 * HOUR) }), upgrade.store);
+    expect(next.notify.map(m => m.ref)).toEqual(['CVE-2026-2000']);
+  });
+});

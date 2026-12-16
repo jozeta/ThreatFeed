@@ -16,6 +16,21 @@ export function loadCveSignals(): Promise<CveSignals> {
   return request;
 }
 
+/**
+ * Exploit-DB IDs per CVE for alert rules, loaded only once `enabled` (the vulns data is in); undefined until then or
+ * when the file can't be loaded, so the rules simply don't count Exploit-DB.
+ */
+export function useExploitDb(enabled: boolean): Record<string, number[]> | undefined {
+  const [map, setMap] = useState<Record<string, number[]> | undefined>(undefined);
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    loadCveSignals().then(s => { if (active) setMap(s.exploitDb); }, () => {});
+    return () => { active = false; };
+  }, [enabled]);
+  return map;
+}
+
 /** For tests */
 export function resetCveSignalsCache() {
   request = null;
