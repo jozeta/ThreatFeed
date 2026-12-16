@@ -3,8 +3,9 @@ import { fitGridItems, layoutLocked, newspaperModes } from './layout';
 import { parseHash } from '../hooks/useHashRoute';
 
 describe('layoutLocked', () => {
-  it('locks the layout buttons only on My Feed → Vulns', () => {
+  it('locks the layout buttons only on My Feed → Vulns and Ransomware', () => {
     expect(layoutLocked(parseHash('#/feed/vulns'))).toBe(true);
+    expect(layoutLocked(parseHash('#/feed/ransomware'))).toBe(true);
     expect(layoutLocked(parseHash('#/feed/vulns?rule=x'))).toBe(true);
     expect(layoutLocked(parseHash('#/feed/news'))).toBe(false);
     expect(layoutLocked(parseHash('#/feed'))).toBe(false); // defaults to the News sub-tab
