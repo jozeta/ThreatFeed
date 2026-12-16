@@ -218,12 +218,13 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const moves = parseCategoryMoves(data.categoryMoves);
             const applied = new Set((await getStoredValue<string[]>(APPLIED_MOVES_KEY)) ?? []);
             storedFeeds = applyCategoryMoves(storedFeeds, moves, applied);
-            if (moves.some(m => !applied.has(moveKey(m)))) await saveStoredValue(APPLIED_MOVES_KEY, [...new Set([...applied, ...moves.map(moveKey)])]);
 
             if (newFeeds.length > 0) {
               storedFeeds = [...storedFeeds, ...newFeeds];
             }
             await saveFeedsToDB(storedFeeds);
+            // Recorded only once the moved feeds are saved, so a failed save is retried on the next load
+            if (moves.some(m => !applied.has(moveKey(m)))) await saveStoredValue(APPLIED_MOVES_KEY, [...new Set([...applied, ...moves.map(moveKey)])]);
           }
         }
       } catch (fetchErr) {
