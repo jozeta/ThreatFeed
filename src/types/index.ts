@@ -475,6 +475,7 @@ export interface UserSettings {
   alertGapHours: number; // minimum hours between desktop notifications
   noRemoteImages: boolean; // no article images or other pictures from third-party hosts (also no requests to them)
   syncLog?: SyncLog; // when list items were last added/removed, so Gist sync can propagate deletions
+  myDevices: MyDevice[]; // devices for the "Is my device patched?" check; kept on this device (backups, not Gist sync)
 }
 
 export type SyncCollection = 'watchlistKeywords' | 'stackKeywords' | 'mutedKeywords' | 'savedSearches' | 'bookmarkFolders' | 'npmPackages' | 'ecosystemPackages' | 'typosquatDismissed' | 'alertRules';
@@ -529,3 +530,11 @@ export interface AlertRule {
 
 // npm vulnerability watch: the published npm-advisories.json and npm-malware.json
 export type { NpmRange, NpmAdvisory, NpmIndexRange, NpmIndexEntry, NpmAdvisoryData, NpmMalwareTuple, NpmMalwareData } from '../services/npm/advisories';
+
+/** A device saved for the "Is my device patched?" check (Vulnerabilities → My devices) */
+export interface MyDevice {
+  id: string;
+  platform: 'ios' | 'macos' | 'android';
+  label: string; // the user's name for it, e.g. "Pixel 9" (also matched against end-of-support data)
+  version: string; // Apple: OS version, e.g. "26.7.2" or "26.3.1 (a)"; Android: security patch level YYYY-MM-DD
+}

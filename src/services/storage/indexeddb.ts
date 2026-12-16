@@ -5,6 +5,7 @@ import { cleanSyncLog, syncLogForImport } from '../sync/syncLog';
 import { cleanPackageList } from '../npm/packageList';
 import { cleanEcosystemList } from '../packages/entries';
 import { cleanTyposquatDismissed } from '../packages/typosquat';
+import { cleanMyDevices } from '../deviceCheck';
 import { keepBookmarkText } from '../articles/merge';
 import { FEED_LOG_KEY, feedLogAfterDelete, feedLogAfterSave, feedLogForImport, feedsToDropOnSync } from '../sync/feedSync';
 import { cleanEvents, mergeEvents, type Events } from '../sync/syncLog';
@@ -398,6 +399,8 @@ export function cleanImportedSettings(imported: any, current: Partial<UserSettin
     ecosystemPackages: cleanEcosystemList(imported.ecosystemPackages),
     typosquatDismissed: cleanTyposquatDismissed(imported.typosquatDismissed),
     npmOsvLookup: fromSync ? current?.npmOsvLookup === true : imported.npmOsvLookup === true,
+    // Saved devices stay on this device: a restore brings them back, a synced import keeps this device's own list
+    myDevices: cleanMyDevices(fromSync ? current?.myDevices : imported.myDevices),
   };
 }
 

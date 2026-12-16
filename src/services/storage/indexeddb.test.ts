@@ -23,3 +23,16 @@ describe('cleanImportedSettings', () => {
     expect(cleanImportedSettings({ ...imported, npmOsvLookup: false }, { npmOsvLookup: true }, true).npmOsvLookup).toBe(true);
   });
 });
+
+describe('cleanImportedSettings: myDevices', () => {
+  const device = { id: 'd1', platform: 'ios', label: 'My iPhone', version: '26.7.2' };
+  it('cleans the devices of a restored backup, and a backup without them imports as []', () => {
+    expect(cleanImportedSettings({ myDevices: [device, { id: 'x', platform: 'ios', label: 'y', version: 'bad' }] }, undefined, false).myDevices).toEqual([device]);
+    expect(cleanImportedSettings({}, undefined, false).myDevices).toEqual([]);
+  });
+  it('keeps this device\'s list on a synced import', () => {
+    expect(cleanImportedSettings({ myDevices: [] }, { myDevices: [device] } as never, true).myDevices).toEqual([device]);
+    expect(cleanImportedSettings({ myDevices: [device] }, undefined, true).myDevices).toEqual([]);
+  });
+});
+

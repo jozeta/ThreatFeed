@@ -40,3 +40,14 @@ describe('loadSavedSettings', () => {
     expect(loadSavedSettings(save({ noRemoteImages: 'yes' })).noRemoteImages).toBe(false);
   });
 });
+
+describe('loadSavedSettings: myDevices', () => {
+  it('defaults to none, and cleans a saved list', () => {
+    const saved = save({});
+    delete (saved as unknown as Record<string, unknown>).myDevices;
+    expect(loadSavedSettings(saved).myDevices).toEqual([]);
+    expect(loadSavedSettings(save({ myDevices: [{ id: 'a', platform: 'android', label: 'Pixel 9', version: '2026-11' }, 'junk'] })).myDevices)
+      .toEqual([{ id: 'a', platform: 'android', label: 'Pixel 9', version: '2026-11-01' }]);
+  });
+});
+

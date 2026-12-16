@@ -20,9 +20,10 @@ import { canShowTab, ecoFromParam, ecosToLoad } from '../services/npm/npmFilters
 import { useNpmMatches } from '../hooks/useNpmMatches';
 import { useNpmUnseen } from '../hooks/useNpmUnseen';
 import { articlesByCve } from './vulns/shared';
-import { ShieldAlert, Flame, FilePlus2, Gauge, Package, Newspaper, Star, CalendarCheck, Boxes } from 'lucide-react';
+import { AndroidPatchesView, ApplePatchesView, MyDevicesView } from './vulns/PlatformViews';
+import { ShieldAlert, Flame, FilePlus2, Gauge, Package, Newspaper, Star, CalendarCheck, Boxes, Apple, Smartphone, MonitorSmartphone } from 'lucide-react';
 
-const TABS = ['kev', 'new', 'patch', 'epss', 'oss', 'npm', 'news', 'watching'] as const;
+const TABS = ['kev', 'new', 'patch', 'apple', 'android', 'devices', 'epss', 'oss', 'npm', 'news', 'watching'] as const;
 type Tab = (typeof TABS)[number];
 
 /** Loads data/msrc.json only once the Patch Tuesday tab is opened */
@@ -77,6 +78,9 @@ export const VulnerabilitiesPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ 
     { id: 'kev', label: 'Known exploited (KEV)', icon: <Flame className="w-4 h-4" />, count: kev.length },
     { id: 'new', label: 'New CVEs', icon: <FilePlus2 className="w-4 h-4" />, count: vulns?.nvd?.total },
     { id: 'patch', label: 'Patch Tuesday', icon: <CalendarCheck className="w-4 h-4" /> },
+    { id: 'apple', label: 'Apple', icon: <Apple className="w-4 h-4" /> },
+    { id: 'android', label: 'Android', icon: <Smartphone className="w-4 h-4" /> },
+    { id: 'devices', label: 'My devices', icon: <MonitorSmartphone className="w-4 h-4" />, count: settings.myDevices.length || undefined },
     { id: 'epss', label: 'Exploit prediction', icon: <Gauge className="w-4 h-4" /> },
     { id: 'oss', label: 'Open source', icon: <Package className="w-4 h-4" />, count: vulns?.advisories.length },
     { id: 'npm', label: 'Packages', icon: <Boxes className="w-4 h-4" />, fresh: npmUnseen },
@@ -124,6 +128,9 @@ export const VulnerabilitiesPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ 
       {tab === 'kev' && (vulns?.kev.length ? <KevTab kev={kev} hiddenVendorCount={hiddenVendorCount} news={news} exploits={vulns.exploits ?? {}} cweNames={vulns.cweNames ?? {}} stackKeywords={settings.stackKeywords} onOpenCve={openCve} /> : noData('The CISA KEV catalog'))}
       {tab === 'new' && (vulns?.nvd ? <NewCvesTab stats={vulns.nvd} notable={vulns.notable} kevIds={kevIds} news={news} exploits={vulns.exploits ?? {}} cweNames={vulns.cweNames ?? {}} onOpenCve={openCve} /> : noData('NVD data'))}
       {tab === 'patch' && <PatchTuesdayView stackKeywords={settings.stackKeywords} onOpenCve={openCve} noData={noData('Patch Tuesday data')} />}
+      {tab === 'apple' && <ApplePatchesView kevIds={kevIds} onOpenCve={openCve} onOpenDevices={() => setTab('devices')} noData={noData('Apple security release data')} />}
+      {tab === 'android' && <AndroidPatchesView kevIds={kevIds} onOpenCve={openCve} onOpenDevices={() => setTab('devices')} noData={noData('Android bulletin data')} />}
+      {tab === 'devices' && <MyDevicesView kevIds={kevIds} onOpenCve={openCve} noData={noData('Apple and Android patch data')} />}
       {tab === 'epss' && (vulns?.epssTop.length ? <ExploitTab epssTop={vulns.epssTop} kev={vulns.kev} kevVisible={kev} exploits={vulns.exploits ?? {}} news={news} onOpenCve={openCve} /> : noData('EPSS data'))}
       {tab === 'oss' && (vulns?.advisories.length ? <OpenSourceTab advisories={vulns.advisories} onOpenCve={openCve} /> : noData('GitHub advisory data'))}
       {tab === 'npm' && <NpmView onOpenCve={openCve} noData={noData('npm advisory data')} />}
