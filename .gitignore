@@ -39,6 +39,7 @@ public/data/npm-malware.json
 public/data/advisories-*.json
 public/data/popular-packages.json
 public/data/platforms.json
+public/data/cve-signals.json
 public/data/content/
 .cache/
 

@@ -7,6 +7,7 @@ import { decodeTrends } from './intelligence/trends';
 import { decodeEntities } from './intelligence/entities';
 import { decodeNpmData, decodeNpmMalware, type NpmAdvisoryData, type NpmMalwareData } from './npm/advisories';
 import type { OtherEcosystem } from './packages/ecosystems';
+import { decodeMissingFeeds, type MissingFeed } from './snapshotCoverage';
 
 export interface FeedSnapshot {
   generatedAt: string;
@@ -15,6 +16,7 @@ export interface FeedSnapshot {
   incidents: IncidentData | null; // absent in snapshots built before incident data existed
   sources: DataSourceStatus[]; // how each external data source fared in that run
   articles: Article[];
+  missingFeeds?: MissingFeed[]; // default feeds that run couldn't fetch (fetched live by every visitor); absent before 1.1
 }
 
 /**
@@ -35,6 +37,7 @@ export async function loadSnapshot(): Promise<FeedSnapshot | null> {
       incidents: data.incidents && Array.isArray(data.incidents.victims) && Array.isArray(data.incidents.breaches) ? data.incidents : null,
       sources: Array.isArray(data.sources) ? data.sources.filter((x: any) => x && typeof x.id === 'string' && typeof x.label === 'string') : [],
       articles: data.articles,
+      missingFeeds: decodeMissingFeeds(data.missingFeeds),
     };
   } catch {
     return null;

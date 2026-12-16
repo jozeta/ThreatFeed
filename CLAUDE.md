@@ -30,7 +30,7 @@ minutes** and on push to `main`: test → snapshot → build → deploy to Pages
 
 - **No backend.** The only server-side work is the scheduled GitHub Action that builds static data
   files (`snapshot.json`, `vulns.json`, `ransomware.json`, `nvd-cache.json`, `msrc.json`,
-  `actors.json`, `entities.json`, `npm-advisories.json`, `npm-malware.json`, `advisories-<eco>.json` (pypi, maven, go, nuget, cargo), `popular-packages.json`, `platforms.json` (Apple releases from SOFA, Android bulletins from OSV, endoflife.date; refreshed when due), the RSS feeds `data/feeds/*.xml` and `data/feeds/seen.json`, the
+  `actors.json`, `entities.json`, `npm-advisories.json`, `npm-malware.json`, `advisories-<eco>.json` (pypi, maven, go, nuget, cargo), `popular-packages.json`, `platforms.json` (Apple releases from SOFA, Android bulletins from OSV, endoflife.date; refreshed when due), `cve-signals.json` (exploited flags besides KEV, Exploit-DB IDs, cvemon trending; `scripts/sources/`), the RSS feeds `data/feeds/*.xml` and `data/feeds/seen.json`, the
   published-items ledger). Several read their previous published copy so NVD/MSRC are
   fetched incrementally.
 - In the browser, feeds not covered by the snapshot are fetched by 6 workers through a fetch-mode

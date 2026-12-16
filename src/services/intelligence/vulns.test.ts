@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyNvdUpdates, assignerName, cvssBand, daysToKev, median, timeToKevBucket, decodeNvdCache, encodeNvdCache, isRemoteNoAuth, kevPerMonth, parseVector, normalizeAdvisory, normalizeKev, normalizeNvdCve, summarizeNvd, encodeWatchable, decodeWatchable, severityFromScore } from './vulns';
+import { applyNvdUpdates, assignerName, cvssBand, daysToKev, median, timeToKevBucket, decodeNvdCache, encodeNvdCache, isRemoteNoAuth, kevPerMonth, parseVector, normalizeAdvisory, normalizeKev, normalizeNvdCve, summarizeNvd, needsProvenanceBackfill, encodeWatchable, decodeWatchable, severityFromScore } from './vulns';
 import { CveRecord, KevEntry } from '../../types';
 
 describe('normalizeKev', () => {
@@ -36,6 +36,22 @@ describe('normalizeNvdCve', () => {
   it('falls back to v4 and leaves unscored CVEs without a severity', () => {
     expect(normalizeNvdCve({ ...base, metrics: { cvssMetricV40: [{ type: 'Secondary', cvssData: { baseScore: 6.1 } }] } })?.severity).toBe('MEDIUM');
     expect(normalizeNvdCve({ ...base, metrics: {} })?.severity).toBeUndefined();
+  });
+
+  it('says whose score it is (NVD or the CNA) and keeps NVD\'s analysis status', () => {
+    const nvd = normalizeNvdCve({ ...base, vulnStatus: 'Analyzed', metrics: { cvssMetricV31: [{ source: 'secalert@redhat.com', type: 'Secondary', cvssData: { baseScore: 7.5 } }, { source: 'nvd@nist.gov', type: 'Primary', cvssData: { baseScore: 9.8 } }] } });
+    expect(nvd).toMatchObject({ score: 9.8, scoreSource: 'nvd', nvdStatus: 'Analyzed' });
+    const cna = normalizeNvdCve({ ...base, vulnStatus: 'Awaiting Analysis', metrics: { cvssMetricV31: [{ source: 'secalert@redhat.com', type: 'Secondary', cvssData: { baseScore: 7.5 } }] } });
+    expect(cna).toMatchObject({ score: 7.5, scoreSource: 'cna', nvdStatus: 'Awaiting Analysis' });
+    // NVD's own entry counts as NVD even without a type
+    expect(normalizeNvdCve({ ...base, metrics: { cvssMetricV31: [{ source: 'nvd@nist.gov', cvssData: { baseScore: 5 } }] } })?.scoreSource).toBe('nvd');
+    const unscored = normalizeNvdCve({ ...base, vulnStatus: 'Deferred', metrics: {} });
+    expect(unscored?.scoreSource).toBeUndefined();
+    expect(unscored?.nvdStatus).toBe('Deferred');
+    // Only short plain strings are kept as the status
+    expect(normalizeNvdCve({ ...base, vulnStatus: 'x'.repeat(60) })?.nvdStatus).toBeUndefined();
+    expect(normalizeNvdCve({ ...base, vulnStatus: '<b>Analyzed</b>' })?.nvdStatus).toBeUndefined();
+    expect(normalizeNvdCve({ ...base, vulnStatus: 7 })?.nvdStatus).toBeUndefined();
   });
 });
 
@@ -132,6 +148,26 @@ describe('NVD cache', () => {
     expect(decoded?.kev['CVE-2021-1']).toMatchObject({ score: 9.8, products: ['Acme VPN'], vector: kev['CVE-2021-1'].vector });
   });
 
+  it('round-trips the score source and NVD status, and reads caches written before they existed', () => {
+    const withProvenance = [{ ...records[0], scoreSource: 'cna' as const, nvdStatus: 'Awaiting Analysis' }, { ...records[1], scoreSource: 'nvd' as const, nvdStatus: 'Analyzed' }];
+    const kevP = { 'CVE-2021-1': { ...kev['CVE-2021-1'], scoreSource: 'nvd' as const, nvdStatus: 'Modified' } };
+    const decoded = decodeNvdCache(JSON.parse(JSON.stringify(encodeNvdCache({ fetchedAt: '2026-10-29T10:00:00.000Z', records: withProvenance, kev: kevP }))))!;
+    expect(decoded.records[0]).toMatchObject({ scoreSource: 'cna', nvdStatus: 'Awaiting Analysis' });
+    expect(decoded.records[1]).toMatchObject({ scoreSource: 'nvd', nvdStatus: 'Analyzed' });
+    expect(decoded.kev['CVE-2021-1']).toMatchObject({ scoreSource: 'nvd', nvdStatus: 'Modified' });
+    const [w] = decodeWatchable(encodeWatchable([{ ...records[1], score: 8, scoreSource: 'cna' as const, nvdStatus: 'Received' }]));
+    expect(w).toMatchObject({ scoreSource: 'cna', nvdStatus: 'Received' });
+    // A version 3 cache from before: nine-element tuples
+    const old = decodeNvdCache({ version: 3, fetchedAt: '2026-10-29T10:00:00.000Z', records: [['CVE-2026-0009', '2026-10-20T00:00:00.000Z', 9.1, null, null, null, null, null, null]], kev: [] })!;
+    expect(old.records[0]).toMatchObject({ id: 'CVE-2026-0009', score: 9.1 });
+    expect(old.records[0].scoreSource).toBeUndefined();
+    expect(old.records[0].nvdStatus).toBeUndefined();
+    // Junk in the new positions is ignored
+    const junk = decodeNvdCache({ version: 3, fetchedAt: '2026-10-29T10:00:00.000Z', records: [['CVE-2026-0009', '2026-10-20T00:00:00.000Z', 9.1, null, null, null, null, null, null, 'x', 5]], kev: [] })!;
+    expect(junk.records[0].scoreSource).toBeUndefined();
+    expect(junk.records[0].nvdStatus).toBeUndefined();
+  });
+
   it('rejects malformed caches and the old format', () => {
     expect(decodeNvdCache(null)).toBeNull();
     expect(decodeNvdCache({ version: 1, fetchedAt: '2026-10-29', records: [], kevScores: {} })).toBeNull();
@@ -219,5 +255,15 @@ describe('watchable CVEs', () => {
   it('ignores malformed input', () => {
     expect(decodeWatchable(null)).toEqual([]);
     expect(decodeWatchable([['bad'], 5])).toEqual([]);
+  });
+});
+
+describe('needsProvenanceBackfill', () => {
+  const rec = (over: object = {}) => ({ id: 'CVE-2026-1', published: '2026-10-20T00:00:00.000Z', ...over });
+  it('is true for a cache written before NVD statuses were kept, once', () => {
+    expect(needsProvenanceBackfill({ fetchedAt: '2026-10-29T10:00:00.000Z', records: [rec()], kev: { 'CVE-2021-1': rec({ id: 'CVE-2021-1' }) } })).toBe(true);
+    expect(needsProvenanceBackfill({ fetchedAt: '2026-10-29T10:00:00.000Z', records: [rec(), rec({ nvdStatus: 'Received' })], kev: {} })).toBe(false);
+    expect(needsProvenanceBackfill({ fetchedAt: '2026-10-29T10:00:00.000Z', records: [], kev: { 'CVE-2021-1': rec({ nvdStatus: 'Analyzed' }) } })).toBe(false);
+    expect(needsProvenanceBackfill({ fetchedAt: '2026-10-29T10:00:00.000Z', records: [], kev: {} })).toBe(false);
   });
 });

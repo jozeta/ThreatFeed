@@ -45,7 +45,8 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
     refreshProgress,
     toggleFeedEnabled,
     snapshotGeneratedAt,
-    dataSources
+    dataSources,
+    missingFeeds
   } = useFeeds();
 
   const { settings, updateSettings } = useSettings();
@@ -435,6 +436,25 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
             ))}
           </ul>
           <p className="text-[11px] font-serif text-theme-text-muted">A failed source means that part of the data is missing or older until a later run succeeds; the rest of the snapshot is unaffected.</p>
+        </div>
+      )}
+
+      {/* Coverage check: default feeds the last snapshot couldn't fetch, so every visitor's browser fetches them */}
+      {missingFeeds.length > 0 && settings.dataSource !== 'live' && (
+        <div className="p-4 rounded-lg bg-theme-surface border border-theme-border space-y-2">
+          <p className="text-xs font-mono font-bold text-theme-text uppercase tracking-wider">
+            Not in the snapshot (fetched live by every visitor)
+            <span className="ml-2 font-normal normal-case tracking-normal text-theme-text-muted">{missingFeeds.length}</span>
+          </p>
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5 text-xs font-mono">
+            {missingFeeds.map((m) => (
+              <li key={m.id} className="flex items-baseline gap-2 min-w-0">
+                <span className="w-1.5 h-1.5 rounded-full shrink-0 translate-y-[-1px] bg-amber-500" />
+                <span className="text-theme-text shrink-0">{feeds.find((f) => f.id === m.id)?.name ?? m.id}</span>
+                {m.reason && <span className="text-theme-text-muted truncate" title={m.reason}>· {m.reason}</span>}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
