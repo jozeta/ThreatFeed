@@ -24,7 +24,7 @@ export const ViewControls: React.FC<ViewControlsProps> = ({ className, labelled 
     updateSettings({ layout: mode });
   };
   const layoutButtonClass = (mode: LayoutMode) =>
-    `p-1.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+    `tap-44 p-1.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
       settings.layout === mode && !layoutDisabled
         ? 'bg-theme-surface text-theme-accent shadow-sm'
         : `text-theme-text-muted ${layoutDisabled ? '' : 'hover:text-theme-text'}`
@@ -71,7 +71,7 @@ export const ViewControls: React.FC<ViewControlsProps> = ({ className, labelled 
         onClick={() => enterTv(kind)}
         title={kind === 'tv' ? 'TV mode' : 'Dashboard'}
         aria-label={kind === 'tv' ? 'TV mode' : 'Dashboard'}
-        className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text text-xs font-mono transition-colors flex items-center gap-1"
+        className="tap-44 p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text text-xs font-mono transition-colors flex items-center gap-1"
       >
         {kind === 'tv' ? <Tv className="w-4 h-4" /> : <LayoutDashboard className="w-4 h-4" />}
         <span className={labelClass('xl')}>{kind === 'tv' ? 'TV' : 'Dashboard'}</span>
@@ -83,7 +83,7 @@ export const ViewControls: React.FC<ViewControlsProps> = ({ className, labelled 
         onClick={() => enterTv('tv', { mix: '1' })}
         title="TV with numbers"
         aria-label="TV with numbers"
-        className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text text-xs font-mono transition-colors flex items-center gap-1"
+        className="tap-44 p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text text-xs font-mono transition-colors flex items-center gap-1"
       >
         <span className="relative">
           <Tv className="w-4 h-4" />
@@ -99,7 +99,7 @@ export const ViewControls: React.FC<ViewControlsProps> = ({ className, labelled 
     <button
       onClick={() => markAllAsRead()}
       title="Mark all as read"
-      className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text text-xs font-mono transition-colors flex items-center gap-1"
+      className="tap-44 p-1.5 sm:px-2.5 sm:py-1.5 rounded-md border border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text text-xs font-mono transition-colors flex items-center gap-1"
     >
       <CheckCheck className="w-4 h-4" />
       <span className={labelClass('lg')}>Mark Read</span>
