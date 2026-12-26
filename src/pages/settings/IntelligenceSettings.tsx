@@ -23,6 +23,7 @@ export const IntelligenceSettings: React.FC = () => {
   const categories = useMemo(() => Array.from(new Set(feeds.map((f) => f.category))).filter(Boolean).sort(), [feeds]);
 
   const inUse = categories.filter((c) => !settings.disabledCategories.includes(c));
+  const shownOnFront = inUse.filter((c) => !settings.frontPageHiddenCategories.includes(c));
 
   const toggleInUse = (category: string) => {
     const off = settings.disabledCategories;
@@ -72,8 +73,10 @@ export const IntelligenceSettings: React.FC = () => {
           {categories.map((category) => {
             const on = !settings.disabledCategories.includes(category);
             const last = on && inUse.length <= 1;
+            // Turning off the only category left on the front page would empty it
+            const lastOnFront = on && shownOnFront.length === 1 && shownOnFront[0] === category;
             return (
-              <button key={category} aria-pressed={on} onClick={() => toggleInUse(category)} disabled={last} className={`${toggleClass(on)} disabled:opacity-60 disabled:cursor-not-allowed`} title={last ? 'At least one category stays on' : on ? 'Click to turn off' : 'Click to turn on'}>
+              <button key={category} aria-pressed={on} onClick={() => toggleInUse(category)} disabled={last || lastOnFront} className={`${toggleClass(on)} disabled:opacity-60 disabled:cursor-not-allowed`} title={last ? 'At least one category stays on' : lastOnFront ? 'Show another category on the front page first' : on ? 'Click to turn off' : 'Click to turn on'}>
                 {category}
               </button>
             );
@@ -81,7 +84,7 @@ export const IntelligenceSettings: React.FC = () => {
         </div>
       </section>
 
-      <section className={sectionClass}>
+      <section id="mute-settings" className={sectionClass}>
         {heading(<EyeOff className="w-5 h-5 text-theme-text-muted" />, 'Mute Rules', 'Cut the noise: muted terms hide articles everywhere (bookmarks excepted); hidden categories only leave the newspaper front page.')}
         <KeywordListEditor
           label="Muted keywords"
@@ -96,8 +99,9 @@ export const IntelligenceSettings: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             {inUse.map((category) => {
               const shown = !settings.frontPageHiddenCategories.includes(category);
+              const last = shown && shownOnFront.length <= 1;
               return (
-                <button key={category} aria-pressed={shown} onClick={() => toggleCategory(category)} className={toggleClass(shown)} title={shown ? 'Click to hide from the front page' : 'Click to show on the front page'}>
+                <button key={category} aria-pressed={shown} onClick={() => toggleCategory(category)} disabled={last} className={`${toggleClass(shown)} disabled:opacity-60 disabled:cursor-not-allowed`} title={last ? 'At least one category stays on the front page' : shown ? 'Click to hide from the front page' : 'Click to show on the front page'}>
                   {category}
                 </button>
               );

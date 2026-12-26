@@ -53,3 +53,36 @@ describe('IntelligenceSettings category toggles', () => {
     unmount();
   });
 });
+
+describe('IntelligenceSettings front-page categories', () => {
+  it('keeps at least one category on the front page', () => {
+    current = { frontPageHiddenCategories: ['Security News', 'Malware'] };
+    const { host, unmount } = render();
+    const front = sectionButtons(host, 'Categories on the front page');
+    const last = front.find((b) => b.textContent === 'Vulnerabilities')!;
+    expect(last.disabled).toBe(true);
+    expect(last.title).toBe('At least one category stays on the front page');
+    act(() => last.click());
+    expect(updateSettings).not.toHaveBeenCalled();
+    // Showing a hidden one is still allowed
+    expect(front.find((b) => b.textContent === 'Malware')!.disabled).toBe(false);
+    unmount();
+  });
+
+  it('does not let "Categories in use" turn off the last category shown on the front page', () => {
+    current = { frontPageHiddenCategories: ['Security News', 'Malware'] };
+    const { host, unmount } = render();
+    const inUse = sectionButtons(host, 'Categories in use');
+    const vulns = inUse.find((b) => b.textContent === 'Vulnerabilities')!;
+    expect(vulns.disabled).toBe(true);
+    expect(vulns.title).toBe('Show another category on the front page first');
+    expect(inUse.find((b) => b.textContent === 'Malware')!.disabled).toBe(false);
+    unmount();
+  });
+
+  it('is the target of the empty front page link (#/settings/mute)', () => {
+    const { host, unmount } = render();
+    expect(host.querySelector('section#mute-settings')?.textContent).toContain('Mute Rules');
+    unmount();
+  });
+});
