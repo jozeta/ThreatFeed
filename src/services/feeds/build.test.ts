@@ -81,6 +81,22 @@ describe('buildFeeds', () => {
     expect(keys2).toContain(`u:https://example.com/${lead}`);
   });
 
+  it('articles without a link get no empty url key, so unrelated linkless stories are not merged', () => {
+    const s1 = article('s1', { severity: 'critical', url: '', title: 'Fortinet firewall zero-day exploited' });
+    const run1 = buildFeeds(input({ articles: [s1] }), null, now, site);
+    const keys = Object.values(run1.ledger.feeds.news).flatMap((e) => e.keys);
+    expect(keys).not.toContain('u:');
+    const t1 = article('t1', { severity: 'critical', url: '', title: 'Hospital chain hit by ransomware attack' });
+    const run2 = buildFeeds(input({ articles: [t1] }), run1.ledger, now + hour, site);
+    expect(guids(run2.files.news)).toContain('news:t1');
+
+    // An older ledger that still holds a bare 'u:' key doesn't swallow a new linkless story either
+    const legacy = structuredClone(run1.ledger);
+    Object.values(legacy.feeds.news)[0].keys.push('u:');
+    const run3 = buildFeeds(input({ articles: [article('t2', { severity: 'critical', url: '', title: 'Water utility breached by hacktivists' })] }), legacy, now + 2 * hour, site);
+    expect(guids(run3.files.news)).toContain('news:t2');
+  });
+
   it('first run records exploits as baseline', () => {
     const cve = 'CVE-2026-1';
     const data = vulnData({ kev: [kev(cve)], exploits: { [cve]: { pocs: 2 } } });

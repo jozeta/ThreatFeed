@@ -29,6 +29,9 @@ const WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
  */
 export const MAX_ENTRY_KEYS = 64;
 
+/** Left by linkless articles in older ledgers; never a match key */
+const EMPTY_URL_KEY = 'u:';
+
 /** The keys of the article an entry is named after ('news:<id>' → 'a:<id>' and its 'u:' key), never capped away */
 const leadKeys = (guid: string, keys: string[]): string[] => {
   const i = keys.indexOf(`a:${guid.slice(guid.indexOf(':') + 1)}`);
@@ -42,7 +45,7 @@ const leadKeys = (guid: string, keys: string[]): string[] => {
  */
 const mergeKeys = (guid: string, existing: string[], added: string[]): string[] => {
   const fresh = new Set(added);
-  const all = [...new Set([...existing.filter((k) => !fresh.has(k)), ...added])];
+  const all = [...new Set([...existing.filter((k) => !fresh.has(k)), ...added])].filter((k) => k !== EMPTY_URL_KEY);
   if (all.length <= MAX_ENTRY_KEYS) return all;
   const pinned = leadKeys(guid, all);
   const kept = new Set(pinned);
@@ -105,7 +108,8 @@ function assemble(
   const nowIso = new Date(now).toISOString();
   const keyIndex = new Map<string, string>();
   for (const [guid, entry] of entries) {
-    for (const key of entry.keys) if (!keyIndex.has(key)) keyIndex.set(key, guid);
+    // An empty url key ('u:', from linkless articles in older ledgers) would match every linkless story
+    for (const key of entry.keys) if (key !== EMPTY_URL_KEY && !keyIndex.has(key)) keyIndex.set(key, guid);
   }
 
   const sorted = [...candidates].sort((a, b) =>
