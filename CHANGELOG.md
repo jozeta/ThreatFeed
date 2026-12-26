@@ -6,6 +6,21 @@ The project has no tagged releases yet, so changes before 1.0.1 are grouped by d
 
 ## Unreleased
 
+## 1.1.2 - 2026-12-26
+
+- Privacy & Policy is off by default; installs whose category list is still the 1.1.1 default move to it (settings defaults step 4)
+- A snapshot older than 6 hours no longer stands in for live fetches: every in-use feed is fetched live (automatic refreshes keep the per-feed cooldown)
+- PWA: added the missing 192/512 px icons the manifest listed, a maskable icon and the iPhone home screen icon
+- My devices (Android): a CVE listed in several bulletins counts once, at its first fix, so a fix the device already has isn't reported as missing; the month picker and the CVE timeline use the same rule
+- Watching tab: entries such as `constructor` from a backup or Gist can't crash it; watched CVEs are validated on load and import
+- An edited address of a default feed is kept across reloads (new per-feed `defaultUrl`); category and tags are never overwritten
+- Restoring an older backup re-applies the default category moves
+- Feed images and links are checked for http(s) when parsed and applied; dates more than a day ahead count as undated
+- Vulnerabilities tabs show loading and a retryable error while vulns.json is missing; device tabs say KEV isn't loaded instead of 0
+- UI: 44 px tap targets on phones (header, toolbar, Sources rows, section order), confirm before deleting a custom feed, keyboard access to My Feed vuln alerts and Feed Health details, 24-hour times in the Reader and Feed Health, list skeletons while loading, `aria-pressed` on category toggles, an empty front page that names the setting that hides the stories, and at least one front-page category stays shown
+- Data job: windowed ledger entries are pruned 30 days after last seen and match keys are capped (`seen.json` had grown to 5 MB); weekly stories are compact (1000 cap, fair share per day, full article count); an EUVD read cut short waits out the 6 h cadence; `cve-signals.json` is kept in the Action cache and the deploy stops rather than lose it; an empty SOFA feed keeps that OS's previous releases
+- Dependencies: Vite 8.4.6 (dev server advisory GHSA-p4f5-76q4-ffq7), jsdom 31 (parse5 advisory), postcss-selector-parser 6.1.6; `.test.tsx` files now run
+
 ## 1.1.1 - 2026-12-16
 
 - Only security categories are on by default: General Tech, Consumer Tech, Tech Guides & How-To, Platform Ecosystems, Gadgets, Swedish (Feber) and Swedish Tech start turned off. Installs whose category list is still the old default move to the new one (settings defaults step 3)
