@@ -404,6 +404,17 @@ export function cleanImportedSettings(imported: any, current: Partial<UserSettin
   };
 }
 
+/** An imported feed record as stored: tags always a list, enabled unless false, defaultUrl only as a string */
+export function normalizeImportedFeed(feed: any): Feed {
+  const { defaultUrl, ...rest } = feed;
+  return {
+    ...rest,
+    tags: Array.isArray(feed.tags) ? feed.tags : [],
+    enabled: feed.enabled !== false,
+    ...(typeof defaultUrl === 'string' ? { defaultUrl } : {}),
+  };
+}
+
 /**
  * Restores a backup (default) or writes Gist-merged data (`fromSync`). Only a backup restore records add events for the
  * restored items: doing that on every sync would date every present item "now" and beat newer deletions on other devices.
@@ -442,7 +453,7 @@ export async function importThreatFeedData(data: any, { fromSync = false }: { fr
     }
   }
   for (const feed of feeds) {
-    await feedStore.put({ ...feed, tags: Array.isArray(feed.tags) ? feed.tags : [], enabled: feed.enabled !== false });
+    await feedStore.put(normalizeImportedFeed(feed));
   }
   await settingsStoreForLog.put({ key: FEED_LOG_KEY, value: feedLog });
 

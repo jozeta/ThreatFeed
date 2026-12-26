@@ -6,6 +6,7 @@ export interface Feed {
   tags: string[];
   enabled: boolean;
   isCustom?: boolean;
+  defaultUrl?: string; // default feeds: the feeds.json URL this install last received (tells a user's edit from an upstream fix)
 }
 
 export type FeedHealthStatus = 
