@@ -386,22 +386,26 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                             onClick={() => refreshFeeds(feed.id)}
                             disabled={isRefreshing}
                             title="Refresh this feed"
-                            className="p-1 hover:bg-theme-card text-theme-text-muted hover:text-theme-text rounded transition-colors"
+                            className="tap-44 p-1 hover:bg-theme-card text-theme-text-muted hover:text-theme-text rounded transition-colors"
                           >
                             <RefreshCw className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleOpenEditModal(feed)}
                             title="Edit feed metadata"
-                            className="p-1 hover:bg-theme-card text-theme-text-muted hover:text-theme-text rounded transition-colors"
+                            className="tap-44 p-1 hover:bg-theme-card text-theme-text-muted hover:text-theme-text rounded transition-colors"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           {feed.isCustom && (
                             <button
-                              onClick={() => removeFeed(feed.id)}
+                              onClick={() => {
+                                if (window.confirm(`Delete "${feed.name}"? Its feed health and articles that aren't bookmarked are removed too.`)) {
+                                  removeFeed(feed.id);
+                                }
+                              }}
                               title="Delete custom feed"
-                              className="p-1 hover:bg-rose-500/10 text-rose-500 rounded transition-colors"
+                              className="tap-44 p-1 hover:bg-rose-500/10 text-rose-500 rounded transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
