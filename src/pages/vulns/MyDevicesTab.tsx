@@ -26,12 +26,16 @@ const StatusLine: React.FC<{ ok: boolean; children: React.ReactNode }> = ({ ok, 
 const More: React.FC<{ n: number }> = ({ n }) => (n > 0 ? <li className="self-center text-xs font-mono text-theme-text-muted">+{n} more</li> : null);
 
 /** The result of the check for one device */
-export const DeviceResult: React.FC<{ platform: DevicePlatform; label: string; version: string; data: PlatformData; kevIds: ReadonlySet<string>; onOpenCve: (cve: string) => void }> = ({ platform, label, version, data, kevIds, onOpenCve }) => {
-  if (platform === 'android') return <AndroidResult label={label} version={version} data={data} kevIds={kevIds} onOpenCve={onOpenCve} />;
-  return <AppleResult platform={platform} version={version} data={data} kevIds={kevIds} onOpenCve={onOpenCve} />;
+export const DeviceResult: React.FC<{ platform: DevicePlatform; label: string; version: string; data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded?: boolean; onOpenCve: (cve: string) => void }> = ({ platform, label, version, data, kevIds, kevLoaded = true, onOpenCve }) => {
+  if (platform === 'android') return <AndroidResult label={label} version={version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} onOpenCve={onOpenCve} />;
+  return <AppleResult platform={platform} version={version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} onOpenCve={onOpenCve} />;
 };
 
-const AppleResult: React.FC<{ platform: 'ios' | 'macos'; version: string; data: PlatformData; kevIds: ReadonlySet<string>; onOpenCve: (cve: string) => void }> = ({ platform, version, data, kevIds, onOpenCve }) => {
+const KevNotLoaded: React.FC = () => (
+  <p className="text-[11px] font-mono text-theme-text-muted">CISA KEV not loaded yet, so only Apple's own exploited notes are counted.</p>
+);
+
+const AppleResult: React.FC<{ platform: 'ios' | 'macos'; version: string; data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded: boolean; onOpenCve: (cve: string) => void }> = ({ platform, version, data, kevIds, kevLoaded, onOpenCve }) => {
   const r = useMemo(() => checkApple(data.apple, platform, version, kevIds), [data.apple, platform, version, kevIds]);
   const os = OS_NAME[platform];
   const line = version.trim().replace(/^[a-z]+\s+/i, '').split('.')[0];
@@ -79,13 +83,14 @@ const AppleResult: React.FC<{ platform: 'ios' | 'macos'; version: string; data: 
           </ul>
         </div>
       )}
+      {!kevLoaded && r.status === 'behind' && <KevNotLoaded />}
       {eolNote}
       {newer}
     </div>
   );
 };
 
-const AndroidResult: React.FC<{ label: string; version: string; data: PlatformData; kevIds: ReadonlySet<string>; onOpenCve: (cve: string) => void }> = ({ label, version, data, kevIds, onOpenCve }) => {
+const AndroidResult: React.FC<{ label: string; version: string; data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded: boolean; onOpenCve: (cve: string) => void }> = ({ label, version, data, kevIds, kevLoaded, onOpenCve }) => {
   const pixel = isPixelLabel(label);
   const r = useMemo(() => checkAndroid(data.android, version, kevIds, pixel), [data.android, version, kevIds, pixel]);
   if (r.status === 'invalid') return <p className="text-xs font-mono text-theme-text-muted">Enter the security patch level as YYYY-MM-DD or YYYY-MM (Settings → About phone → Android version).</p>;
@@ -95,7 +100,7 @@ const AndroidResult: React.FC<{ label: string; version: string; data: PlatformDa
         <StatusLine ok>Up to date with the newest patch level in the data{r.latestSpl ? ` (${r.latestSpl})` : ''}.</StatusLine>
       ) : (
         <StatusLine ok={false}>
-          <strong>{r.totalCves} CVE{r.totalCves === 1 ? '' : 's'} fixed since</strong> over {r.missing.length} month{r.missing.length === 1 ? '' : 's'}: {r.critical.length} Critical, {r.exploited.length} in CISA KEV.
+          <strong>{r.totalCves} CVE{r.totalCves === 1 ? '' : 's'} fixed since</strong> over {r.missing.length} month{r.missing.length === 1 ? '' : 's'}: {r.critical.length} Critical, {kevLoaded ? `${r.exploited.length} in CISA KEV` : 'CISA KEV not loaded'}.
           {r.latestSpl && <> The newest patch level is <strong>{r.latestSpl}</strong>.</>}
         </StatusLine>
       )}
@@ -141,7 +146,7 @@ const DeviceEol: React.FC<{ device: MyDevice; data: PlatformData }> = ({ device,
 };
 
 /** "Is my device patched?": a quick check, and devices saved on this device only */
-export const MyDevicesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<string>; onOpenCve: (cve: string) => void }> = ({ data, kevIds, onOpenCve }) => {
+export const MyDevicesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded?: boolean; onOpenCve: (cve: string) => void }> = ({ data, kevIds, kevLoaded = true, onOpenCve }) => {
   const { settings, updateSettings } = useSettings();
   const devices = settings.myDevices;
   const [platform, setPlatform] = useState<DevicePlatform>('ios');
@@ -201,7 +206,7 @@ export const MyDevicesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<st
       </form>
       <div className="-mt-3 space-y-3">
         {previewEol && <p className="text-[11px] font-mono text-theme-text-muted flex items-center gap-1.5">{previewEol.label} <EolChip entry={previewEol} /></p>}
-        {version.trim() && <DeviceResult platform={platform} label={label} version={version} data={data} kevIds={kevIds} onOpenCve={onOpenCve} />}
+        {version.trim() && <DeviceResult platform={platform} label={label} version={version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} onOpenCve={onOpenCve} />}
       </div>
 
       <div>
@@ -229,7 +234,7 @@ export const MyDevicesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<st
                   <button type="submit" disabled={!normalizeDeviceVersion(d.platform, editVersion)} className={`${buttonClass} bg-theme-accent text-white border-theme-accent disabled:opacity-50`}>Save</button>
                 </form>
               )}
-              <DeviceResult platform={d.platform} label={d.label} version={d.version} data={data} kevIds={kevIds} onOpenCve={onOpenCve} />
+              <DeviceResult platform={d.platform} label={d.label} version={d.version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} onOpenCve={onOpenCve} />
             </li>
           ))}
         </ul>

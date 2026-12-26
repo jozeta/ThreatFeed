@@ -49,5 +49,10 @@ describe('loadSavedSettings: myDevices', () => {
     expect(loadSavedSettings(save({ myDevices: [{ id: 'a', platform: 'android', label: 'Pixel 9', version: '2026-11' }, 'junk'] })).myDevices)
       .toEqual([{ id: 'a', platform: 'android', label: 'Pixel 9', version: '2026-11-01' }]);
   });
-});
 
+  it('keeps only valid CVE IDs in watchedCves, upper-cased and once each', () => {
+    const out = loadSavedSettings(save({ watchedCves: ['constructor', '__proto__', 'cve-2026-1234', 'CVE-2026-1234', 'CVE-2025-48651', 'CVE-26-1', 42, null] }));
+    expect(out.watchedCves).toEqual(['CVE-2026-1234', 'CVE-2025-48651']);
+    expect(loadSavedSettings(save({ watchedCves: 'CVE-2026-1234' })).watchedCves).toEqual([]);
+  });
+});

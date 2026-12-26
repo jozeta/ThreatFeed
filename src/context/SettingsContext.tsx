@@ -11,6 +11,7 @@ import { cleanEcosystemList } from '../services/packages/entries';
 import { cleanTyposquatDismissed } from '../services/packages/typosquat';
 import { cleanSyncLog, recordListChanges } from '../services/sync/syncLog';
 import { cleanMyDevices } from '../services/deviceCheck';
+import { CVE_ID } from '../services/cveSignals';
 
 export const DEFAULT_BOOKMARK_FOLDERS: string[] = [
   'General',
@@ -123,6 +124,13 @@ export const DEFAULT_SETTINGS: UserSettings = {
 };
 
 /** Cleans and validates settings read from IndexedDB (or a restored backup) and runs the changed-defaults migrations */
+/** Stored watched CVEs (untrusted): valid CVE IDs only, upper-cased, each once */
+function cleanWatchedCves(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const ids = raw.filter((v): v is string => typeof v === 'string').map(v => v.trim().toUpperCase()).filter(v => CVE_ID.test(v));
+  return [...new Set(ids)];
+}
+
 export function loadSavedSettings(saved: UserSettings): UserSettings {
   // Migrate defaults for new fields: migrate degraded proxies to corsfix
   const rawProxy = (saved as any).proxyMode;
@@ -160,7 +168,7 @@ export function loadSavedSettings(saved: UserSettings): UserSettings {
     ecosystemPackages: cleanEcosystemList(saved.ecosystemPackages),
     typosquatDismissed: cleanTyposquatDismissed(saved.typosquatDismissed),
     npmOsvLookup: saved.npmOsvLookup === true,
-    watchedCves: Array.isArray(saved.watchedCves) ? saved.watchedCves.filter((v: unknown) => typeof v === 'string') : [],
+    watchedCves: cleanWatchedCves(saved.watchedCves),
     alertRules: migrateAlertRules(saved, new Date()),
     alertGapHours: (ALERT_GAP_OPTIONS as readonly number[]).includes(saved.alertGapHours as number) ? saved.alertGapHours : 1,
     syncLog: cleanSyncLog(saved.syncLog),

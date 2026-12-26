@@ -132,18 +132,41 @@ export interface AndroidCheck {
   latestSpl?: string; // the newest patch level in the data
 }
 
-/** `pixel`: include the Pixel Update Bulletin's fixes, which other phones don't get */
+const SEVERITY_RANK = ['Critical', 'High', 'Moderate', 'Low'];
+const severityRank = (s?: string) => (s && SEVERITY_RANK.includes(s) ? SEVERITY_RANK.indexOf(s) : SEVERITY_RANK.length);
+
+/** `a` fixes the CVE first: the earlier patch level, the ASB over the Pixel bulletin on a tie */
+const fixesFirst = (a: AndroidCve, b: AndroidCve) => a.spl < b.spl || (a.spl === b.spl && !a.pixel && !!b.pixel);
+
+/**
+ * `pixel`: include the Pixel Update Bulletin's fixes, which other phones don't get.
+ * A CVE can be listed in more than one bulletin (again in a later month, or in both the ASB and the Pixel bulletin):
+ * it counts once, at the earliest patch level that fixes it, with the highest severity any listing gives it.
+ */
 export function checkAndroid(bulletins: AndroidBulletin[], spl: string, kevIds: ReadonlySet<string>, pixel: boolean): AndroidCheck {
   const level = parseSpl(spl);
   if (!level) return { status: 'invalid', missing: [], exploited: [], critical: [], totalCves: 0 };
   const sorted = [...bulletins].sort((a, b) => b.month.localeCompare(a.month));
   let latestSpl: string | undefined;
+  const first = new Map<string, { cve: AndroidCve; severity?: string }>();
+  for (const bulletin of sorted) {
+    for (const c of bulletin.cves) {
+      if (!pixel && c.pixel) continue;
+      if (!latestSpl || c.spl > latestSpl) latestSpl = c.spl;
+      const prev = first.get(c.id);
+      const severity = prev && severityRank(prev.severity) <= severityRank(c.severity) ? prev.severity : c.severity;
+      first.set(c.id, !prev || fixesFirst(c, prev.cve) ? { cve: c, severity } : { ...prev, severity });
+    }
+  }
+  // The listing that counts for each missing CVE → what to show for it
+  const counted = new Map<AndroidCve, AndroidCve>();
+  for (const { cve, severity } of first.values()) {
+    if (cve.spl > level) counted.set(cve, severity === cve.severity ? cve : { ...cve, severity });
+  }
   const missing: AndroidCheck['missing'] = [];
   for (const bulletin of sorted) {
-    const cves = bulletin.cves.filter(c => pixel || !c.pixel);
-    for (const c of cves) if (!latestSpl || c.spl > latestSpl) latestSpl = c.spl;
-    const after = cves.filter(c => c.spl > level);
-    if (after.length) missing.push({ bulletin, cves: after });
+    const cves = bulletin.cves.flatMap(c => counted.get(c) ?? []);
+    if (cves.length) missing.push({ bulletin, cves });
   }
   const flat = missing.flatMap(m => m.cves);
   return {
@@ -151,7 +174,7 @@ export function checkAndroid(bulletins: AndroidBulletin[], spl: string, kevIds: 
     missing,
     exploited: flat.filter(c => kevIds.has(c.id)),
     critical: flat.filter(c => c.severity === 'Critical'),
-    totalCves: new Set(flat.map(c => c.id)).size,
+    totalCves: flat.length,
     latestSpl,
   };
 }

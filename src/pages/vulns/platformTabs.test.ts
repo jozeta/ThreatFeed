@@ -74,4 +74,21 @@ describe('platform tabs (render)', () => {
     expect(android).toContain('2 CVEs fixed since');
     expect(android).toContain('can add fixes the patch level');
   });
+
+  it('says CISA KEV is not loaded instead of showing 0 when vulns.json is not there', () => {
+    const none = new Set<string>();
+    const android = renderToStaticMarkup(h(DeviceResult, { platform: 'android', label: 'Pixel 9', version: '2026-11', data, kevIds: none, kevLoaded: false, onOpenCve: noop }));
+    expect(android).not.toContain('0 in CISA KEV');
+    expect(android).toContain('CISA KEV not loaded');
+    const apple = renderToStaticMarkup(h(DeviceResult, { platform: 'ios', label: '', version: '27.2', data, kevIds: none, kevLoaded: false, onOpenCve: noop }));
+    expect(apple).toContain('CISA KEV not loaded');
+    const androidTab = renderToStaticMarkup(h(AndroidPatchesTab, { data, kevIds: none, kevLoaded: false, onOpenCve: noop, onOpenDevices: noop }));
+    expect(androidTab).toContain('not loaded');
+    const appleTab = renderToStaticMarkup(h(ApplePatchesTab, { data, kevIds: none, kevLoaded: false, onOpenCve: noop, onOpenDevices: noop }));
+    expect(appleTab).toContain('not loaded');
+    const devices = renderToStaticMarkup(h(MyDevicesTab, { data, kevIds: none, kevLoaded: false, onOpenCve: noop }));
+    expect(devices).toContain('No saved devices');
+    // Loaded: no such note
+    expect(renderToStaticMarkup(h(DeviceResult, { platform: 'android', label: 'Pixel 9', version: '2026-11', data, kevIds: kev, onOpenCve: noop }))).not.toContain('not loaded');
+  });
 });

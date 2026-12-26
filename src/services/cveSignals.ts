@@ -10,6 +10,10 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const EXPLOITED_SOURCES: readonly ExploitedSourceId[] = ['euvd', 'vulncheck', 'msrc', 'apple', 'chrome'];
 const UPDATE_KEYS = ['euvd', 'vulncheck', 'exploitdb', 'trending'] as const;
 
+/** `map[key]` when `key` is the map's own entry: never something inherited such as `constructor` */
+export const ownEntry = <T>(map: Record<string, T> | null | undefined, key: string): T | undefined =>
+  map && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
+
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isTime = (v: unknown): v is string => typeof v === 'string' && v.length <= 40 && !isNaN(Date.parse(v));
 
@@ -27,8 +31,9 @@ export function parseCveSignals(raw: unknown): CveSignals | null {
   const updates: CveSignals['updates'] = {};
   if (isObject(raw.updates)) for (const key of UPDATE_KEYS) if (isTime(raw.updates[key])) updates[key] = raw.updates[key] as string;
 
-  // Only CVE IDs pass as keys, so nothing like __proto__ gets in
-  const exploited: CveSignals['exploited'] = {};
+  // Only CVE IDs pass as keys, so nothing like __proto__ gets in; no prototype, so a lookup by any other key
+  // (a watched entry, a URL parameter) finds nothing instead of Object.prototype's members
+  const exploited: CveSignals['exploited'] = Object.create(null);
   if (isObject(raw.exploited)) {
     for (const [cve, list] of Object.entries(raw.exploited)) {
       if (!CVE_ID.test(cve) || !Array.isArray(list)) continue;
@@ -37,7 +42,7 @@ export function parseCveSignals(raw: unknown): CveSignals | null {
     }
   }
 
-  const exploitDb: CveSignals['exploitDb'] = {};
+  const exploitDb: CveSignals['exploitDb'] = Object.create(null);
   if (isObject(raw.exploitDb)) {
     for (const [cve, ids] of Object.entries(raw.exploitDb)) {
       if (!CVE_ID.test(cve) || !Array.isArray(ids)) continue;

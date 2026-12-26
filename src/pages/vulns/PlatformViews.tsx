@@ -7,6 +7,7 @@ import { MyDevicesTab } from './MyDevicesTab';
 
 interface ViewProps {
   kevIds: ReadonlySet<string>;
+  kevLoaded: boolean; // false while vulns.json (the KEV catalog) isn't loaded: say so instead of counting 0
   onOpenCve: (cve: string) => void;
   onOpenDevices: () => void;
   noData: React.ReactNode;
@@ -20,20 +21,20 @@ const WithPlatforms: React.FC<{ what: string; has: (d: PlatformData) => boolean;
   return has(data) ? <>{children(data)}</> : <>{noData}</>;
 };
 
-export const ApplePatchesView: React.FC<ViewProps> = ({ kevIds, onOpenCve, onOpenDevices, noData }) => (
+export const ApplePatchesView: React.FC<ViewProps> = ({ kevIds, kevLoaded, onOpenCve, onOpenDevices, noData }) => (
   <WithPlatforms what="Apple security releases" has={(d) => d.apple.length > 0} noData={noData}>
-    {(d) => <ApplePatchesTab data={d} kevIds={kevIds} onOpenCve={onOpenCve} onOpenDevices={onOpenDevices} />}
+    {(d) => <ApplePatchesTab data={d} kevIds={kevIds} kevLoaded={kevLoaded} onOpenCve={onOpenCve} onOpenDevices={onOpenDevices} />}
   </WithPlatforms>
 );
 
-export const AndroidPatchesView: React.FC<ViewProps> = ({ kevIds, onOpenCve, onOpenDevices, noData }) => (
+export const AndroidPatchesView: React.FC<ViewProps> = ({ kevIds, kevLoaded, onOpenCve, onOpenDevices, noData }) => (
   <WithPlatforms what="Android security bulletins" has={(d) => d.android.length > 0} noData={noData}>
-    {(d) => <AndroidPatchesTab data={d} kevIds={kevIds} onOpenCve={onOpenCve} onOpenDevices={onOpenDevices} />}
+    {(d) => <AndroidPatchesTab data={d} kevIds={kevIds} kevLoaded={kevLoaded} onOpenCve={onOpenCve} onOpenDevices={onOpenDevices} />}
   </WithPlatforms>
 );
 
-export const MyDevicesView: React.FC<Omit<ViewProps, 'onOpenDevices'>> = ({ kevIds, onOpenCve, noData }) => (
+export const MyDevicesView: React.FC<Omit<ViewProps, 'onOpenDevices'>> = ({ kevIds, kevLoaded, onOpenCve, noData }) => (
   <WithPlatforms what="Apple and Android patch data" has={(d) => d.apple.length > 0 || d.android.length > 0} noData={noData}>
-    {(d) => <MyDevicesTab data={d} kevIds={kevIds} onOpenCve={onOpenCve} />}
+    {(d) => <MyDevicesTab data={d} kevIds={kevIds} kevLoaded={kevLoaded} onOpenCve={onOpenCve} />}
   </WithPlatforms>
 );

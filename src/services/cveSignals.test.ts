@@ -57,6 +57,13 @@ describe('parseCveSignals', () => {
     expect(({} as Record<string, unknown>).source).toBeUndefined();
   });
 
+  it('builds lookup maps that read nothing from Object.prototype', () => {
+    const parsed = parseCveSignals(valid)!;
+    expect(parsed.exploited['constructor' as string]).toBeUndefined();
+    expect(parsed.exploitDb['toString' as string]).toBeUndefined();
+    expect(parseCveSignals({ generatedAt: '2026-12-16T06:00:00.000Z' })!.exploitDb['constructor']).toBeUndefined();
+  });
+
   it('treats missing sections as empty', () => {
     expect(parseCveSignals({ generatedAt: '2026-12-16T06:00:00.000Z' })).toEqual({
       generatedAt: '2026-12-16T06:00:00.000Z', updates: {}, exploited: {}, exploitDb: {}, trending: [],

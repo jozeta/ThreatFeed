@@ -135,6 +135,43 @@ describe('checkAndroid', () => {
     expect(checkAndroid(bulletins, '2026-12-01', kev, false).status).toBe('behind');
     expect(checkAndroid(bulletins, 'x', kev, false).status).toBe('invalid');
   });
+
+  // A CVE can be listed in more than one bulletin (a later month again, or both the Pixel bulletin and the ASB)
+  const repeated: AndroidBulletin[] = [
+    { month: '2026-09', url: 'https://example.com/09', cves: [{ id: 'CVE-2025-48651', spl: '2026-09-05', severity: 'High' }] },
+    { month: '2026-04', url: 'https://example.com/04', cves: [{ id: 'CVE-2025-48651', spl: '2026-04-05', severity: 'High' }] },
+    { month: '2026-01', url: 'https://example.com/01', cves: [{ id: 'CVE-2025-54957', spl: '2026-01-05', severity: 'Critical' }] },
+    { month: '2025-12', url: 'https://example.com/12', cves: [{ id: 'CVE-2025-54957', spl: '2025-12-05', severity: 'Critical', pixel: true }] },
+  ];
+
+  it('counts a CVE fixed at its earliest patch level only', () => {
+    const r = checkAndroid(repeated, '2026-06-05', new Set(['CVE-2025-48651']), false);
+    expect(r.status).toBe('up-to-date');
+    expect(r.exploited).toEqual([]);
+    expect(r.totalCves).toBe(0);
+  });
+
+  it('lists a CVE in more than one bulletin once, under its first fix', () => {
+    const r = checkAndroid(repeated, '2025-11-05', new Set(['CVE-2025-54957', 'CVE-2025-48651']), true);
+    expect(r.critical.map(c => c.id)).toEqual(['CVE-2025-54957']);
+    expect(r.exploited.map(c => c.id).sort()).toEqual(['CVE-2025-48651', 'CVE-2025-54957']);
+    expect(r.totalCves).toBe(2);
+    expect(r.missing.map(m => [m.bulletin.month, m.cves.map(c => [c.id, c.spl])])).toEqual([
+      ['2026-04', [['CVE-2025-48651', '2026-04-05']]],
+      ['2025-12', [['CVE-2025-54957', '2025-12-05']]],
+    ]);
+    // Without the Pixel bulletin the ASB fix counts
+    const asb = checkAndroid(repeated, '2025-11-05', new Set(), false);
+    expect(asb.critical.map(c => [c.id, c.spl])).toEqual([['CVE-2025-54957', '2026-01-05']]);
+  });
+
+  it('keeps the highest severity any listing gives a CVE', () => {
+    const r = checkAndroid([
+      { month: '2026-05', url: 'u', cves: [{ id: 'CVE-2026-5000', spl: '2026-05-01', severity: 'Critical' }] },
+      { month: '2026-04', url: 'u', cves: [{ id: 'CVE-2026-5000', spl: '2026-04-01', severity: 'High' }] },
+    ], '2026-03-01', new Set(), false);
+    expect(r.critical.map(c => [c.id, c.spl])).toEqual([['CVE-2026-5000', '2026-04-01']]);
+  });
 });
 
 describe('cleanMyDevices', () => {
