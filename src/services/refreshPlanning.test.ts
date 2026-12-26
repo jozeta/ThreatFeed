@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPastCooldown, isRefreshDue, isSnapshotFresh, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey, snapshotCoveredFeedIds, snapshotUsableFeedIds, SNAPSHOT_FRESH_MS } from './refreshPlanning';
+import { isPastCooldown, isRefreshDue, isSnapshotFresh, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey, snapshotCoveredFeedIds, snapshotUsableFeedIds, snapshotArticlesToApply, SNAPSHOT_FRESH_MS } from './refreshPlanning';
 
 describe('snapshotApplyKey / shouldApplySnapshot', () => {
   it('is independent of feed order and duplicates', () => {
@@ -127,5 +127,18 @@ describe('isPastCooldown', () => {
     expect(isPastCooldown({ lastSuccessAt: new Date(now - 2 * 3600_000).toISOString() }, 1, now)).toBe(true);
     expect(isPastCooldown({ lastSuccessAt: new Date(now - 10 * 60_000).toISOString() }, 1, now)).toBe(false);
     expect(isPastCooldown({ lastSuccessAt: new Date(now - 10 * 60_000).toISOString() }, 0, now)).toBe(true);
+  });
+});
+
+describe('snapshotArticlesToApply', () => {
+  const arts = [{ id: '1', sourceId: 'a' }, { id: '2', sourceId: 'a' }, { id: '3', sourceId: 'b' }];
+  const usable = new Set(['a']);
+
+  it('a fresh snapshot applies every article of its usable feeds', () => {
+    expect(snapshotArticlesToApply(arts, usable, false, new Set(['1'])).map(a => a.id)).toEqual(['1', '2']);
+  });
+
+  it('a stale snapshot only fills gaps: articles already stored (maybe fetched live since) are left alone', () => {
+    expect(snapshotArticlesToApply(arts, usable, true, new Set(['1'])).map(a => a.id)).toEqual(['2']);
   });
 });

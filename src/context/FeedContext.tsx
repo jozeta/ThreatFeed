@@ -32,7 +32,7 @@ import { fetchAllFeeds, fetchFeed, resolveCanonicalFeedUrl } from '../services/r
 import { withHealthHistory } from '../services/rss/feedHealth';
 import { rescoreArticle } from '../services/rss/parser';
 import { bookmarksMissingText, fromCurrentFeeds } from '../services/articles/merge';
-import { isPastCooldown, isRefreshDue, isSnapshotFresh, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey, snapshotCoveredFeedIds, snapshotUsableFeedIds } from '../services/refreshPlanning';
+import { isPastCooldown, isRefreshDue, isSnapshotFresh, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey, snapshotCoveredFeedIds, snapshotUsableFeedIds, snapshotArticlesToApply } from '../services/refreshPlanning';
 import { feedsInUse, inUse, withoutDisabledCategories } from '../services/articles/categories';
 import { applyMergeResult, isExpired, mergeFetchedArticles } from '../services/articles/merge';
 import { useSettings } from './SettingsContext';
@@ -411,7 +411,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
               const healths = [...covered].map(id => snapshot.feedHealth[id]);
               setFeedHealth(prev => ({ ...prev, ...Object.fromEntries(healths.map(h => [h.feedId, h])) }));
               for (const h of healths) await saveFeedHealthToDB(h);
-              await applyFetched(snapshot.articles.filter(a => usable.has(a.sourceId)));
+              await applyFetched(snapshotArticlesToApply(snapshot.articles, usable, snapshotStale, new Set(articlesRef.current.map(a => a.id))));
               await saveStoredValue('snapshotGeneratedAt', snapshot.generatedAt);
               if (snapshot.incidents) {
                 setIncidents(snapshot.incidents);

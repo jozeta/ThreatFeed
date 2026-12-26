@@ -99,3 +99,16 @@ export function isPastCooldown(health: { lastSuccessAt?: string } | undefined, c
   const last = health?.lastSuccessAt ? Date.parse(health.lastSuccessAt) : NaN;
   return !Number.isFinite(last) || last <= now - cooldownHours * 60 * 60 * 1000;
 }
+
+/**
+ * The snapshot articles to merge: those of its usable feeds. A stale snapshot only fills gaps, so it never replaces a
+ * stored copy that may have been fetched live since it was built.
+ */
+export function snapshotArticlesToApply<A extends { id: string; sourceId: string }>(
+  articles: readonly A[],
+  usable: ReadonlySet<string>,
+  stale: boolean,
+  storedIds: ReadonlySet<string>
+): A[] {
+  return articles.filter(a => usable.has(a.sourceId) && !(stale && storedIds.has(a.id)));
+}
