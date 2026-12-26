@@ -39,10 +39,10 @@ export const IntelligenceSettings: React.FC = () => {
       <section className={sectionClass}>
         {heading(<Database className="w-5 h-5 text-theme-accent" />, 'Data Source', 'Where articles come from.')}
         <div className="flex flex-wrap gap-2">
-          <button className={toggleClass(settings.dataSource !== 'live')} onClick={() => updateSettings({ dataSource: 'snapshot' })}>
+          <button aria-pressed={settings.dataSource !== 'live'} className={toggleClass(settings.dataSource !== 'live')} onClick={() => updateSettings({ dataSource: 'snapshot' })}>
             Server snapshot + live (recommended)
           </button>
-          <button className={toggleClass(settings.dataSource === 'live')} onClick={() => updateSettings({ dataSource: 'live' })}>
+          <button aria-pressed={settings.dataSource === 'live'} className={toggleClass(settings.dataSource === 'live')} onClick={() => updateSettings({ dataSource: 'live' })}>
             Live only (through the CORS gateway)
           </button>
         </div>
@@ -73,7 +73,7 @@ export const IntelligenceSettings: React.FC = () => {
             const on = !settings.disabledCategories.includes(category);
             const last = on && inUse.length <= 1;
             return (
-              <button key={category} onClick={() => toggleInUse(category)} disabled={last} className={`${toggleClass(on)} disabled:opacity-60 disabled:cursor-not-allowed`} title={last ? 'At least one category stays on' : on ? 'Click to turn off' : 'Click to turn on'}>
+              <button key={category} aria-pressed={on} onClick={() => toggleInUse(category)} disabled={last} className={`${toggleClass(on)} disabled:opacity-60 disabled:cursor-not-allowed`} title={last ? 'At least one category stays on' : on ? 'Click to turn off' : 'Click to turn on'}>
                 {category}
               </button>
             );
@@ -97,7 +97,7 @@ export const IntelligenceSettings: React.FC = () => {
             {inUse.map((category) => {
               const shown = !settings.frontPageHiddenCategories.includes(category);
               return (
-                <button key={category} onClick={() => toggleCategory(category)} className={toggleClass(shown)} title={shown ? 'Click to hide from the front page' : 'Click to show on the front page'}>
+                <button key={category} aria-pressed={shown} onClick={() => toggleCategory(category)} className={toggleClass(shown)} title={shown ? 'Click to hide from the front page' : 'Click to show on the front page'}>
                   {category}
                 </button>
               );
