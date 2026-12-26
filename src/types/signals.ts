@@ -63,6 +63,8 @@ export interface ExploitedSource {
 export interface CveSignals {
   generatedAt: string;
   updates: Partial<Record<'euvd' | 'vulncheck' | 'exploitdb' | 'trending', string>>;
+  /** ISO time of the last fetch that ran but didn't finish (EUVD's page cap); it waits out the cadence too */
+  attempts?: Partial<Record<'euvd' | 'vulncheck' | 'exploitdb' | 'trending', string>>;
   exploited: Record<string, ExploitedSource[]>; // CVE → sources besides CISA KEV (KEV stays in vulns.json)
   exploitDb: Record<string, number[]>; // CVE → Exploit-DB IDs (IDs only; the exploits themselves are not copied)
   trending: { cve: string; rank: number }[]; // Intruder cvemon's most-discussed CVEs, rank 1 first

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CveSignals } from '../../src/types/signals';
 import type { Article, DataSourceStatus, MsrcData } from '../../src/types';
+import { parseCveSignals } from '../../src/services/cveSignals';
 import { buildCveSignals, mergeFlags, type CveSignalsDeps } from './cveSignals';
 
 const NOW = Date.parse('2026-12-16T12:00:00Z');
@@ -142,5 +143,38 @@ describe('buildCveSignals', () => {
     expect(out.updates.euvd).toBeUndefined();
     expect(Object.keys(out.exploited).filter(c => c.startsWith('CVE-2026-5'))).toHaveLength(200);
     expect(reports[0].status).toBe('failed');
+  });
+
+  it('retries an incomplete EUVD read on its 6 h cadence, without marking it complete', async () => {
+    let call = 0;
+    const big = vi.fn(async (url: string) => {
+      if (!url.includes('euvd')) throw new Error(`unexpected ${url}`);
+      return { items: Array.from({ length: 100 }, (_, i) => ({ aliases: `CVE-2026-${5000 + 100 * call + i}` })), total: 5000, _: call++ };
+    });
+    const first = await buildCveSignals(deps({ getJson: big, euvdMaxPages: 2 }).d);
+    expect(first.updates.euvd).toBeUndefined();
+    expect(first.attempts?.euvd).toBe(new Date(NOW).toISOString());
+    // As the next run reads it back from the published file
+    const previous = parseCveSignals(JSON.parse(JSON.stringify(first)));
+    expect(previous?.attempts?.euvd).toBe(first.attempts?.euvd);
+
+    big.mockClear();
+    const soon = deps({ getJson: big, euvdMaxPages: 2, previous, now: NOW + 30 * 60_000 });
+    const second = await buildCveSignals(soon.d);
+    expect(big).not.toHaveBeenCalled();
+    expect(soon.reports[0]).toMatchObject({ id: 'euvd', status: 'cached' });
+    expect(second.updates.euvd).toBeUndefined();
+    expect(second.attempts?.euvd).toBe(first.attempts?.euvd);
+
+    const later = deps({ getJson: big, euvdMaxPages: 2, previous, now: NOW + 6 * 3600_000 });
+    await buildCveSignals(later.d);
+    expect(big).toHaveBeenCalledTimes(2);
+    expect(big.mock.calls[0][0]).not.toContain('fromUpdatedDate'); // still a full read
+
+    // A complete read clears the attempt
+    const done = deps({ previous, now: NOW + 6 * 3600_000 });
+    const third = await buildCveSignals(done.d);
+    expect(third.updates.euvd).toBe(new Date(NOW + 6 * 3600_000).toISOString());
+    expect(third.attempts?.euvd).toBeUndefined();
   });
 });

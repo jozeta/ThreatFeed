@@ -3,7 +3,8 @@
  * VulnCheck KEV, Microsoft, Chrome), Exploit-DB IDs and cvemon's trending list.
  *
  * Each section has its own cadence, kept in `updates`: EUVD every 6 h (incrementally after the first full read),
- * VulnCheck KEV and Exploit-DB daily, cvemon hourly. Between refreshes, and when a fetch fails, the section is
+ * VulnCheck KEV and Exploit-DB daily, cvemon hourly. A fetch that ran but didn't finish (EUVD's page cap) is kept in
+ * `attempts` and waits out the same cadence before the next try, without counting as an update. Between refreshes, and when a fetch fails, the section is
  * carried over from the published copy. Vendor flags are re-derived from this run's Patch Tuesday data and Chrome
  * Releases articles and accumulate, since those only cover the last months.
  */
@@ -62,28 +63,36 @@ export async function buildCveSignals(d: CveSignalsDeps): Promise<CveSignals> {
   const nowIso = new Date(d.now).toISOString();
   const prev = d.previous;
   const updates: CveSignals['updates'] = { ...prev?.updates };
+  const attempts: NonNullable<CveSignals['attempts']> = { ...prev?.attempts };
   const exploited: CveSignals['exploited'] = structuredClone(prev?.exploited ?? {});
   let exploitDb = prev?.exploitDb ?? {};
   let trending = prev?.trending ?? [];
   let trendingAt = prev?.trendingAt;
 
+  /** The later of the last update and the last unfinished attempt */
+  const lastTry = (key: keyof typeof CADENCE_HOURS) =>
+    [updates[key], attempts[key]].filter((t): t is string => !!t).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
   const due = (key: keyof typeof CADENCE_HOURS) => {
-    const last = updates[key];
+    const last = lastTry(key);
     return !last || d.now - Date.parse(last) >= CADENCE_HOURS[key] * HOUR_MS - 5 * 60_000; // runs drift a few minutes
   };
   /** One section: skipped while not due, else fetched; a failure keeps what was carried over */
   const section = async (key: keyof typeof CADENCE_HOURS, id: string, label: string, hasPrevious: boolean, run: () => Promise<{ count: number; detail?: string; complete?: boolean }>) => {
     if (!due(key)) {
-      d.report({ id, label, status: 'cached', detail: `last fetched ${age(updates[key]!, d.now)}, refreshed every ${CADENCE_HOURS[key]} h` });
+      const last = lastTry(key)!;
+      const what = last === updates[key] ? 'last fetched' : 'last read stopped early';
+      d.report({ id, label, status: 'cached', detail: `${what} ${age(last, d.now)}, refreshed every ${CADENCE_HOURS[key]} h` });
       return;
     }
     try {
       const r = await run();
       if (r.complete === false) {
+        attempts[key] = nowIso;
         d.report({ id, label, status: 'failed', count: r.count, detail: r.detail });
         return;
       }
       updates[key] = nowIso;
+      delete attempts[key];
       d.report({ id, label, status: 'ok', count: r.count, detail: r.detail });
     } catch (err) {
       d.report({ id, label, status: hasPrevious ? 'cached' : 'failed', detail: `${errorText(err)}${hasPrevious ? '; kept the previous data' : ''}` });
@@ -138,6 +147,7 @@ export async function buildCveSignals(d: CveSignalsDeps): Promise<CveSignals> {
 
   const out: CveSignals = { generatedAt: nowIso, updates, exploited, exploitDb, trending };
   if (trendingAt) out.trendingAt = trendingAt;
+  if (Object.keys(attempts).length) out.attempts = attempts;
   return out;
 }
 

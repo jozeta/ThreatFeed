@@ -26,6 +26,8 @@ export function parseCveSignals(raw: unknown): CveSignals | null {
 
   const updates: CveSignals['updates'] = {};
   if (isObject(raw.updates)) for (const key of UPDATE_KEYS) if (isTime(raw.updates[key])) updates[key] = raw.updates[key] as string;
+  const attempts: NonNullable<CveSignals['attempts']> = {};
+  if (isObject(raw.attempts)) for (const key of UPDATE_KEYS) if (isTime(raw.attempts[key])) attempts[key] = raw.attempts[key] as string;
 
   // Only CVE IDs pass as keys, so nothing like __proto__ gets in
   const exploited: CveSignals['exploited'] = {};
@@ -52,5 +54,6 @@ export function parseCveSignals(raw: unknown): CveSignals | null {
 
   const signals: CveSignals = { generatedAt: raw.generatedAt, updates, exploited, exploitDb, trending };
   if (isTime(raw.trendingAt)) signals.trendingAt = raw.trendingAt;
+  if (Object.keys(attempts).length) signals.attempts = attempts;
   return signals;
 }
