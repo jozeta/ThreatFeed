@@ -180,7 +180,7 @@ const getJson = async (url: string, headers?: Record<string, string>) => {
  * replaces the accumulated vendor flags with a fresh, truncated file.
  */
 export function previousCveSignals(cachedText: string | null, published: PreviousRead<CveSignals>) {
-  let cached: CveSignals | null = null;
+  let cached: CveSignals | null;
   try {
     cached = cachedText === null ? null : parseCveSignals(JSON.parse(cachedText));
   } catch {
