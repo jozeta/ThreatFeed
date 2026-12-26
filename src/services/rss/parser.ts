@@ -87,11 +87,18 @@ function extractImageUrl(element: Element, rawHtml: string): string | undefined 
   return undefined;
 }
 
-/** A feed date as ISO 8601, or '' when the item has none or it doesn't parse. */
-function toIsoDate(raw: string): string {
+/** How far ahead of now a feed date may be (time zone slips); later ones are treated as undated */
+export const MAX_FUTURE_DATE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A feed date as ISO 8601, or '' when the item has none, it doesn't parse, or it is more than MAX_FUTURE_DATE_MS
+ * ahead (it would stay at the top and never expire).
+ */
+function toIsoDate(raw: string, now: number = Date.now()): string {
   if (!raw) return '';
   const t = new Date(raw).getTime();
-  return isNaN(t) ? '' : new Date(t).toISOString();
+  if (isNaN(t) || t > now + MAX_FUTURE_DATE_MS) return '';
+  return new Date(t).toISOString();
 }
 
 /**
