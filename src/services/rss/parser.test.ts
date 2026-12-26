@@ -94,3 +94,55 @@ describe('URL safety', () => {
     expect(sanitizeStoredArticle({ title: 'x', sourceId: 's' })).toBeNull();
   });
 });
+
+describe('dates in the future', () => {
+  const day = 24 * 60 * 60 * 1000;
+  it('a pubDate more than a day ahead is treated as undated (RSS, Atom and rss2json)', () => {
+    const ahead = new Date(Date.now() + 400 * day);
+    const [a] = parseFeedXml(rss(rssItem('Future', 'x', [], ahead)), feed());
+    expect(hasFallbackDate(a)).toBe(true);
+    const atom = `<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>A</title><id>urn:1</id><link href="https://e.com/a"/><updated>${ahead.toISOString()}</updated></entry></feed>`;
+    expect(hasFallbackDate(parseFeedXml(atom, feed())[0])).toBe(true);
+    expect(hasFallbackDate(parseRss2Json({ items: [{ title: 'J', link: 'https://e.com/j', guid: 'j-1', pubDate: ahead.toUTCString() }] }, feed())[0])).toBe(true);
+  });
+
+  it('falls back to a date in the description first', () => {
+    const ahead = new Date(Date.now() + 3 * day);
+    const [a] = parseFeedXml(rss(rssItem('Future', '2026-01-02 • Vendor', [], ahead)), feed());
+    expect(a.publishedAt).toBe('2026-01-02T00:00:00.000Z');
+  });
+
+  it('keeps a date a few hours ahead (time zone slips)', () => {
+    const soon = new Date(Date.now() + 3 * 60 * 60 * 1000);
+    const [a] = parseFeedXml(rss(rssItem('Soon', 'x', [], soon)), feed());
+    expect(hasFallbackDate(a)).toBe(false);
+    expect(Date.parse(a.publishedAt)).toBe(Math.floor(soon.getTime() / 1000) * 1000);
+  });
+});
+
+describe('image URLs', () => {
+  const withMedia = (tag: string) => rss(`<item xmlns:media="http://search.yahoo.com/mrss/"><title>I</title><link>https://site.example/posts/1</link><guid>i-1</guid>${tag}</item>`);
+
+  it('drops javascript: and data: image URLs', () => {
+    expect(parseFeedXml(withMedia('<media:content url="javascript:alert(1)//http"/>'), feed())[0].image).toBeUndefined();
+    expect(parseFeedXml(withMedia('<enclosure type="image/png" url="javascript:alert(1)"/>'), feed())[0].image).toBeUndefined();
+    expect(parseFeedXml(withMedia('<enclosure type="image/png" url="data:image/png;base64,AAAA"/>'), feed())[0].image).toBeUndefined();
+    expect(parseRss2Json({ items: [{ title: 'J', link: 'https://e.com/j', guid: 'j', thumbnail: 'javascript:alert(1)' }] }, feed())[0].image).toBeUndefined();
+    expect(parseRss2Json({ items: [{ title: 'J', link: 'https://e.com/j', guid: 'j', enclosure: { link: 'data:image/png;base64,AAAA' } }] }, feed())[0].image).toBeUndefined();
+  });
+
+  it('falls through to the next candidate when one is unsafe', () => {
+    const xml = withMedia('<media:content url="javascript:x"/><media:thumbnail url="https://cdn.example/t.jpg"/>');
+    expect(parseFeedXml(xml, feed())[0].image).toBe('https://cdn.example/t.jpg');
+  });
+
+  it('resolves relative and protocol-relative image URLs against the article link', () => {
+    expect(parseFeedXml(withMedia('<media:content url="/img/a.jpg"/>'), feed())[0].image).toBe('https://site.example/img/a.jpg');
+    expect(parseFeedXml(withMedia('<enclosure type="image/jpeg" url="//cdn.example/b.jpg"/>'), feed())[0].image).toBe('https://cdn.example/b.jpg');
+    expect(parseRss2Json({ items: [{ title: 'J', link: 'https://e.com/a/', guid: 'j', thumbnail: 'pic.png' }] }, feed())[0].image).toBe('https://e.com/a/pic.png');
+  });
+
+  it('keeps a plain https image URL as it is', () => {
+    expect(parseFeedXml(withMedia('<media:content url="https://cdn.example/c.jpg?w=1"/>'), feed())[0].image).toBe('https://cdn.example/c.jpg?w=1');
+  });
+});

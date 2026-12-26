@@ -25,19 +25,17 @@ import { EntityMatcherContext } from '../hooks/useEntityMatcher';
 import { createSnapshotLoader, type LoadedFor } from '../services/snapshotLoader';
 import { loadArticleContent } from '../services/articleContent';
 import { decodeMissingFeeds, type MissingFeed } from '../services/snapshotCoverage';
-import { safeHttpUrl } from '../services/rss/sanitizer';
-import { applyCategoryMoves, moveKey, parseCategoryMoves } from '../services/feedCategoryMoves';
+import { safeHttpUrl, withSafeLinks } from '../services/rss/sanitizer';
+import { APPLIED_MOVES_KEY, applyCategoryMoves, moveKey, parseCategoryMoves } from '../services/feedCategoryMoves';
+import { mergeDefaultFeedUrl, withDefaultUrl } from '../services/defaultFeedUrl';
 import { fetchAllFeeds, fetchFeed, resolveCanonicalFeedUrl } from '../services/rss/fetcher';
 import { withHealthHistory } from '../services/rss/feedHealth';
 import { rescoreArticle } from '../services/rss/parser';
 import { bookmarksMissingText, fromCurrentFeeds } from '../services/articles/merge';
-import { isRefreshDue, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey } from '../services/refreshPlanning';
+import { isPastCooldown, isRefreshDue, isSnapshotFresh, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey, snapshotCoveredFeedIds } from '../services/refreshPlanning';
 import { feedsInUse, inUse, withoutDisabledCategories } from '../services/articles/categories';
 import { applyMergeResult, isExpired, mergeFetchedArticles } from '../services/articles/merge';
 import { useSettings } from './SettingsContext';
-
-/** IndexedDB key: the default-feed category moves (feeds.json `categoryMoves`) already applied on this install */
-const APPLIED_MOVES_KEY = 'appliedCategoryMoves';
 
 interface RefreshProgress {
   completed: number;
@@ -186,7 +184,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const res = await fetch(`${import.meta.env.BASE_URL}data/feeds.json`);
         if (res.ok) {
           const data = await res.json();
-          const defaultFeeds: Feed[] = data.feeds || [];
+          const defaultFeeds: Feed[] = withDefaultUrl(data.feeds || []);
           // Default feeds retired upstream (broken at the source) are dropped from existing installs too
           const retired = new Set<string>(Array.isArray(data.retiredFeedIds) ? data.retiredFeedIds : []);
           if (storedFeeds && retired.size > 0) {
@@ -204,18 +202,14 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const existingIds = new Set(storedFeeds.map(f => f.id));
             const newFeeds = defaultFeeds.filter(f => !existingIds.has(f.id));
             
-            // Also update any existing default feed whose URL was corrected/updated upstream
+            // Also update any existing default feed whose URL was corrected upstream, unless the user edited it
             const defaultMap = new Map(defaultFeeds.map(f => [f.id, f]));
             storedFeeds = storedFeeds.map(stored => {
               const canonicalUrl = resolveCanonicalFeedUrl(stored.url);
               if (canonicalUrl !== stored.url) {
                 return { ...stored, url: canonicalUrl };
               }
-              const def = defaultMap.get(stored.id);
-              if (def && def.url !== stored.url && !stored.isCustom) {
-                return { ...stored, url: def.url, category: def.category, tags: def.tags };
-              }
-              return stored;
+              return mergeDefaultFeedUrl(stored, defaultMap.get(stored.id));
             });
 
             // Default feeds moved to another category since this install stored them (unless the user recategorised
@@ -338,7 +332,8 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Score CVE-bearing articles with the latest KEV/EPSS data
       const intel = cveIntelRef.current;
       // A feed removed while this refresh ran must not have its articles re-added
-      const newItems = fromCurrentFeeds(fetchedItems, feedsRef.current).map(a => (a.cves?.length ? rescoreArticle(a, feedById.get(a.sourceId), intel) : a));
+      // Snapshot articles don't pass through this browser's parser: only http(s) links and images are kept
+      const newItems = fromCurrentFeeds(fetchedItems, feedsRef.current).map(withSafeLinks).map(a => (a.cves?.length ? rescoreArticle(a, feedById.get(a.sourceId), intel) : a));
       // Merge once, from the ref snapshot, and use that one result for the DB changes and for state
       const before = articlesRef.current;
       // Articles of turned-off categories stay in state but never win a near-duplicate check over shown ones
@@ -392,17 +387,21 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Turned-off categories are not fetched at all
         feedsToFetch = feedsInUse(feedsToFetch, settings.disabledCategories ?? []);
         let fetchedLive = false;
+        let snapshotStale = false;
 
         if (options.useSnapshot && settings.dataSource !== 'live') {
           const snapshot = await loadSnapshot();
           if (snapshot) {
             // Only feeds the snapshot fetched successfully count as covered; ones that failed on GitHub's
-            // servers (some sites block data-centre IPs) are tried live through the gateway below
-            const covered = new Set(feedsToFetch.filter(f => f.enabled && snapshot.feedHealth[f.id]?.status === 'healthy').map(f => f.id));
+            // servers (some sites block data-centre IPs) are tried live through the gateway below. A stale
+            // snapshot (the scheduled job stopped, an old local copy) covers none: every feed is fetched live
+            const covered = snapshotCoveredFeedIds(feedsToFetch, snapshot.feedHealth, snapshot.generatedAt);
+            snapshotStale = !isSnapshotFresh(snapshot.generatedAt);
             // An unchanged snapshot for the same feeds would only rewrite what is already stored
             const applyKey = snapshotApplyKey(snapshot.generatedAt, covered);
-            // Cheap in-memory state, set even when the snapshot is not re-applied (lastUpdated is not restored on load)
-            setLastUpdated(new Date(snapshot.generatedAt));
+            // Cheap in-memory state, set even when the snapshot is not re-applied (lastUpdated is not restored on
+            // load). A stale snapshot's build time is not shown as the last update; the live fetch sets it
+            if (!snapshotStale) setLastUpdated(new Date(snapshot.generatedAt));
             setSnapshotGeneratedAt(snapshot.generatedAt);
             if (shouldApplySnapshot(applyKey, appliedSnapshotKeyRef.current)) {
               await applyCveIntel(snapshot.cveIntel);
@@ -429,6 +428,11 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (options.skipBackedOff) {
           feedsToFetch = feedsToFetch.filter(f => !isBackedOff(feedHealthRef.current[f.id]));
+          // Automatic refreshes over a stale snapshot fetch every feed live: keep live mode's per-feed cooldown
+          if (snapshotStale) {
+            const cooldownHours = settings.autoRefreshFeedCooldownHours ?? 1;
+            feedsToFetch = feedsToFetch.filter(f => isPastCooldown(feedHealthRef.current[f.id], cooldownHours));
+          }
         }
 
         const activeList = feedsToFetch.filter(f => f.enabled);
@@ -629,7 +633,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const res = await fetch(`${import.meta.env.BASE_URL}data/feeds.json`);
       if (res.ok) {
         const data = await res.json();
-        const defaultFeeds: Feed[] = data.feeds || [];
+        const defaultFeeds: Feed[] = withDefaultUrl(data.feeds || []);
         feedsRef.current = defaultFeeds;
         setFeeds(defaultFeeds);
         await saveFeedsToDB(defaultFeeds);
