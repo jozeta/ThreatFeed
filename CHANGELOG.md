@@ -14,7 +14,8 @@ The project has no tagged releases yet, so changes before 1.0.1 are grouped by d
 - My devices (Android): a CVE listed in several bulletins counts once, at its first fix, so a fix the device already has isn't reported as missing; the month picker and the CVE timeline use the same rule
 - Watching tab: entries such as `constructor` from a backup or Gist can't crash it; watched CVEs are validated on load and import
 - An edited address of a default feed is kept across reloads (new per-feed `defaultUrl`); category and tags are never overwritten
-- Restoring an older backup re-applies the default category moves
+- Restoring an older backup re-applies the default category moves; backups now also carry the applied moves, so a category you chose survives a restore
+- A snapshot older than 6 hours still shows its stories as a fallback (filling gaps only) while every feed is fetched live; RSS ledger: a big story keeps its lead article's keys under the key cap, and linkless articles get no empty url key
 - Feed images and links are checked for http(s) when parsed and applied; dates more than a day ahead count as undated
 - Vulnerabilities tabs show loading and a retryable error while vulns.json is missing; device tabs say KEV isn't loaded instead of 0
 - UI: 44 px tap targets on phones (header, toolbar, Sources rows, section order), confirm before deleting a custom feed, keyboard access to My Feed vuln alerts and Feed Health details, 24-hour times in the Reader and Feed Health, list skeletons while loading, `aria-pressed` on category toggles, an empty front page that names the setting that hides the stories, and at least one front-page category stays shown
