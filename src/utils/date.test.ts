@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { localDayKey } from './date';
+import { formatFullDateTime, localDayKey } from './date';
 import { vulnExtras } from '../services/tv/dashboard';
 import { VulnData } from '../types';
 
@@ -57,5 +57,24 @@ describe('vulnExtras kevDue around local midnight', () => {
     vi.setSystemTime(Date.parse('2026-07-14T22:30:00Z')); // 00:30 on 2026-07-15 local
     const due = vulnExtras(data(['2026-07-14', '2026-07-15', '2026-07-21', '2026-07-22']), null, [], [], Date.now()).kevDue;
     expect(due.map(d => d.dueDate)).toEqual(['2026-07-15', '2026-07-21']);
+  });
+});
+
+describe('formatFullDateTime', () => {
+  it('uses the 24-hour clock even when the default locale is 12-hour (en-US)', () => {
+    setZone('UTC');
+    const original = Date.prototype.toLocaleString;
+    const spy = vi.spyOn(Date.prototype, 'toLocaleString').mockImplementation(function (this: Date, _l, o) {
+      return original.call(this, 'en-US', o);
+    });
+    const out = formatFullDateTime('2026-03-04T15:05:00Z');
+    spy.mockRestore();
+    expect(out).toContain('15:05');
+    expect(out).not.toMatch(/PM|AM/);
+  });
+
+  it('returns a fallback instead of "Invalid Date" for an unparseable date', () => {
+    expect(formatFullDateTime('not a date')).toBe('Unknown date');
+    expect(formatFullDateTime('')).toBe('Unknown date');
   });
 });

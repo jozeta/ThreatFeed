@@ -61,6 +61,23 @@ describe('fetchApple', () => {
     expect(out.detail).toMatch(/tvOS.*HTTP 503/);
   });
 
+  it('keeps the previous releases of an OS whose feed is valid but empty (renamed or emptied upstream)', async () => {
+    const previousTv: AppleRelease = { os: 'tvOS', version: '27.3', name: 'tvOS 27.3', date: '2026-12-14', cves: [], exploited: [] };
+    const out = await fetchApple(async url => {
+      const os = urlOs(url);
+      return os === 'tvOS' ? { OSVersions: [] } : feeds[os] ?? { OSVersions: [] };
+    }, [previousTv], SINCE);
+    expect(out.data).toContainEqual(previousTv);
+    expect(out.detail).toMatch(/tvOS \(no releases\)/);
+  });
+
+  it('accepts an empty feed when the previous data had no releases of that OS in the window', async () => {
+    const oldTv: AppleRelease = { os: 'tvOS', version: '17.0', name: 'tvOS 17.0', date: '2023-09-18', cves: [], exploited: [] };
+    const out = await fetchApple(async url => feeds[urlOs(url)] ?? { OSVersions: [] }, [oldTv], SINCE);
+    expect(out.data.some(r => r.os === 'tvOS')).toBe(false);
+    expect(out.detail ?? '').not.toMatch(/tvOS/);
+  });
+
   it('fails when every feed fails', async () => {
     await expect(fetchApple(async () => { throw new Error('HTTP 500'); }, [], SINCE)).rejects.toThrow(/HTTP 500/);
   });

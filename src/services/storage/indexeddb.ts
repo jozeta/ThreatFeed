@@ -10,6 +10,7 @@ import { keepBookmarkText } from '../articles/merge';
 import { FEED_LOG_KEY, feedLogAfterDelete, feedLogAfterSave, feedLogForImport, feedsToDropOnSync } from '../sync/feedSync';
 import { cleanEvents, mergeEvents, type Events } from '../sync/syncLog';
 import { sanitizeArticleState, staleStateIds, statesToKeep, withSanitizedStateFields, type ArticleStateRecord } from './articleState';
+import { APPLIED_MOVES_KEY, appliedMovesAfterRestore } from '../feedCategoryMoves';
 
 interface ThreatFeedDB extends DBSchema {
   articles: {
@@ -375,6 +376,7 @@ export async function exportAllThreatFeedData() {
   // Bookmarked articles are included in full: once they drop out of their feed,
   // the state record alone can't bring them back on another device.
   const bookmarkedArticles = (await db.getAll('articles')).filter(a => a.bookmarked);
+  const appliedCategoryMoves = (await db.get('settings', APPLIED_MOVES_KEY))?.value;
 
   return {
     version: '1.1',
@@ -384,7 +386,16 @@ export async function exportAllThreatFeedData() {
     articleStates,
     bookmarkedArticles,
     settings: settingsEntry?.value || null,
+    // Default-feed category moves already applied to these feeds (restored with them); older backups have none
+    ...(Array.isArray(appliedCategoryMoves) ? { appliedCategoryMoves } : {}),
   };
+}
+
+/** Watched CVEs from a backup or Gist: only CVE ids, upper-cased, each once (anything else breaks the lookups) */
+function cleanWatchedCves(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const ids = raw.filter((v): v is string => typeof v === 'string' && /^CVE-\d{4}-\d{4,}$/i.test(v)).map(v => v.toUpperCase());
+  return [...new Set(ids)];
 }
 
 /**
@@ -398,9 +409,21 @@ export function cleanImportedSettings(imported: any, current: Partial<UserSettin
     npmPackages: cleanPackageList(imported.npmPackages),
     ecosystemPackages: cleanEcosystemList(imported.ecosystemPackages),
     typosquatDismissed: cleanTyposquatDismissed(imported.typosquatDismissed),
+    watchedCves: cleanWatchedCves(imported.watchedCves),
     npmOsvLookup: fromSync ? current?.npmOsvLookup === true : imported.npmOsvLookup === true,
     // Saved devices stay on this device: a restore brings them back, a synced import keeps this device's own list
     myDevices: cleanMyDevices(fromSync ? current?.myDevices : imported.myDevices),
+  };
+}
+
+/** An imported feed record as stored: tags always a list, enabled unless false, defaultUrl only as a string */
+export function normalizeImportedFeed(feed: any): Feed {
+  const { defaultUrl, ...rest } = feed;
+  return {
+    ...rest,
+    tags: Array.isArray(feed.tags) ? feed.tags : [],
+    enabled: feed.enabled !== false,
+    ...(typeof defaultUrl === 'string' ? { defaultUrl } : {}),
   };
 }
 
@@ -442,9 +465,16 @@ export async function importThreatFeedData(data: any, { fromSync = false }: { fr
     }
   }
   for (const feed of feeds) {
-    await feedStore.put({ ...feed, tags: Array.isArray(feed.tags) ? feed.tags : [], enabled: feed.enabled !== false });
+    await feedStore.put(normalizeImportedFeed(feed));
   }
   await settingsStoreForLog.put({ key: FEED_LOG_KEY, value: feedLog });
+  if (!fromSync) {
+    // A backup made before a category move brings its feeds back in the old category: run those moves again
+    const applied = (await settingsStoreForLog.get(APPLIED_MOVES_KEY))?.value;
+    if (applied !== undefined || Array.isArray(data.appliedCategoryMoves)) {
+      await settingsStoreForLog.put({ key: APPLIED_MOVES_KEY, value: appliedMovesAfterRestore(applied, feeds, data.appliedCategoryMoves) });
+    }
+  }
 
   const articleStore = tx.objectStore('articles');
   for (const article of articles) {

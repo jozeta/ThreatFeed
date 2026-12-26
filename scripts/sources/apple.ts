@@ -96,14 +96,16 @@ export function mergeApple(releases: AppleRelease[], since: string): AppleReleas
 }
 
 /**
- * Every SOFA feed. An OS whose feed can't be read or isn't valid keeps its previous releases (`detail` says
- * which); throws when no feed could be read.
+ * Every SOFA feed. An OS whose feed can't be read, isn't valid, or has no releases in the window while the previous
+ * data had some (a renamed or emptied feed) keeps its previous releases (`detail` says which); throws when no feed
+ * could be read.
  */
 export async function fetchApple(fetchJson: (url: string) => Promise<unknown>, previous: AppleRelease[], since: string): Promise<{ data: AppleRelease[]; detail?: string }> {
   const results = await Promise.all(SOFA_FEEDS.map(async f => {
     try {
       const releases = mapSofaFeed(await fetchJson(f.url), f.os, since);
       if (!releases) throw new Error('not a SOFA feed');
+      if (!releases.length && previous.some(p => p.os === f.os && p.date >= since)) throw new Error('no releases');
       return { os: f.os, releases };
     } catch (err) {
       return { os: f.os, error: (err instanceof Error ? err.message : String(err)).slice(0, 100) };

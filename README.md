@@ -12,7 +12,16 @@ Inspired by the editorial elegance, typography, and usability of **Newsify for i
 </tr>
 </table>
 
-Version: **1.1.1**
+Version: **1.1.2**
+
+## What's new in 1.1.2
+
+- **Privacy & Policy is off by default** too, so the front page is security news only. Turn it back on in Settings → Intelligence → Categories in use.
+- **Fresher news when the server data is old**: if the published snapshot is more than 6 hours old, the app fetches every feed itself instead of showing nothing new.
+- **Home screen icon**: the app now has proper icons for iPhone, Android and installing as an app.
+- **Fixes**: the Android "is my device patched" check no longer reports a fix you already have as missing; the Watching tab can't be broken by a bad backup; an edited default feed address is kept; restoring an older backup puts moved feeds back in their new category; feed images and links are checked when they arrive; stories dated in the future no longer stick to the top.
+- **Easier to use**: larger tap targets on phones, a confirm before deleting a custom feed, keyboard access to My Feed vulnerability alerts and Feed Health details, 24-hour times in the Reader and Feed Health, loading and error states on the Vulnerabilities tabs, and an empty front page that says which setting hides the stories.
+- **Data job**: `seen.json` stays small (finished entries are pruned after 30 days and the weekly stories are compact), EUVD is not re-read every run when a read is cut short, the exploited flags in `cve-signals.json` are kept in the Action cache, and an empty SOFA answer no longer wipes Apple releases.
 
 ## What's new in 1.1.1
 
@@ -65,7 +74,7 @@ Pre-configured with curated, verified security feeds organized by category:
 - **Cloud & Research**: Wiz, Datadog Security Labs, Sysdig, AWS Security Blog, Google Cloud Security Blog, Cloudflare Blog.
 - **CISO & Leadership**: Resilient Cyber, tl;dr sec.
 - **Mobile Security**: ThreatFabric, Moonlock, Jamf Threat Labs, Amnesty Security Lab, Mobile Hacker.
-- **Privacy & Policy**: Citizen Lab, EFF, 404 Media, TorrentFreak.
+- **Privacy & Policy** (turned off by default): Citizen Lab, EFF, 404 Media, TorrentFreak.
 - **Swedish Tech** and **Gadgets** (turned off by default): Computer Sweden, Swedroid, Macworld Sverige, SweClockers, M3, PC för Alla; Liliputing, Gizmochina, Gadgets360, PhoneArena, Neowin, GSMArena, 9to5Toys.
 - **Platform Ecosystems**: SamMobile, MacStories, Daring Fireball, Der Flounder, Android Headlines, GrapheneOS releases, SOFA (Apple security releases), The Keyword (Google), Google Workspace Updates, Android Developers Blog, Apple Newsroom, Apple Developer News, The Eclectic Light Company, Michael Tsai, Windows Blog.
 - **Microsoft Admin & IT**: Office 365 for IT Pros, Practical 365, Born's Tech and Windows World, AskWoody, 4sysops, Petri IT Knowledgebase.
@@ -109,7 +118,7 @@ Pre-configured with curated, verified security feeds organized by category:
 ### 7. Instant Search, Combinable Filters & Sorting
 - Client-side full-text search (MiniSearch) across titles, summaries, sources, tags, CVEs and authors: ranked, prefix-matching and typo-tolerant (`ransomwar atack` still finds ransomware attacks). Sort by **Relevance** while searching, and star a query to keep it as a **saved search**.
 - **Mute rules**: muted keywords hide articles everywhere (bookmarks excepted), and whole categories can be left off the newspaper front page (Settings → Mute Rules).
-- **Categories in use** (Settings → Intelligence): turn news categories off for the whole app, including tabs, search, Briefing, trends, alerts and TV mode. Only the security categories are on by default; General Tech, Consumer Tech, Tech Guides & How-To, Platform Ecosystems, Gadgets, Swedish (Feber) and Swedish Tech are off. Gadgets, Consumer Tech and Swedish Tech are also left off the newspaper front page if you turn them on (Settings → Mute Rules). Bookmarks are kept, and at least one category stays on.
+- **Categories in use** (Settings → Intelligence): turn news categories off for the whole app, including tabs, search, Briefing, trends, alerts and TV mode. Only the security categories are on by default; General Tech, Consumer Tech, Tech Guides & How-To, Platform Ecosystems, Gadgets, Swedish (Feber), Swedish Tech and Privacy & Policy are off. Gadgets, Consumer Tech and Swedish Tech are also left off the newspaper front page if you turn them on (Settings → Mute Rules). Bookmarks are kept, and at least one category stays on.
 - Unread counts per category in the category menu, and per feed on the Sources page.
 - Combinable filters:
   - Category (Security News, Threat Intel, Vulnerabilities, Malware, Red Team, Blue Team, Research)

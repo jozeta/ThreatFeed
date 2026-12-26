@@ -98,6 +98,11 @@ export function safeHttpUrl(url: unknown): string {
   }
 }
 
+/** An article with its link and image kept only when they are http(s), for articles not straight from the parser */
+export function withSafeLinks<T extends { url: string; image?: string }>(article: T): T {
+  return { ...article, url: safeHttpUrl(article.url), image: safeHttpUrl(article.image) || undefined };
+}
+
 const stringArray = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 

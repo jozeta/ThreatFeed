@@ -23,6 +23,35 @@ export const FEED_CAPS: Record<FeedName, number> = { news: 100, vulns: 300, rans
 
 const WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
+/**
+ * Most match keys one ledger entry keeps. A story's entry gathers the keys of every article ever clustered with it;
+ * past this the oldest go (the newest members are the ones later runs still see).
+ */
+export const MAX_ENTRY_KEYS = 64;
+
+/** Left by linkless articles in older ledgers; never a match key */
+const EMPTY_URL_KEY = 'u:';
+
+/** The keys of the article an entry is named after ('news:<id>' → 'a:<id>' and its 'u:' key), never capped away */
+const leadKeys = (guid: string, keys: string[]): string[] => {
+  const i = keys.indexOf(`a:${guid.slice(guid.indexOf(':') + 1)}`);
+  if (i < 0) return [];
+  return keys[i + 1]?.startsWith('u:') ? keys.slice(i, i + 2) : [keys[i]];
+};
+
+/**
+ * The entry's keys plus the candidate's, the candidate's last, capped to MAX_ENTRY_KEYS: the lead article's keys
+ * always stay (so the story is still recognised when its first articles cluster apart later), then the newest others.
+ */
+const mergeKeys = (guid: string, existing: string[], added: string[]): string[] => {
+  const fresh = new Set(added);
+  const all = [...new Set([...existing.filter((k) => !fresh.has(k)), ...added])].filter((k) => k !== EMPTY_URL_KEY);
+  if (all.length <= MAX_ENTRY_KEYS) return all;
+  const pinned = leadKeys(guid, all);
+  const kept = new Set(pinned);
+  return [...pinned, ...all.filter((k) => !kept.has(k)).slice(-(MAX_ENTRY_KEYS - pinned.length))];
+};
+
 /** A rendered item plus its candidate's rank, which breaks pubDate ties in the final order. */
 type RankedItem = RssItem & { rank: number };
 
@@ -79,7 +108,8 @@ function assemble(
   const nowIso = new Date(now).toISOString();
   const keyIndex = new Map<string, string>();
   for (const [guid, entry] of entries) {
-    for (const key of entry.keys) if (!keyIndex.has(key)) keyIndex.set(key, guid);
+    // An empty url key ('u:', from linkless articles in older ledgers) would match every linkless story
+    for (const key of entry.keys) if (key !== EMPTY_URL_KEY && !keyIndex.has(key)) keyIndex.set(key, guid);
   }
 
   const sorted = [...candidates].sort((a, b) =>
@@ -102,7 +132,7 @@ function assemble(
     if (matched !== undefined) {
       const entry = entries.get(matched)!;
       entry.lastSeen = nowIso;
-      entry.keys = [...new Set([...entry.keys, ...c.keys])];
+      entry.keys = mergeKeys(matched, entry.keys, c.keys);
       for (const key of c.keys) if (!keyIndex.has(key)) keyIndex.set(key, matched);
       if (entry.published && !rendered.has(matched) && (c.kind === 'news' || matched === c.guid)) {
         render(c, matched, entry);
@@ -110,7 +140,7 @@ function assemble(
       continue;
     }
     const published = !(recordBaseline && c.baseline);
-    const entry: LedgerEntry = { firstSeen: nowIso, lastSeen: nowIso, published, keys: [...new Set(c.keys)] };
+    const entry: LedgerEntry = { firstSeen: nowIso, lastSeen: nowIso, published, keys: mergeKeys(c.guid, [], c.keys) };
     entries.set(c.guid, entry);
     for (const key of c.keys) if (!keyIndex.has(key)) keyIndex.set(key, c.guid);
     if (published) render(c, c.guid, entry);

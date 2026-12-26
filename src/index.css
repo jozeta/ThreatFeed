@@ -160,6 +160,16 @@ body {
   .scrollbar-none::-webkit-scrollbar {
     display: none;
   }
+  /* Small icon buttons: a 44 px touch target on phones and touch screens, unchanged with a mouse. */
+  @media (max-width: 639px), (pointer: coarse) {
+    .tap-44 {
+      min-width: 44px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
 }
 
 /* Subtle animations */

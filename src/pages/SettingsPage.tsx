@@ -1064,7 +1064,7 @@ export const SettingsPage: React.FC = () => {
                       type="button"
                       onClick={() => handleMoveSection(idx, 'up')}
                       disabled={idx === 0}
-                      className="p-1 rounded hover:bg-theme-surface text-theme-text-muted hover:text-theme-text disabled:opacity-20 transition-colors"
+                      className="tap-44 p-1 rounded hover:bg-theme-surface text-theme-text-muted hover:text-theme-text disabled:opacity-20 transition-colors"
                       title="Move section up"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
@@ -1073,7 +1073,7 @@ export const SettingsPage: React.FC = () => {
                       type="button"
                       onClick={() => handleMoveSection(idx, 'down')}
                       disabled={idx === arr.length - 1}
-                      className="p-1 rounded hover:bg-theme-surface text-theme-text-muted hover:text-theme-text disabled:opacity-20 transition-colors"
+                      className="tap-44 p-1 rounded hover:bg-theme-surface text-theme-text-muted hover:text-theme-text disabled:opacity-20 transition-colors"
                       title="Move section down"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />

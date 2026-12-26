@@ -109,6 +109,7 @@ describe('categories off by default', () => {
   it('new installs keep only security categories on and gadget news off the front page', () => {
     expect(DEFAULT_SETTINGS.disabledCategories).toEqual([
       'General Tech', 'Consumer Tech', 'Tech Guides & How-To', 'Platform Ecosystems', 'Gadgets', 'Swedish (Feber)', 'Swedish Tech',
+      'Privacy & Policy',
     ]);
     expect(DEFAULT_SETTINGS.frontPageHiddenCategories).toEqual(['Gadgets', 'Consumer Tech', 'Swedish Tech']);
     expect(DEFAULT_FRONT_PAGE_HIDDEN).toEqual(DEFAULT_SETTINGS.frontPageHiddenCategories);
@@ -162,10 +163,27 @@ describe('categories off by default', () => {
     });
   });
 
+  describe('step 4', () => {
+    const V3 = ['General Tech', 'Consumer Tech', 'Tech Guides & How-To', 'Platform Ecosystems', 'Gadgets', 'Swedish (Feber)', 'Swedish Tech'];
+    const v3 = (over: Partial<UserSettings> = {}) => oldInstall({ defaultsVersion: 3, ...over });
+    it('turns Privacy & Policy off when the list is still the version-3 default (any order)', () => {
+      const out = migrateDefaults(v3({ disabledCategories: [...V3].reverse() }), 3);
+      expect(out.disabledCategories).toEqual(DEFAULT_DISABLED_CATEGORIES);
+      expect(out.defaultsVersion).toBe(SETTINGS_DEFAULTS_VERSION);
+    });
+    it('keeps a disabled list the user changed', () => {
+      expect(migrateDefaults(v3({ disabledCategories: ['Gadgets'] }), 3).disabledCategories).toEqual(['Gadgets']);
+    });
+    it('a version-2 default goes through step 3 to the current default', () => {
+      expect(migrateDefaults(oldInstall({ defaultsVersion: 2, disabledCategories: ['Swedish (Feber)', 'Tech Guides & How-To'] }), 2).disabledCategories)
+        .toEqual(DEFAULT_DISABLED_CATEGORIES);
+    });
+  });
+
   it('only security categories stay on by default', () => {
     const on = [...feedCategories].filter(c => !DEFAULT_DISABLED_CATEGORIES.includes(c)).sort();
     expect(on).toEqual([
-      'Blue Team', 'CISO & Leadership', 'Malware', 'Microsoft Security', 'Mobile Security', 'Privacy & Policy',
+      'Blue Team', 'CISO & Leadership', 'Malware', 'Microsoft Security', 'Mobile Security',
       'Red Team', 'Research', 'Security News', 'Threat Intelligence', 'Vulnerabilities',
     ]);
   });

@@ -5,6 +5,8 @@ const STATIC_ASSETS = [
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
+  './icon-192.png',
+  './apple-touch-icon.png',
   './data/feeds.json'
 ];
 

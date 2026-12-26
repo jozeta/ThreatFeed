@@ -75,8 +75,19 @@ function counts(cves: AndroidCve[], key: (c: AndroidCve) => string, order?: stri
     order ? rank(a[0]) - rank(b[0]) || b[1] - a[1] || a[0].localeCompare(b[0]) : b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
+/** Distinct CVEs in a month (one listed by both the ASB and the Pixel bulletin counts once), for the month picker */
+export function androidMonthCveCount(bulletin: AndroidBulletin): number {
+  return new Set(bulletin.cves.map(c => c.id)).size;
+}
+
 export function androidMonthSummary(bulletin: AndroidBulletin, kevIds: ReadonlySet<string>): AndroidMonthSummary {
-  const cves = bulletin.cves;
+  // A CVE listed in both the ASB and the Pixel bulletin counts once, as the ASB's
+  const byId = new Map<string, AndroidCve>();
+  for (const c of bulletin.cves) {
+    const prev = byId.get(c.id);
+    if (!prev || (prev.pixel && !c.pixel)) byId.set(c.id, c);
+  }
+  const cves = [...byId.values()];
   const pixel = cves.filter(c => c.pixel).length;
   return {
     total: cves.length,

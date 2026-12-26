@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanImportedSettings } from './indexeddb';
+import { cleanImportedSettings, normalizeImportedFeed } from './indexeddb';
 
 describe('cleanImportedSettings', () => {
   const imported = { npmPackages: ['lodash@4.17.15', 'Lodash@^4', 7], npmOsvLookup: true };
@@ -36,3 +36,26 @@ describe('cleanImportedSettings: myDevices', () => {
   });
 });
 
+
+describe('normalizeImportedFeed', () => {
+  const base = { id: 'f', name: 'F', url: 'https://x.example/rss', category: 'C' };
+  it('keeps a string defaultUrl and drops any other value', () => {
+    expect(normalizeImportedFeed({ ...base, defaultUrl: 'https://x.example/rss' }).defaultUrl).toBe('https://x.example/rss');
+    expect('defaultUrl' in normalizeImportedFeed({ ...base, defaultUrl: { evil: 1 } })).toBe(false);
+  });
+  it('fills tags and enabled like older backups expect', () => {
+    expect(normalizeImportedFeed(base)).toMatchObject({ tags: [], enabled: true });
+    expect(normalizeImportedFeed({ ...base, enabled: false, tags: ['t'] })).toMatchObject({ tags: ['t'], enabled: false });
+  });
+});
+
+describe('cleanImportedSettings: watchedCves', () => {
+  it('keeps only CVE ids, upper-cased and deduplicated', () => {
+    const watchedCves = ['cve-2024-1234', 'CVE-2024-1234', 'constructor', '__proto__', 7, null, 'CVE-24-1', 'CVE-2025-123456', ' CVE-2023-0001 x'];
+    expect(cleanImportedSettings({ watchedCves }, undefined, false).watchedCves).toEqual(['CVE-2024-1234', 'CVE-2025-123456']);
+  });
+  it('gives an empty list for a missing or malformed value', () => {
+    expect(cleanImportedSettings({}, undefined, false).watchedCves).toEqual([]);
+    expect(cleanImportedSettings({ watchedCves: 'CVE-2024-1234' }, undefined, true).watchedCves).toEqual([]);
+  });
+});

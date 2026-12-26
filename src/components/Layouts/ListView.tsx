@@ -2,6 +2,7 @@ import React from 'react';
 import { Article } from '../../types';
 import { ListArticle } from '../ArticleCard/ListArticle';
 import { EmptyState } from '../Common/EmptyState';
+import { ListSkeleton } from '../Common/ListSkeleton';
 import { EarlierDivider } from '../Common/EarlierDivider';
 import { LoadMoreButton } from '../Common/LoadMoreButton';
 import { usePagedCount } from '../../hooks/usePagedCount';
@@ -17,8 +18,8 @@ interface ListViewProps {
 export const ListView: React.FC<ListViewProps> = ({ articles, isLoading, onOpenArticle, earlierId }) => {
   const { visibleCount, hasMore, remaining, showMore } = usePagedCount(articles.length, 60);
 
-  if (articles.length === 0 && !isLoading) {
-    return <EmptyState />;
+  if (articles.length === 0) {
+    return isLoading ? <ListSkeleton /> : <EmptyState />;
   }
 
   return (

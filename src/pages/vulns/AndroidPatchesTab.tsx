@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Smartphone } from 'lucide-react';
 import type { AndroidCve, PlatformData } from '../../types/signals';
 import { useHashParam } from '../../hooks/useHashRoute';
-import { androidMonthSummary } from '../../services/platformPatches';
+import { androidMonthCveCount, androidMonthSummary } from '../../services/platformPatches';
 import { BarList, ChartCard, SectionTitle, selectClass } from '../incidents/shared';
 import { SeverityPill, StatCards } from './shared';
 import { Credits, EolChip, ExternalTextLink, KevBadge, monthLabel, PlatformCveChip } from './platformShared';
@@ -18,7 +18,7 @@ const SHOWN_COMPONENTS = 10;
 const androidName = (label: string) => label.replace(/\s*\(.*\)\s*$/, '').replace(/\s*'[^']*'\s*$/, '');
 
 /** Android Patch Day: one month of the Android Security Bulletin and the Pixel Update Bulletin (from OSV) */
-export const AndroidPatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<string>; onOpenCve: (cve: string) => void; onOpenDevices: () => void }> = ({ data, kevIds, onOpenCve, onOpenDevices }) => {
+export const AndroidPatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded?: boolean; onOpenCve: (cve: string) => void; onOpenDevices: () => void }> = ({ data, kevIds, kevLoaded = true, onOpenCve, onOpenDevices }) => {
   const months = data.android;
   const [monthParam, setMonth] = useHashParam('month');
   const bulletin = months.find((m) => m.month === monthParam) ?? months[0];
@@ -31,7 +31,7 @@ export const AndroidPatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlyS
       <div className="flex flex-wrap items-center gap-2">
         <span className="flex items-center gap-1.5 font-serif text-lg font-extrabold text-theme-text"><Smartphone className="w-5 h-5" /> Android</span>
         <select value={bulletin.month} onChange={(e) => setMonth(e.target.value === months[0].month ? '' : e.target.value)} className={selectClass} aria-label="Android bulletin month">
-          {months.map((m) => <option key={m.month} value={m.month}>{monthLabel(m.month)} ({m.cves.length})</option>)}
+          {months.map((m) => <option key={m.month} value={m.month}>{monthLabel(m.month)} ({androidMonthCveCount(m)})</option>)}
         </select>
         <ExternalTextLink href={bulletin.url}>Android Security Bulletin</ExternalTextLink>
         {bulletin.pixelUrl && <ExternalTextLink href={bulletin.pixelUrl}>Pixel Update Bulletin</ExternalTextLink>}
@@ -48,7 +48,7 @@ export const AndroidPatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlyS
       <StatCards stats={[
         { label: 'CVEs', value: s.total, note: `${s.asb} Android bulletin · ${s.pixel} Pixel` },
         { label: 'Critical', value: s.critical.length, note: pct(s.critical.length) },
-        { label: 'In CISA KEV', value: s.kev.length, note: 'known exploited' },
+        kevLoaded ? { label: 'In CISA KEV', value: s.kev.length, note: 'known exploited' } : { label: 'In CISA KEV', value: '—', note: 'KEV catalog not loaded' },
         { label: 'Patch levels', value: s.patchLevels.length, note: s.patchLevels.join(', ') },
       ]} />
 

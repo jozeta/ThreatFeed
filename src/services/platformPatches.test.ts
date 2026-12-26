@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AndroidBulletin, AppleRelease } from '../types/signals';
-import { androidMonthSummary, appleOsOptions, applePatchDays } from './platformPatches';
+import { androidMonthCveCount, androidMonthSummary, appleOsOptions, applePatchDays } from './platformPatches';
 
 const rel = (os: AppleRelease['os'], version: string, date: string, cves: string[], exploited: string[] = []): AppleRelease =>
   ({ os, version, name: `${os} ${version}`, date, cves, exploited });
@@ -66,8 +66,37 @@ describe('androidMonthSummary', () => {
     expect(s.patchLevels).toEqual(['2026-12-01', '2026-12-05']);
   });
 
+  it('counts a CVE listed in both the ASB and the Pixel bulletin once, as ASB', () => {
+    const both: AndroidBulletin = { month: '2026-12', url: 'https://example.com', cves: [
+      { id: 'CVE-2026-9', spl: '2026-12-05', severity: 'Critical', pixel: true },
+      { id: 'CVE-2026-9', spl: '2026-12-01', severity: 'Critical' },
+      { id: 'CVE-2026-8', spl: '2026-12-05', severity: 'High', pixel: true },
+    ] };
+    const s = androidMonthSummary(both, new Set(['CVE-2026-9']));
+    expect(s.total).toBe(2);
+    expect(s.asb).toBe(1);
+    expect(s.pixel).toBe(1);
+    expect(s.critical.map(c => [c.id, c.pixel ?? false])).toEqual([['CVE-2026-9', false]]);
+    expect(s.kev.map(c => c.id)).toEqual(['CVE-2026-9']);
+    expect(s.bySeverity).toEqual([['Critical', 1], ['High', 1]]);
+  });
+
   it('does not call a full month partial', () => {
     const big = { ...bulletin, cves: Array.from({ length: 40 }, (_, i) => ({ id: `CVE-2026-${1000 + i}`, spl: '2026-12-01' })) };
     expect(androidMonthSummary(big, new Set()).partial).toBe(false);
+  });
+});
+
+describe('androidMonthCveCount', () => {
+  it('counts a CVE listed in both the ASB and the Pixel bulletin once', () => {
+    const b: AndroidBulletin = {
+      month: '2026-12', url: 'https://example.com',
+      cves: [
+        { id: 'CVE-2026-1', spl: '2026-12-01' },
+        { id: 'CVE-2026-1', spl: '2026-12-05', pixel: true },
+        { id: 'CVE-2026-2', spl: '2026-12-05' },
+      ],
+    };
+    expect(androidMonthCveCount(b)).toBe(2);
   });
 });

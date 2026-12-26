@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeHtml, safeHttpUrl, sanitizeStoredArticle, stripHtmlToText } from './sanitizer';
+import { sanitizeHtml, safeHttpUrl, sanitizeStoredArticle, stripHtmlToText, withSafeLinks } from './sanitizer';
+import { article } from '../../test/fixtures';
 
 const parse = (html: string) => {
   const root = document.createElement('div');
@@ -134,5 +135,15 @@ describe('sanitizeHtml images', () => {
   it('a later call without the option keeps images again', () => {
     sanitizeHtml('<img src="https://cdn.example.com/a.jpg">', { allowImages: false });
     expect(parse(sanitizeHtml('<img src="https://cdn.example.com/a.jpg">')).querySelector('img')).not.toBeNull();
+  });
+});
+
+describe('withSafeLinks', () => {
+  it('drops non-http(s) article and image links of articles from the snapshot', () => {
+    const a = withSafeLinks({ ...article('a'), url: 'javascript:alert(1)', image: 'data:image/png;base64,AA' });
+    expect(a.url).toBe('');
+    expect(a.image).toBeUndefined();
+    const ok = article('b', { url: 'https://e.com/x', image: 'https://e.com/i.png' });
+    expect(withSafeLinks(ok)).toMatchObject({ url: 'https://e.com/x', image: 'https://e.com/i.png' });
   });
 });

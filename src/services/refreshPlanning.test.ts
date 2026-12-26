@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRefreshDue, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey } from './refreshPlanning';
+import { isPastCooldown, isRefreshDue, isSnapshotFresh, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey, snapshotCoveredFeedIds, snapshotUsableFeedIds, snapshotArticlesToApply, SNAPSHOT_FRESH_MS } from './refreshPlanning';
 
 describe('snapshotApplyKey / shouldApplySnapshot', () => {
   it('is independent of feed order and duplicates', () => {
@@ -77,5 +77,68 @@ describe('shouldPauseWhenHidden', () => {
   });
   it('keeps a hidden tab refreshing when permission is granted and an enabled rule notifies', () => {
     expect(shouldPauseWhenHidden(true, 'granted', [{ enabled: false, notify: false }, ...notifying])).toBe(false);
+  });
+});
+
+describe('snapshotCoveredFeedIds', () => {
+  const now = Date.parse('2026-12-26T12:00:00Z');
+  const feeds = [
+    { id: 'a', enabled: true },
+    { id: 'b', enabled: true },
+    { id: 'c', enabled: false },
+  ];
+  const health = {
+    a: { status: 'healthy' },
+    b: { status: 'error' },
+    c: { status: 'healthy' },
+  };
+
+  it('covers enabled feeds the snapshot fetched successfully while it is recent', () => {
+    const generatedAt = new Date(now - 60 * 60 * 1000).toISOString();
+    expect([...snapshotCoveredFeedIds(feeds, health, generatedAt, now)]).toEqual(['a']);
+  });
+
+  it('covers nothing once the snapshot is older than the limit, so every feed is fetched live', () => {
+    const generatedAt = new Date(now - SNAPSHOT_FRESH_MS - 1).toISOString();
+    expect(snapshotCoveredFeedIds(feeds, health, generatedAt, now).size).toBe(0);
+    const old = new Date(now - 48 * 24 * 60 * 60 * 1000).toISOString();
+    expect(snapshotCoveredFeedIds(feeds, health, old, now).size).toBe(0);
+  });
+
+  it('a stale snapshot still offers its articles from feeds it fetched successfully, as a fallback', () => {
+    // Shown until the live fetch brings newer ones; those feeds are not covered, so they are still fetched live
+    expect([...snapshotUsableFeedIds(feeds, health)]).toEqual(['a']);
+  });
+
+  it('treats an unreadable build time as stale', () => {
+    expect(snapshotCoveredFeedIds(feeds, health, 'garbage', now).size).toBe(0);
+  });
+
+  it('isSnapshotFresh tolerates small clock skew but not a build far in the future', () => {
+    expect(isSnapshotFresh(new Date(now + 5 * 60 * 1000).toISOString(), now)).toBe(true);
+    expect(isSnapshotFresh(new Date(now + 3 * 24 * 60 * 60 * 1000).toISOString(), now)).toBe(false);
+  });
+});
+
+describe('isPastCooldown', () => {
+  const now = Date.parse('2026-12-26T12:00:00Z');
+  it('is due without a successful fetch, or when the last one is older than the cooldown', () => {
+    expect(isPastCooldown(undefined, 1, now)).toBe(true);
+    expect(isPastCooldown({ lastSuccessAt: new Date(now - 2 * 3600_000).toISOString() }, 1, now)).toBe(true);
+    expect(isPastCooldown({ lastSuccessAt: new Date(now - 10 * 60_000).toISOString() }, 1, now)).toBe(false);
+    expect(isPastCooldown({ lastSuccessAt: new Date(now - 10 * 60_000).toISOString() }, 0, now)).toBe(true);
+  });
+});
+
+describe('snapshotArticlesToApply', () => {
+  const arts = [{ id: '1', sourceId: 'a' }, { id: '2', sourceId: 'a' }, { id: '3', sourceId: 'b' }];
+  const usable = new Set(['a']);
+
+  it('a fresh snapshot applies every article of its usable feeds', () => {
+    expect(snapshotArticlesToApply(arts, usable, false, new Set(['1'])).map(a => a.id)).toEqual(['1', '2']);
+  });
+
+  it('a stale snapshot only fills gaps: articles already stored (maybe fetched live since) are left alone', () => {
+    expect(snapshotArticlesToApply(arts, usable, true, new Set(['1'])).map(a => a.id)).toEqual(['2']);
   });
 });

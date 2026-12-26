@@ -86,7 +86,8 @@ function newsFrom(articles: Article[], feed: FeedName, requireSevere: boolean, n
       link: storyLink(site, lead),
       sourceTime: lead.publishedAt,
       categories: feed === 'ransomware' ? ['news', 'ransomware', severity, ...(lead.cves ?? [])] : ['news', severity, ...(lead.cves ?? [])],
-      keys: members.flatMap((m) => [`a:${m.id}`, `u:${normalizeUrl(m.url)}`]),
+      // An article without a link has no url key (an empty one would match every other linkless story)
+      keys: members.flatMap((m) => { const u = normalizeUrl(m.url); return u ? [`a:${m.id}`, `u:${u}`] : [`a:${m.id}`]; }),
       rank: 10,
     });
   }

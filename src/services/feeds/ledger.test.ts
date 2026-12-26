@@ -37,12 +37,26 @@ describe('feed ledger', () => {
     expect(decoded!.feeds.news['news:c']).toEqual(base);
   });
 
-  it('pruneLedger drops entries unseen for 90 days', () => {
+  it('pruneLedger drops exploit and unknown entries unseen for 90 days', () => {
     const ledger = emptyLedger();
     const entry = (d: number) => ({ firstSeen: iso(now - 100 * day), lastSeen: iso(now - d * day), published: true, keys: [] });
-    ledger.feeds.ransomware = { 'victim:old': entry(91), 'victim:recent': entry(89) };
+    ledger.feeds.vulns = { 'exploit:CVE-1:poc': entry(91), 'exploit:CVE-2:poc': entry(89), 'other:x': entry(89) };
     const pruned = pruneLedger(ledger, now);
+    expect(Object.keys(pruned.feeds.vulns)).toEqual(['exploit:CVE-2:poc', 'other:x']);
+  });
+
+  it('pruneLedger drops windowed kinds (news, victim, kev, cve, pt, npm) 30 days after they were last seen', () => {
+    const ledger = emptyLedger();
+    const entry = (d: number) => ({ firstSeen: iso(now - 100 * day), lastSeen: iso(now - d * day), published: true, keys: [] });
+    ledger.feeds.news = { 'news:old': entry(31), 'news:recent': entry(29) };
+    ledger.feeds.ransomware = { 'victim:old': entry(31), 'victim:recent': entry(29), 'news:old': entry(31) };
+    ledger.feeds.vulns = { 'kev:CVE-1': entry(31), 'cve:CVE-2': entry(31), 'pt:2026-Nov': entry(31), 'kev:CVE-3': entry(29), 'exploit:CVE-4:poc': entry(60) };
+    ledger.feeds.npm = { 'npm:GHSA-1': entry(31), 'npm:GHSA-2': entry(29) };
+    const pruned = pruneLedger(ledger, now);
+    expect(Object.keys(pruned.feeds.news)).toEqual(['news:recent']);
     expect(Object.keys(pruned.feeds.ransomware)).toEqual(['victim:recent']);
+    expect(Object.keys(pruned.feeds.vulns)).toEqual(['kev:CVE-3', 'exploit:CVE-4:poc']);
+    expect(Object.keys(pruned.feeds.npm)).toEqual(['npm:GHSA-2']);
   });
 
   it('pickPubDate', () => {
