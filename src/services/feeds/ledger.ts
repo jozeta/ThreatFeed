@@ -64,13 +64,26 @@ export function decodeLedger(raw: unknown): FeedLedger | null {
   return ledger;
 }
 
-/** Drops entries whose lastSeen is more than `keepDays` before now. */
+/**
+ * Guid prefixes of the kinds whose candidates come only from a 7-day source window (news, victims, KEV, critical
+ * CVEs, Patch Tuesday, npm). Once out of the window their lastSeen stops moving and they can't come back, so they
+ * are kept for WINDOWED_KEEP_DAYS after it. Exploits are candidates for as long as the exploit data lists them.
+ */
+const WINDOWED_PREFIXES = ['news:', 'victim:', 'kev:', 'cve:', 'pt:', 'npm:'];
+export const WINDOWED_KEEP_DAYS = 30;
+
+/**
+ * Drops entries whose lastSeen is more than `keepDays` before now; windowed kinds (see WINDOWED_PREFIXES) after
+ * WINDOWED_KEEP_DAYS, or `keepDays` when that is shorter.
+ */
 export function pruneLedger(ledger: FeedLedger, now: number, keepDays = 90): FeedLedger {
   const cutoff = now - keepDays * DAY_MS;
+  const windowedCutoff = now - Math.min(keepDays, WINDOWED_KEEP_DAYS) * DAY_MS;
   const out = emptyLedger();
   for (const feed of FEED_NAMES) {
     out.feeds[feed] = Object.fromEntries(
-      Object.entries(ledger.feeds[feed]).filter(([, entry]) => Date.parse(entry.lastSeen) >= cutoff),
+      Object.entries(ledger.feeds[feed]).filter(([guid, entry]) =>
+        Date.parse(entry.lastSeen) >= (WINDOWED_PREFIXES.some((p) => guid.startsWith(p)) ? windowedCutoff : cutoff)),
     );
   }
   if (ledger.weekly) out.weekly = ledger.weekly;
