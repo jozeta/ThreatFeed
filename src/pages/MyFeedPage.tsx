@@ -56,7 +56,8 @@ function cveFacts(cve: string, vulns: VulnData | null) {
   };
 }
 
-const VulnRow: React.FC<{ row: AlertRow; vulns: VulnData | null; onOpen: () => void }> = ({ row, vulns, onOpen }) => {
+/** A CVE or npm alert; the row opens it on click, and the id is a button for the keyboard */
+export const VulnRow: React.FC<{ row: AlertRow; vulns: VulnData | null; onOpen: () => void }> = ({ row, vulns, onOpen }) => {
   const facts: Partial<ReturnType<typeof cveFacts>> = isCve(row.ref) ? cveFacts(row.ref, vulns) : {}; // npm alerts are keyed by advisory id
   // Watched events and npm alerts (`id|package`) carry what happened in their title; a plain CVE match just repeats vendor and product
   const events = row.matches.filter((m) => m.itemId.includes('#') || m.itemId.includes('|'));
@@ -67,7 +68,13 @@ const VulnRow: React.FC<{ row: AlertRow; vulns: VulnData | null; onOpen: () => v
     >
       <div className="flex items-center gap-2 flex-wrap sm:w-64 flex-shrink-0">
         {row.isNew && <NewTag />}
-        <span className="font-mono font-bold text-sm text-theme-accent">{row.ref}</span>
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onOpen(); }}
+          className="font-mono font-bold text-sm text-theme-accent hover:underline min-h-[44px] sm:min-h-0 text-left"
+        >
+          {row.ref}
+        </button>
         {facts.inKev && <span className="px-1 rounded bg-rose-600 text-white text-[9px] font-bold uppercase">KEV</span>}
         <ExploitBadges info={facts.exploit} />
       </div>
