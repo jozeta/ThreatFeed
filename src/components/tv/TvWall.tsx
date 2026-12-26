@@ -32,7 +32,7 @@ const NPM_EVERY = 6;
 const OTHER_ECOS = (Object.keys(ECOSYSTEMS) as Ecosystem[]).filter(e => e !== 'npm');
 
 function useClock(): string {
-  const fmt = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  const fmt = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const [time, setTime] = useState(fmt);
   useEffect(() => {
     const id = setInterval(() => setTime(fmt()), 15000);
