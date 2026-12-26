@@ -11,7 +11,8 @@
 import type { CveSignals, ExploitedSourceId } from '../../src/types/signals';
 import type { Article, DataSourceStatus, MsrcData } from '../../src/types';
 import { parseCveSignals } from '../../src/services/cveSignals';
-import { readPrevious } from '../../src/services/snapshotCarryOver';
+import { readPrevious, type PreviousRead } from '../../src/services/snapshotCarryOver';
+import { pickPreviousTrends } from '../../src/services/intelligence/trends';
 import { fetchEuvdExploited, type CveFlag } from './euvd';
 import { fetchVulncheckKev } from './vulncheck';
 import { EXPLOITDB_CSV_URL, mapExploitDb } from './exploitDb';
@@ -174,27 +175,46 @@ const getJson = async (url: string, headers?: Record<string, string>) => {
 };
 
 /**
- * Reads the published cve-signals.json (`previousUrl`), refreshes the sections that are due and returns the file's
- * JSON, or null when the published copy exists but couldn't be read: the file is then not written and the deploy
- * workflow restores the published one, so a bad read never drops the carried-over flags.
+ * What to build on: the newer of the workflow's cached copy (`cachedText`, the file's text or null) and the published
+ * one. `write` is false when neither could be read and the published one may exist (not a 404), so a bad read never
+ * replaces the accumulated vendor flags with a fresh, truncated file.
+ */
+export function previousCveSignals(cachedText: string | null, published: PreviousRead<CveSignals>) {
+  let cached: CveSignals | null = null;
+  try {
+    cached = cachedText === null ? null : parseCveSignals(JSON.parse(cachedText));
+  } catch {
+    cached = null; // a broken cache counts as none
+  }
+  return pickPreviousTrends(cached, published);
+}
+
+/**
+ * Reads the published cve-signals.json (`previousUrl`) and the workflow's cached copy (`cachedText`), refreshes the
+ * sections that are due and returns the file's JSON, or null when neither copy could be read and the published one
+ * exists: the file is then not written and the deploy workflow restores it (or stops), so a bad read never drops
+ * the carried-over flags.
  */
 export async function runCveSignals(o: {
   previousUrl: string | undefined;
+  cachedText?: string | null;
   msrc: MsrcData | null;
   articles: Article[];
   kevCves: Iterable<string>;
   report: (status: DataSourceStatus) => void;
   vulncheckKey?: string;
 }): Promise<{ json: string | null; signals: CveSignals | null }> {
-  const previous = await readPrevious(u => getJson(u), o.previousUrl, parseCveSignals);
-  if (previous.error) {
-    o.report({ id: 'cve-signals', label: 'CVE signals (EUVD, VulnCheck, Exploit-DB, cvemon)', status: 'failed', detail: `previous file unreadable (${previous.error}), not written` });
+  const published = await readPrevious(u => getJson(u), o.previousUrl, parseCveSignals);
+  const previous = previousCveSignals(o.cachedText ?? null, published);
+  if (!previous.write) {
+    o.report({ id: 'cve-signals', label: 'CVE signals (EUVD, VulnCheck, Exploit-DB, cvemon)', status: 'failed', detail: `previous file unreadable (${published.error}), not written` });
     return { json: null, signals: null };
   }
+  if (published.error) console.log(`  cve-signals: published copy unreadable (${published.error}), building on the Action cache`);
   const kev = new Set(o.kevCves);
   const signals = await buildCveSignals({
     now: Date.now(),
-    previous: previous.data,
+    previous: previous.base,
     getJson,
     getText: url => httpGet(url, url === CVEMON_URL ? 'application/rss+xml, application/xml' : 'text/csv, text/plain', {}, 180_000),
     vulncheckKey: o.vulncheckKey || undefined,

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CveSignals } from '../../src/types/signals';
 import type { Article, DataSourceStatus, MsrcData } from '../../src/types';
 import { parseCveSignals } from '../../src/services/cveSignals';
-import { buildCveSignals, mergeFlags, type CveSignalsDeps } from './cveSignals';
+import { buildCveSignals, mergeFlags, previousCveSignals, type CveSignalsDeps } from './cveSignals';
 
 const NOW = Date.parse('2026-12-16T12:00:00Z');
 const hoursAgo = (h: number) => new Date(NOW - h * 3600_000).toISOString();
@@ -176,5 +176,30 @@ describe('buildCveSignals', () => {
     const third = await buildCveSignals(done.d);
     expect(third.updates.euvd).toBe(new Date(NOW + 6 * 3600_000).toISOString());
     expect(third.attempts?.euvd).toBeUndefined();
+  });
+});
+
+describe('previousCveSignals', () => {
+  const file = (generatedAt: string) => ({ generatedAt, updates: {}, exploited: { 'CVE-2026-1001': [{ source: 'msrc' }] }, exploitDb: {}, trending: [] });
+
+  it('builds on the cached copy when the published one is unreadable', () => {
+    const r = previousCveSignals(JSON.stringify(file(hoursAgo(1))), { data: null, error: 'HTTP 503' });
+    expect(r).toMatchObject({ write: true, source: 'cache' });
+    expect(r.base?.exploited['CVE-2026-1001']).toEqual([{ source: 'msrc' }]);
+  });
+
+  it('writes nothing when neither copy can be read and the published one may exist', () => {
+    expect(previousCveSignals(null, { data: null, error: 'HTTP 503' })).toMatchObject({ base: null, write: false });
+    expect(previousCveSignals('not json', { data: null, error: 'timeout' })).toMatchObject({ base: null, write: false });
+  });
+
+  it('starts fresh only when nothing is published yet (404) and there is no cache', () => {
+    expect(previousCveSignals(null, { data: null })).toMatchObject({ base: null, write: true });
+  });
+
+  it('takes the newer of the two copies', () => {
+    const published = parseCveSignals(file(hoursAgo(1)));
+    expect(previousCveSignals(JSON.stringify(file(hoursAgo(2))), { data: published }).source).toBe('published');
+    expect(previousCveSignals(JSON.stringify(file(hoursAgo(0.5))), { data: published }).source).toBe('cache');
   });
 });
