@@ -79,6 +79,17 @@ export function snapshotCoveredFeedIds(
   now: number = Date.now()
 ): Set<string> {
   if (!isSnapshotFresh(generatedAt, now)) return new Set();
+  return snapshotUsableFeedIds(feeds, feedHealth);
+}
+
+/**
+ * Enabled feeds the snapshot fetched successfully, however old it is: their articles are applied as a fallback
+ * (a stale snapshot still beats an empty page while the live fetch runs), but only a fresh snapshot covers them.
+ */
+export function snapshotUsableFeedIds(
+  feeds: ReadonlyArray<{ id: string; enabled: boolean }>,
+  feedHealth: Readonly<Record<string, { status: string } | undefined>>
+): Set<string> {
   return new Set(feeds.filter(f => f.enabled && feedHealth[f.id]?.status === 'healthy').map(f => f.id));
 }
 

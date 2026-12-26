@@ -32,7 +32,7 @@ import { fetchAllFeeds, fetchFeed, resolveCanonicalFeedUrl } from '../services/r
 import { withHealthHistory } from '../services/rss/feedHealth';
 import { rescoreArticle } from '../services/rss/parser';
 import { bookmarksMissingText, fromCurrentFeeds } from '../services/articles/merge';
-import { isPastCooldown, isRefreshDue, isSnapshotFresh, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey, snapshotCoveredFeedIds } from '../services/refreshPlanning';
+import { isPastCooldown, isRefreshDue, isSnapshotFresh, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey, snapshotCoveredFeedIds, snapshotUsableFeedIds } from '../services/refreshPlanning';
 import { feedsInUse, inUse, withoutDisabledCategories } from '../services/articles/categories';
 import { applyMergeResult, isExpired, mergeFetchedArticles } from '../services/articles/merge';
 import { useSettings } from './SettingsContext';
@@ -396,9 +396,12 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
             // servers (some sites block data-centre IPs) are tried live through the gateway below. A stale
             // snapshot (the scheduled job stopped, an old local copy) covers none: every feed is fetched live
             const covered = snapshotCoveredFeedIds(feedsToFetch, snapshot.feedHealth, snapshot.generatedAt);
+            // A stale snapshot's articles are still applied as a fallback (an empty page is worse while the live
+            // fetch runs or the proxies fail); its feeds just aren't covered, so they are fetched live too
+            const usable = snapshotUsableFeedIds(feedsToFetch, snapshot.feedHealth);
             snapshotStale = !isSnapshotFresh(snapshot.generatedAt);
             // An unchanged snapshot for the same feeds would only rewrite what is already stored
-            const applyKey = snapshotApplyKey(snapshot.generatedAt, covered);
+            const applyKey = snapshotApplyKey(snapshot.generatedAt, usable);
             // Cheap in-memory state, set even when the snapshot is not re-applied (lastUpdated is not restored on
             // load). A stale snapshot's build time is not shown as the last update; the live fetch sets it
             if (!snapshotStale) setLastUpdated(new Date(snapshot.generatedAt));
@@ -408,7 +411,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
               const healths = [...covered].map(id => snapshot.feedHealth[id]);
               setFeedHealth(prev => ({ ...prev, ...Object.fromEntries(healths.map(h => [h.feedId, h])) }));
               for (const h of healths) await saveFeedHealthToDB(h);
-              await applyFetched(snapshot.articles.filter(a => covered.has(a.sourceId)));
+              await applyFetched(snapshot.articles.filter(a => usable.has(a.sourceId)));
               await saveStoredValue('snapshotGeneratedAt', snapshot.generatedAt);
               if (snapshot.incidents) {
                 setIncidents(snapshot.incidents);

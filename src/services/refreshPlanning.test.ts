@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPastCooldown, isRefreshDue, isSnapshotFresh, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey, snapshotCoveredFeedIds, SNAPSHOT_FRESH_MS } from './refreshPlanning';
+import { isPastCooldown, isRefreshDue, isSnapshotFresh, shouldPauseWhenHidden, PendingFeedQueue, shouldApplySnapshot, snapshotApplyKey, snapshotCoveredFeedIds, snapshotUsableFeedIds, SNAPSHOT_FRESH_MS } from './refreshPlanning';
 
 describe('snapshotApplyKey / shouldApplySnapshot', () => {
   it('is independent of feed order and duplicates', () => {
@@ -103,6 +103,11 @@ describe('snapshotCoveredFeedIds', () => {
     expect(snapshotCoveredFeedIds(feeds, health, generatedAt, now).size).toBe(0);
     const old = new Date(now - 48 * 24 * 60 * 60 * 1000).toISOString();
     expect(snapshotCoveredFeedIds(feeds, health, old, now).size).toBe(0);
+  });
+
+  it('a stale snapshot still offers its articles from feeds it fetched successfully, as a fallback', () => {
+    // Shown until the live fetch brings newer ones; those feeds are not covered, so they are still fetched live
+    expect([...snapshotUsableFeedIds(feeds, health)]).toEqual(['a']);
   });
 
   it('treats an unreadable build time as stale', () => {
