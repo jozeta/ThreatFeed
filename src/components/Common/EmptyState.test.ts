@@ -1,15 +1,16 @@
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Article, UserSettings } from '../../types';
+import type { Article, Feed, UserSettings } from '../../types';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let articles: Partial<Article>[] = [];
+const feeds = [{ id: 'sec', category: 'Security News' }, { id: 'gad', category: 'Gadgets' }] as Feed[];
 let settingsOver: Partial<UserSettings> = {};
 const updateSettings = vi.fn();
 
-vi.mock('../../context/FeedContext', () => ({ useFeeds: () => ({ articles, refreshFeeds: vi.fn(), isRefreshing: false }) }));
+vi.mock('../../context/FeedContext', () => ({ useFeeds: () => ({ articles, feeds, refreshFeeds: vi.fn(), isRefreshing: false }) }));
 vi.mock('../../context/FilterContext', () => ({
   useFilter: () => ({ filters: { readStatus: 'all', selectedCategory: '' }, resetFilters: vi.fn(), hasActiveFilters: false }),
 }));
@@ -42,13 +43,27 @@ describe('EmptyState on the front page', () => {
   });
 
   it('points to the mute rules when muted keywords and hidden categories hide every article', () => {
-    articles = [{ id: 'a', read: false }, { id: 'b', read: false }];
+    // One article muted by "deal", one from a category hidden on the front page
+    articles = [
+      { id: 'a', read: false, sourceId: 'gad', title: 'Weekly deal roundup', description: '', tags: [], bookmarked: false },
+      { id: 'b', read: false, sourceId: 'sec', title: 'Ransomware hits hospital', description: '', tags: [], bookmarked: false },
+    ];
     settingsOver = { mutedKeywords: ['deal'], frontPageHiddenCategories: ['Security News'] };
     const { host, unmount } = render();
     expect(host.textContent).not.toContain('No articles have been retrieved yet');
     expect(host.textContent).toContain('muted keywords');
     expect(host.textContent).toContain('categories hidden from the front page');
     expect(host.querySelector('a[href="#/settings/mute"]')).not.toBeNull();
+    unmount();
+  });
+
+  it('does not blame hidden categories or mutes that hide nothing', () => {
+    articles = [{ id: 'a', read: true, sourceId: 'sec', title: 'Ransomware hits hospital', description: '', tags: [], bookmarked: false }];
+    settingsOver = { hideReadArticles: true, mutedKeywords: ['deal'], frontPageHiddenCategories: ['Gadgets'] };
+    const { host, unmount } = render();
+    expect(host.textContent).toContain('read articles are hidden');
+    expect(host.textContent).not.toContain('muted keywords');
+    expect(host.textContent).not.toContain('categories hidden from the front page');
     unmount();
   });
 

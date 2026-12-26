@@ -4,7 +4,7 @@ import { useFilter } from '../../context/FilterContext';
 import { useFeeds } from '../../context/FeedContext';
 import { useSettings } from '../../context/SettingsContext';
 import { buildHash, useHashRoute } from '../../hooks/useHashRoute';
-import { emptyReason, HiddenCause } from './emptyReason';
+import { emptyReason, hiddenArticleCounts, HiddenCause } from './emptyReason';
 
 interface EmptyStateProps {
   message?: string;
@@ -19,13 +19,15 @@ const CAUSE_TEXT: Record<HiddenCause, string> = {
 
 export const EmptyState: React.FC<EmptyStateProps> = ({ message, subtext }) => {
   const { filters, resetFilters, hasActiveFilters } = useFilter();
-  const { articles, refreshFeeds, isRefreshing } = useFeeds();
+  const { articles, feeds, refreshFeeds, isRefreshing } = useFeeds();
   const { settings, updateSettings } = useSettings();
 
   const [route] = useHashRoute();
   // The Unread page shows only unread stories without setting the shared filter
   const isUnreadFilter = filters.readStatus === 'unread' || route.page === 'unread';
 
+  // Only when the list is empty anyway; counts what each setting really hides, so an idle setting isn't blamed
+  const hiddenBy = hiddenArticleCounts(articles, feeds, settings.mutedKeywords, settings.frontPageHiddenCategories);
   const reason = emptyReason({
     totalArticles: articles.length,
     readArticles: articles.filter((a) => a.read).length,
@@ -33,8 +35,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ message, subtext }) => {
     isUnread: isUnreadFilter,
     onFrontPage: route.page === 'newspaper' && !filters.selectedCategory,
     hideReadArticles: settings.hideReadArticles,
-    mutedKeywords: settings.mutedKeywords.length,
-    hiddenCategories: settings.frontPageHiddenCategories.length,
+    mutedArticles: hiddenBy.muted,
+    categoryArticles: hiddenBy.categories,
   });
   const causes = reason.kind === 'hidden' ? reason.causes : [];
   const pointsToMuteRules = causes.includes('muted') || causes.includes('categories');
