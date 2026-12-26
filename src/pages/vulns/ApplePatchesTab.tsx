@@ -11,7 +11,7 @@ import { StatCards } from './shared';
 import { AppleExploitedBadge, BsiBadge, Credits, dayLabel, EolChip, ExternalTextLink, KevBadge, PlatformCveChip } from './platformShared';
 
 /** Apple Patch Day: Apple's security releases (from SOFA) grouped by the day they shipped */
-export const ApplePatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<string>; onOpenCve: (cve: string) => void; onOpenDevices: () => void }> = ({ data, kevIds, onOpenCve, onOpenDevices }) => {
+export const ApplePatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded?: boolean; onOpenCve: (cve: string) => void; onOpenDevices: () => void }> = ({ data, kevIds, kevLoaded = true, onOpenCve, onOpenDevices }) => {
   const options = useMemo(() => appleOsOptions(data.apple), [data.apple]);
   const [osParam, setOs] = useHashParam('os');
   const os = options.find((o) => o === osParam);
@@ -50,7 +50,7 @@ export const ApplePatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet
         { label: 'Patch days', value: allDays.length, note: 'in the last 24 months' },
         { label: 'Releases', value: totals.releases, note: os ? `${os} security releases` : 'security releases' },
         { label: 'Exploited (Apple)', value: totals.exploited, note: 'Apple: may have been exploited' },
-        { label: 'In CISA KEV', value: totals.kev, note: 'fixed CVEs in the KEV catalog' },
+        kevLoaded ? { label: 'In CISA KEV', value: totals.kev, note: 'fixed CVEs in the KEV catalog' } : { label: 'In CISA KEV', value: '—', note: 'KEV catalog not loaded' },
       ]} />
 
       <p className="text-[11px] font-mono text-theme-text-muted">

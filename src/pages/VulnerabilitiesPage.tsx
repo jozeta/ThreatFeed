@@ -21,6 +21,7 @@ import { useNpmMatches } from '../hooks/useNpmMatches';
 import { useNpmUnseen } from '../hooks/useNpmUnseen';
 import { articlesByCve } from './vulns/shared';
 import { AndroidPatchesView, ApplePatchesView, MyDevicesView } from './vulns/PlatformViews';
+import { VulnsUnavailable, vulnsState } from './vulns/VulnsUnavailable';
 import { ShieldAlert, Flame, FilePlus2, Gauge, Package, Newspaper, Star, CalendarCheck, Boxes, Apple, Smartphone, MonitorSmartphone } from 'lucide-react';
 
 const TABS = ['kev', 'new', 'patch', 'apple', 'android', 'devices', 'epss', 'oss', 'npm', 'news', 'watching'] as const;
@@ -44,8 +45,9 @@ const NpmView: React.FC<{ onOpenCve: (cve: string) => void; noData: React.ReactN
 };
 
 export const VulnerabilitiesPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArticle }) => {
-  const { articles, feeds, cveIntel } = useFeeds();
+  const { articles, feeds, cveIntel, vulnsStatus, ensureVulns, snapshotGeneratedAt } = useFeeds();
   const vulns = useVulns();
+  const vulnsAt = vulnsState(vulns, vulnsStatus, !!snapshotGeneratedAt);
   const { settings, updateSettings } = useSettings();
 
   // Tab and open CVE live in the URL (#/vulns/<tab>?cve=…) so a view can be bookmarked or shared
@@ -91,6 +93,8 @@ export const VulnerabilitiesPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ 
   const noData = (what: string) => (
     <p className="text-sm font-serif text-theme-text-muted">{what} arrives with the server snapshot (Settings → Data Source). Refresh once a snapshot is available.</p>
   );
+  // A vulns.json tab without its data: still loading, the request failed, or there is no snapshot (or it is empty)
+  const noVulns = (what: string) => (vulnsAt === 'ready' ? noData(what) : <VulnsUnavailable state={vulnsAt} onRetry={() => { void ensureVulns(); }} noData={noData(what)} />);
 
   return (
     <div className="main-content-container mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -125,14 +129,14 @@ export const VulnerabilitiesPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ 
         <span ref={ink.inkRef} className="tab-ink" aria-hidden="true" />
       </div>
 
-      {tab === 'kev' && (vulns?.kev.length ? <KevTab kev={kev} hiddenVendorCount={hiddenVendorCount} news={news} exploits={vulns.exploits ?? {}} cweNames={vulns.cweNames ?? {}} stackKeywords={settings.stackKeywords} onOpenCve={openCve} /> : noData('The CISA KEV catalog'))}
-      {tab === 'new' && (vulns?.nvd ? <NewCvesTab stats={vulns.nvd} notable={vulns.notable} kevIds={kevIds} news={news} exploits={vulns.exploits ?? {}} cweNames={vulns.cweNames ?? {}} onOpenCve={openCve} /> : noData('NVD data'))}
+      {tab === 'kev' && (vulns?.kev.length ? <KevTab kev={kev} hiddenVendorCount={hiddenVendorCount} news={news} exploits={vulns.exploits ?? {}} cweNames={vulns.cweNames ?? {}} stackKeywords={settings.stackKeywords} onOpenCve={openCve} /> : noVulns('The CISA KEV catalog'))}
+      {tab === 'new' && (vulns?.nvd ? <NewCvesTab stats={vulns.nvd} notable={vulns.notable} kevIds={kevIds} news={news} exploits={vulns.exploits ?? {}} cweNames={vulns.cweNames ?? {}} onOpenCve={openCve} /> : noVulns('NVD data'))}
       {tab === 'patch' && <PatchTuesdayView stackKeywords={settings.stackKeywords} onOpenCve={openCve} noData={noData('Patch Tuesday data')} />}
-      {tab === 'apple' && <ApplePatchesView kevIds={kevIds} onOpenCve={openCve} onOpenDevices={() => setTab('devices')} noData={noData('Apple security release data')} />}
-      {tab === 'android' && <AndroidPatchesView kevIds={kevIds} onOpenCve={openCve} onOpenDevices={() => setTab('devices')} noData={noData('Android bulletin data')} />}
-      {tab === 'devices' && <MyDevicesView kevIds={kevIds} onOpenCve={openCve} noData={noData('Apple and Android patch data')} />}
-      {tab === 'epss' && (vulns?.epssTop.length ? <ExploitTab epssTop={vulns.epssTop} kev={vulns.kev} kevVisible={kev} exploits={vulns.exploits ?? {}} news={news} onOpenCve={openCve} /> : noData('EPSS data'))}
-      {tab === 'oss' && (vulns?.advisories.length ? <OpenSourceTab advisories={vulns.advisories} onOpenCve={openCve} /> : noData('GitHub advisory data'))}
+      {tab === 'apple' && <ApplePatchesView kevIds={kevIds} kevLoaded={!!vulns} onOpenCve={openCve} onOpenDevices={() => setTab('devices')} noData={noData('Apple security release data')} />}
+      {tab === 'android' && <AndroidPatchesView kevIds={kevIds} kevLoaded={!!vulns} onOpenCve={openCve} onOpenDevices={() => setTab('devices')} noData={noData('Android bulletin data')} />}
+      {tab === 'devices' && <MyDevicesView kevIds={kevIds} kevLoaded={!!vulns} onOpenCve={openCve} noData={noData('Apple and Android patch data')} />}
+      {tab === 'epss' && (vulns?.epssTop.length ? <ExploitTab epssTop={vulns.epssTop} kev={vulns.kev} kevVisible={kev} exploits={vulns.exploits ?? {}} news={news} onOpenCve={openCve} /> : noVulns('EPSS data'))}
+      {tab === 'oss' && (vulns?.advisories.length ? <OpenSourceTab advisories={vulns.advisories} onOpenCve={openCve} /> : noVulns('GitHub advisory data'))}
       {tab === 'npm' && <NpmView onOpenCve={openCve} noData={noData('npm advisory data')} />}
       {tab === 'news' && <VulnNewsTab articles={articles} feeds={feeds} kevIds={kevIds} onOpenArticle={onOpenArticle} />}
       {tab === 'watching' && (

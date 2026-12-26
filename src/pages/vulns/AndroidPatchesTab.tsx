@@ -18,7 +18,7 @@ const SHOWN_COMPONENTS = 10;
 const androidName = (label: string) => label.replace(/\s*\(.*\)\s*$/, '').replace(/\s*'[^']*'\s*$/, '');
 
 /** Android Patch Day: one month of the Android Security Bulletin and the Pixel Update Bulletin (from OSV) */
-export const AndroidPatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<string>; onOpenCve: (cve: string) => void; onOpenDevices: () => void }> = ({ data, kevIds, onOpenCve, onOpenDevices }) => {
+export const AndroidPatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded?: boolean; onOpenCve: (cve: string) => void; onOpenDevices: () => void }> = ({ data, kevIds, kevLoaded = true, onOpenCve, onOpenDevices }) => {
   const months = data.android;
   const [monthParam, setMonth] = useHashParam('month');
   const bulletin = months.find((m) => m.month === monthParam) ?? months[0];
@@ -48,7 +48,7 @@ export const AndroidPatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlyS
       <StatCards stats={[
         { label: 'CVEs', value: s.total, note: `${s.asb} Android bulletin · ${s.pixel} Pixel` },
         { label: 'Critical', value: s.critical.length, note: pct(s.critical.length) },
-        { label: 'In CISA KEV', value: s.kev.length, note: 'known exploited' },
+        kevLoaded ? { label: 'In CISA KEV', value: s.kev.length, note: 'known exploited' } : { label: 'In CISA KEV', value: '—', note: 'KEV catalog not loaded' },
         { label: 'Patch levels', value: s.patchLevels.length, note: s.patchLevels.join(', ') },
       ]} />
 

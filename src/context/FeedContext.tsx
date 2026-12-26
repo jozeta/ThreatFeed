@@ -64,6 +64,9 @@ export function isBackedOff(health: FeedHealth | undefined, now = Date.now()): b
   return now - new Date(health.lastFetchedAt || 0).getTime() < BACKOFF_RETRY_MS;
 }
 
+/** How the last data/vulns.json request went: 'failed' when it was missing or unreadable */
+export type VulnsLoadStatus = 'idle' | 'loading' | 'loaded' | 'failed';
+
 interface FeedContextType {
   feeds: Feed[];
   cveIntel: Record<string, CveIntel>;
@@ -71,6 +74,7 @@ interface FeedContextType {
   incidents: IncidentData | null; // ransomware leak-site victims + HIBP breaches from the snapshot
   vulns: VulnData | null; // KEV catalog, recent NVD CVEs, GitHub advisories and top EPSS (see ensureVulns)
   ensureVulns: () => Promise<void>; // loads data/vulns.json if this snapshot's copy isn't loaded yet; use the useVulns hook
+  vulnsStatus: VulnsLoadStatus;
   dataSources: DataSourceStatus[]; // how each external source fared in the snapshot run
   missingFeeds: MissingFeed[]; // default feeds that snapshot run couldn't fetch (every visitor fetches them live)
   ransomwareIntel: RansomwareIntel | null; // group profiles, ATT&CK, linked CVEs, public reports, payments
@@ -134,6 +138,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [snapshotGeneratedAt, setSnapshotGeneratedAt] = useState<string | null>(null);
   const [incidents, setIncidents] = useState<IncidentData | null>(null);
   const [vulns, setVulns] = useState<VulnData | null>(null);
+  const [vulnsStatus, setVulnsStatus] = useState<VulnsLoadStatus>('idle');
   const [dataSources, setDataSources] = useState<DataSourceStatus[]>([]);
   const [missingFeeds, setMissingFeeds] = useState<MissingFeed[]>([]);
   const [ransomwareIntel, setRansomwareIntel] = useState<RansomwareIntel | null>(null);
@@ -748,8 +753,10 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const current = vulnsRef.current;
     if (current?.generatedAt && current.generatedAt === snapshotAtRef.current) return Promise.resolve();
     if (!vulnsRequest.current) {
+      setVulnsStatus('loading');
       vulnsRequest.current = loadVulnData()
         .then(async (data) => {
+          setVulnsStatus(data ? 'loaded' : 'failed');
           if (!data) return;
           setVulns(data);
           await saveStoredValue('vulns', data);
@@ -899,6 +906,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
     incidents,
     vulns,
     ensureVulns,
+    vulnsStatus,
     dataSources,
     missingFeeds,
     ransomwareIntel,
@@ -943,7 +951,7 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
     visitBaseline,
     addCustomTagToArticle,
   }), [
-    feeds, cveIntel, snapshotGeneratedAt, incidents, vulns, ensureVulns, dataSources, missingFeeds, ransomwareIntel, ensureRansomwareIntel, msrc, ensureMsrc, actors, ensureActors, trends, ensureTrends, stats, ensureStats, npmAdvisories, ensureNpmAdvisories, npmMalware, ensureNpmMalware, ecosystemAdvisories, ensureEcosystemAdvisories, visibleArticles, feedHealth, isRefreshing, initialSyncDone, refreshProgress, lastUpdated, isOffline, activeArticle,
+    feeds, cveIntel, snapshotGeneratedAt, incidents, vulns, ensureVulns, vulnsStatus, dataSources, missingFeeds, ransomwareIntel, ensureRansomwareIntel, msrc, ensureMsrc, actors, ensureActors, trends, ensureTrends, stats, ensureStats, npmAdvisories, ensureNpmAdvisories, npmMalware, ensureNpmMalware, ecosystemAdvisories, ensureEcosystemAdvisories, visibleArticles, feedHealth, isRefreshing, initialSyncDone, refreshProgress, lastUpdated, isOffline, activeArticle,
     refreshFeeds, refreshFailedFeeds, toggleFeedEnabled, addCustomFeed, addCustomFeeds, updateFeed, removeFeed,
     resetFeedsToDefault, toggleBookmark, setBookmarkFolder, setBookmarkNotes, toggleRead, markViewed,
     markAllAsRead, visitBaseline, addCustomTagToArticle,
