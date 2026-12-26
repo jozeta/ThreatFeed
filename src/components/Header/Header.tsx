@@ -131,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
           </div>
 
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex items-center gap-0 sm:gap-2">
           {/* Refresh status */}
           <div className="flex items-center gap-1.5 mr-1 hidden md:flex">
             <span
@@ -163,7 +163,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => refreshFeeds()}
             disabled={isRefreshing}
             title="Refresh feeds (r)"
-            className="p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors disabled:opacity-50"
+            className="tap-44 p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-theme-accent' : ''}`} />
           </button>
@@ -172,7 +172,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={() => onSelectTab('sources')}
             title="Intelligence Sources & Feeds"
-            className={`p-1.5 rounded transition-colors ${
+            className={`tap-44 p-1.5 rounded transition-colors ${
               activeTab === 'sources'
                 ? 'bg-theme-accent text-white shadow-sm font-bold'
                 : 'hover:bg-theme-card text-theme-text-muted hover:text-theme-text'
@@ -185,7 +185,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={() => onSelectTab('health')}
             title={`Feed Health & Diagnostics ${errorFeedsCount > 0 ? `(${errorFeedsCount} issues)` : '(Healthy)'}`}
-            className={`p-1.5 rounded transition-colors relative ${
+            className={`tap-44 p-1.5 rounded transition-colors relative ${
               activeTab === 'health'
                 ? 'bg-theme-accent text-white shadow-sm font-bold'
                 : 'hover:bg-theme-card text-theme-text-muted hover:text-theme-text'
@@ -201,7 +201,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={cycleTheme}
             title={`Current theme: ${settings.theme}. Click to switch.`}
-            className="p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors"
+            className="tap-44 p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors"
           >
             {settings.theme === 'dark' ? (
               <Moon className="w-3.5 h-3.5 text-theme-accent" />
@@ -219,7 +219,7 @@ export const Header: React.FC<HeaderProps> = ({
               onSelectTab('settings');
             }}
             title="Settings & Preferences"
-            className={`p-1.5 rounded transition-colors ${
+            className={`tap-44 p-1.5 rounded transition-colors ${
               activeTab === 'settings'
                 ? 'bg-theme-accent text-white shadow-sm font-bold'
                 : 'hover:bg-theme-card text-theme-text-muted hover:text-theme-text'

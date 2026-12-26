@@ -2,6 +2,7 @@ import React from 'react';
 import { Article } from '../../types';
 import { ThumbnailArticle } from '../ArticleCard/ThumbnailArticle';
 import { EmptyState } from '../Common/EmptyState';
+import { ListSkeleton } from '../Common/ListSkeleton';
 import { EarlierDivider } from '../Common/EarlierDivider';
 import { LoadMoreButton } from '../Common/LoadMoreButton';
 import { usePagedCount } from '../../hooks/usePagedCount';
@@ -22,8 +23,8 @@ export const ListThumbnailView: React.FC<ListThumbnailViewProps> = ({
 }) => {
   const { visibleCount, hasMore, remaining, showMore } = usePagedCount(articles.length, 30);
 
-  if (articles.length === 0 && !isLoading) {
-    return <EmptyState />;
+  if (articles.length === 0) {
+    return isLoading ? <ListSkeleton thumbnails /> : <EmptyState />;
   }
 
   return (

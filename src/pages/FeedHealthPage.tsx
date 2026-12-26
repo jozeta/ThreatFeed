@@ -708,13 +708,21 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                   >
                     {/* Left: Chevron + Name + Category + URL */}
                     <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-                      <div
-                        className={`p-1 rounded text-theme-text-muted transition-transform duration-200 mt-0.5 sm:mt-0 ${
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        aria-controls={isExpanded ? `feed-health-details-${feed.id}` : undefined}
+                        aria-label={`${isExpanded ? 'Hide' : 'Show'} details for ${feed.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleExpandFeed(feed.id);
+                        }}
+                        className={`tap-44 p-1 rounded text-theme-text-muted transition-transform duration-200 mt-0.5 sm:mt-0 ${
                           isExpanded ? 'rotate-90 text-theme-accent' : ''
                         }`}
                       >
                         <ChevronRight className="w-4 h-4 flex-shrink-0" />
-                      </div>
+                      </button>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -801,7 +809,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
 
                   {/* Accordion Expanded Content Drawer */}
                   {isExpanded && (
-                    <div className="border-t border-theme-border/60 bg-theme-card/40 p-4 sm:p-5 space-y-4 text-xs font-mono animate-fade-in">
+                    <div id={`feed-health-details-${feed.id}`} className="border-t border-theme-border/60 bg-theme-card/40 p-4 sm:p-5 space-y-4 text-xs font-mono animate-fade-in">
                       {/* Telemetry & Action Bar */}
                       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-3.5 rounded-lg bg-theme-surface border border-theme-border">
                         {/* Telemetry info: Latency, Gateway, and Status Diagnostics */}

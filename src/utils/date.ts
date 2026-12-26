@@ -46,19 +46,18 @@ export function formatMastheadDate(date: Date = new Date()): string {
 }
 
 export function formatFullDateTime(dateString: string): string {
-  try {
-    const date = new Date(dateString);
-    return date.toLocaleString(undefined, {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  } catch {
-    return dateString;
-  }
+  const date = new Date(dateString);
+  // toLocaleString doesn't throw on an invalid date; it returns "Invalid Date".
+  if (!dateString || Number.isNaN(date.getTime())) return 'Unknown date';
+  return date.toLocaleString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  });
 }
 
 /**

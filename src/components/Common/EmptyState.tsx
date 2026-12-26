@@ -2,20 +2,56 @@ import React from 'react';
 import { Newspaper, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useFilter } from '../../context/FilterContext';
 import { useFeeds } from '../../context/FeedContext';
-import { useHashRoute } from '../../hooks/useHashRoute';
+import { useSettings } from '../../context/SettingsContext';
+import { buildHash, useHashRoute } from '../../hooks/useHashRoute';
+import { emptyReason, HiddenCause } from './emptyReason';
 
 interface EmptyStateProps {
   message?: string;
   subtext?: React.ReactNode;
 }
 
+const CAUSE_TEXT: Record<HiddenCause, string> = {
+  read: 'read articles are hidden',
+  muted: 'muted keywords',
+  categories: 'categories hidden from the front page',
+};
+
 export const EmptyState: React.FC<EmptyStateProps> = ({ message, subtext }) => {
   const { filters, resetFilters, hasActiveFilters } = useFilter();
-  const { refreshFeeds, isRefreshing } = useFeeds();
+  const { articles, refreshFeeds, isRefreshing } = useFeeds();
+  const { settings, updateSettings } = useSettings();
 
   const [route] = useHashRoute();
   // The Unread page shows only unread stories without setting the shared filter
   const isUnreadFilter = filters.readStatus === 'unread' || route.page === 'unread';
+
+  const reason = emptyReason({
+    totalArticles: articles.length,
+    readArticles: articles.filter((a) => a.read).length,
+    hasActiveFilters,
+    isUnread: isUnreadFilter,
+    onFrontPage: route.page === 'newspaper' && !filters.selectedCategory,
+    hideReadArticles: settings.hideReadArticles,
+    mutedKeywords: settings.mutedKeywords.length,
+    hiddenCategories: settings.frontPageHiddenCategories.length,
+  });
+  const causes = reason.kind === 'hidden' ? reason.causes : [];
+  const pointsToMuteRules = causes.includes('muted') || causes.includes('categories');
+
+  const defaultHeading =
+    reason.kind === 'caught-up' ? "You're all caught up."
+    : reason.kind === 'hidden' ? 'Everything here is hidden'
+    : 'No security reports found';
+
+  const defaultSubtext =
+    reason.kind === 'caught-up' ? 'Check back later for new security intelligence and zero-day disclosures.'
+    : reason.kind === 'filters' ? 'No articles match your active search and filter criteria. Try adjusting or clearing your filters.'
+    : reason.kind === 'none-fetched' ? 'No articles have been retrieved yet. Click refresh to ingest feeds.'
+    : causes.length > 0
+    ? <>All {articles.length.toLocaleString()} articles are hidden by your settings: {causes.map((c) => CAUSE_TEXT[c]).join(', ')}.
+        {pointsToMuteRules && <> Change them in <a href={buildHash('settings', 'mute')} className="text-theme-accent hover:underline">Settings → Mute Rules</a>.</>}</>
+    : <>Your settings hide every article here. Check <a href={buildHash('settings')} className="text-theme-accent hover:underline">Settings</a>.</>;
 
   return (
     <div className="flex flex-col items-center justify-center text-center py-20 px-4 max-w-lg mx-auto">
@@ -28,16 +64,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ message, subtext }) => {
       </div>
 
       <h3 className="font-serif text-2xl font-bold text-theme-text mb-2">
-        {message || (isUnreadFilter ? "You're all caught up." : 'No security reports found')}
+        {message || defaultHeading}
       </h3>
 
       <p className="font-serif text-base text-theme-text-muted mb-6 leading-relaxed">
-        {subtext ||
-          (isUnreadFilter
-            ? 'Check back later for new security intelligence and zero-day disclosures.'
-            : hasActiveFilters
-            ? 'No articles match your active search and filter criteria. Try adjusting or clearing your filters.'
-            : 'No articles have been retrieved yet. Click refresh to ingest feeds.')}
+        {subtext || defaultSubtext}
       </p>
 
       <div className="flex flex-wrap items-center justify-center gap-3">
@@ -47,6 +78,15 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ message, subtext }) => {
             className="px-4 py-2 rounded font-mono text-xs uppercase tracking-wider bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-text transition-colors"
           >
             Clear Active Filters
+          </button>
+        )}
+
+        {causes.includes('read') && (
+          <button
+            onClick={() => updateSettings({ hideReadArticles: false })}
+            className="px-4 py-2 rounded font-mono text-xs uppercase tracking-wider bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-text transition-colors"
+          >
+            Show read articles
           </button>
         )}
 
