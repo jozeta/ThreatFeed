@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { article } from '../../test/fixtures';
 import type { LeakSiteVictim, VulnData } from '../../types';
-import { buildWeeklyEntry, collectWeekStories, decodeWeekStories, decodeWeeklyEntries, isoWeek, renderWeeklyFeed, updateWeekly, WEEKLY_KEEP, type WeeklyEntry } from './weekly';
+import { buildWeeklyEntry, collectWeekStories, decodeWeekStories, decodeWeeklyEntries, isoWeek, renderWeeklyFeed, updateWeekly, WEEK_STORIES_CAP, WEEKLY_KEEP, type WeeklyEntry } from './weekly';
 
 const site = 'https://example.org/tf/';
 // Wednesday 16 Dec 2026, in ISO week 2026-W51 (Mon 14 Dec – Sun 20 Dec)
@@ -135,8 +135,71 @@ describe('collectWeekStories', () => {
     expect(twoWeeksOn).toEqual([]);
     const many = Array.from({ length: 6000 }, (_, i) => article(`m${i}`, { title: `Story ${i}`, publishedAt: new Date(Date.parse('2026-12-14T00:00:00Z') + i * 60e3).toISOString() }));
     const capped = collectWeekStories(undefined, many, Date.parse('2026-12-20T12:00:00Z'))[0].stories;
-    expect(capped.length).toBeLessThanOrEqual(5000);
-    expect(capped.some(s => s.id === 'm5999')).toBe(true); // the newest are kept
+    expect(capped.length).toBeLessThanOrEqual(WEEK_STORIES_CAP);
+    expect(capped.some(s => s.id === 'm5999')).toBe(true); // the newest day keeps stories
+    expect(capped.some(s => s.publishedAt.startsWith('2026-12-14'))).toBe(true); // and so does Monday
+  });
+
+  // ~860 articles a day for a week, sizes and severities as in a real snapshot
+  const realistic = () => {
+    const severities = ['info', 'info', 'info', 'info', 'info', 'info', 'info', 'low', 'medium', 'high'] as const;
+    return Array.from({ length: 6000 }, (_, i) => {
+      const sourceId = `security-outlet-${i % 150}`;
+      return article(`${sourceId}-${(i * 7919).toString(36).padStart(6, 'x')}`, {
+        sourceId, sourceName: `Security Outlet ${i % 150}`,
+        title: `Attackers exploit flaw number ${i} in a widely used enterprise product ${'x'.repeat(i % 3 === 0 ? 200 : 20)}`,
+        url: `https://www.outlet-${i % 150}.example/news/security/attackers-exploit-flaw-number-${i}-in-product`, // ~90 characters
+        publishedAt: new Date(Date.parse('2026-12-14T00:00:00Z') + i * 100_000).toISOString(),
+        severity: i % 97 === 0 ? 'critical' : severities[i % 10],
+      });
+    });
+  };
+
+  it('keeps a week of 6000 articles small, every day represented and the full count in the digest', () => {
+    const many = realistic();
+    // Collected over the week by runs that each see only the newest part, as the snapshot does
+    let stories: ReturnType<typeof collectWeekStories> | undefined;
+    for (let day = 1; day <= 7; day++) {
+      const runAt = Date.parse('2026-12-14T00:00:00Z') + day * 86_400_000 - 60_000;
+      stories = collectWeekStories(stories, many.filter(a => Date.parse(a.publishedAt) < runAt && Date.parse(a.publishedAt) >= runAt - 2 * 86_400_000), runAt);
+    }
+    const bucket = stories!.find(b => b.week === '2026-W51')!;
+    expect(JSON.stringify(bucket).length).toBeLessThan(400_000);
+    const days = new Set(bucket.stories.map(s => s.publishedAt.slice(0, 10)));
+    expect([...days].sort()).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']);
+    const mondayCount = bucket.stories.filter(s => s.publishedAt.startsWith('2026-12-14')).length;
+    const sundayCount = bucket.stories.filter(s => s.publishedAt.startsWith('2026-12-20')).length;
+    expect(mondayCount).toBeGreaterThan(sundayCount / 2);
+    // The critical and high stories of Monday all survive
+    const mondaySevere = many.filter(a => a.publishedAt.startsWith('2026-12-14') && (a.severity === 'critical' || a.severity === 'high'));
+    const kept = new Set(bucket.stories.map(s => s.id));
+    expect(mondaySevere.every(a => kept.has(a.id))).toBe(true);
+    expect(bucket.stories.every(s => s.title.length <= 140)).toBe(true);
+    // The digest still counts every article of the week and names single sources
+    const monday = Date.parse('2026-12-21T00:30:00Z');
+    const entry = updateWeekly(undefined, { articles: [], victims: [], vulns: null, weekStories: collectWeekStories(stories, [], monday) }, monday, site)[0];
+    expect(entry.week).toBe('2026-W51');
+    expect(entry.title).toContain('6000 articles');
+    expect(entry.description).toContain('Security Outlet');
+  });
+
+  it('reads week stories in the old shape (a source name on every story) and keeps their count', () => {
+    const old = [{ week: '2026-W51', stories: Array.from({ length: 1500 }, (_, i) => ({
+      id: `o${i}`, title: `Old story ${i}`, url: `https://a.test/${i}`, sourceId: 'olds', sourceName: 'Old Source',
+      publishedAt: new Date(Date.parse('2026-12-14T00:00:00Z') + i * 60_000).toISOString(),
+    })) }];
+    const decoded = decodeWeekStories(JSON.parse(JSON.stringify(old)))!;
+    expect(decoded[0].stories).toHaveLength(1500);
+    const monday = Date.parse('2026-12-21T00:30:00Z');
+    const next = collectWeekStories(decoded, [], monday);
+    const entry = updateWeekly(undefined, { articles: [], victims: [], vulns: null, weekStories: next }, monday, site)[0];
+    expect(entry.title).toContain('1500 articles');
+    expect(entry.description).toContain('Old Source');
+  });
+
+  it('round-trips the compact shape through JSON', () => {
+    const run = collectWeekStories(undefined, realistic().slice(0, 3000), Date.parse('2026-12-20T12:00:00Z'));
+    expect(decodeWeekStories(JSON.parse(JSON.stringify(run)))).toEqual(run);
   });
 
   it('decodes only well-formed buckets and stories', () => {

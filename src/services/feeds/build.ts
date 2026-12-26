@@ -23,6 +23,18 @@ export const FEED_CAPS: Record<FeedName, number> = { news: 100, vulns: 300, rans
 
 const WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
+/**
+ * Most match keys one ledger entry keeps. A story's entry gathers the keys of every article ever clustered with it;
+ * past this the oldest go (the newest members are the ones later runs still see).
+ */
+export const MAX_ENTRY_KEYS = 64;
+
+/** The entry's keys plus the candidate's, the candidate's last, capped to the newest MAX_ENTRY_KEYS */
+const mergeKeys = (existing: string[], added: string[]): string[] => {
+  const fresh = new Set(added);
+  return [...new Set([...existing.filter((k) => !fresh.has(k)), ...added])].slice(-MAX_ENTRY_KEYS);
+};
+
 /** A rendered item plus its candidate's rank, which breaks pubDate ties in the final order. */
 type RankedItem = RssItem & { rank: number };
 
@@ -102,7 +114,7 @@ function assemble(
     if (matched !== undefined) {
       const entry = entries.get(matched)!;
       entry.lastSeen = nowIso;
-      entry.keys = [...new Set([...entry.keys, ...c.keys])];
+      entry.keys = mergeKeys(entry.keys, c.keys);
       for (const key of c.keys) if (!keyIndex.has(key)) keyIndex.set(key, matched);
       if (entry.published && !rendered.has(matched) && (c.kind === 'news' || matched === c.guid)) {
         render(c, matched, entry);
@@ -110,7 +122,7 @@ function assemble(
       continue;
     }
     const published = !(recordBaseline && c.baseline);
-    const entry: LedgerEntry = { firstSeen: nowIso, lastSeen: nowIso, published, keys: [...new Set(c.keys)] };
+    const entry: LedgerEntry = { firstSeen: nowIso, lastSeen: nowIso, published, keys: mergeKeys([], c.keys) };
     entries.set(c.guid, entry);
     for (const key of c.keys) if (!keyIndex.has(key)) keyIndex.set(key, c.guid);
     if (published) render(c, c.guid, entry);

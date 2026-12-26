@@ -742,6 +742,16 @@ function readCachedLedger(): string | null {
   }
 }
 
+/** A file from the workflow's Action cache: its text, or null when there is none or it can't be read */
+function readCachedFile(file: string | undefined): string | null {
+  if (!file) return null;
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return null; // no cache yet, or a broken one
+  }
+}
+
 /** The workflow's cached copy of the last run's trends.json (PREVIOUS_TRENDS_FILE), a second copy of the history */
 function loadCachedTrends(): TrendsData | null {
   if (!process.env.PREVIOUS_TRENDS_FILE) return null;
@@ -1111,7 +1121,7 @@ vulns.cveGroups = cveGroups;
 mkdirSync(dirname(OUT), { recursive: true });
 const generatedAt = new Date().toISOString();
 // Exploited flags besides CISA KEV (EUVD, VulnCheck KEV, Microsoft, Chrome), Exploit-DB IDs and cvemon trending: the CVE views
-const cveSignals = await runCveSignals({ previousUrl: PREVIOUS_BASE && `${PREVIOUS_BASE}cve-signals.json`, msrc: await msrcPromise, articles, kevCves: kevEntries.map(k => k.cve), report, vulncheckKey: process.env.VULNCHECK_API_KEY });
+const cveSignals = await runCveSignals({ previousUrl: PREVIOUS_BASE && `${PREVIOUS_BASE}cve-signals.json`, cachedText: readCachedFile(process.env.PREVIOUS_CVE_SIGNALS_FILE), msrc: await msrcPromise, articles, kevCves: kevEntries.map(k => k.cve), report, vulncheckKey: process.env.VULNCHECK_API_KEY });
 if (cveSignals.json) writeFileSync(resolve(root, 'public/data/cve-signals.json'), cveSignals.json);
 // Article text goes to per-day content shards: the previous run's shards with this run's text on top, days
 // older than MAX_AGE_DAYS dropped. The directory is rewritten whole. If a previous shard couldn't be read the

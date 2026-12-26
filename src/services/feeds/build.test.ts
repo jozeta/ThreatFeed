@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Article, KevEntry, LeakSiteVictim, NpmAdvisory, VulnData } from '../../types';
-import { buildFeeds, FEED_CAPS, type FeedInput } from './build';
+import { buildFeeds, FEED_CAPS, MAX_ENTRY_KEYS, type FeedInput } from './build';
 import type { FeedLedger } from './ledger';
 
 const now = Date.parse('2026-11-03T12:00:00Z');
@@ -49,6 +49,20 @@ const vulnData = (over: Partial<VulnData> = {}): VulnData => ({
 });
 
 describe('buildFeeds', () => {
+  it('caps the match keys an entry accumulates, keeping the newest', () => {
+    const old = Array.from({ length: 80 }, (_, n) => `u:https://old.example/${n}`);
+    const prev: FeedLedger = {
+      version: 1,
+      feeds: { vulns: {}, ransomware: {}, npm: {}, news: { 'news:lead': { firstSeen: iso(now - day), lastSeen: iso(now - day), published: true, keys: ['a:lead', ...old] } } },
+    };
+    const run = buildFeeds(input({ articles: [article('lead', { severity: 'critical' })] }), prev, now, site);
+    const keys = run.ledger.feeds.news['news:lead'].keys;
+    expect(keys.length).toBeLessThanOrEqual(MAX_ENTRY_KEYS);
+    expect(keys).toContain('a:lead');
+    expect(keys).toContain('u:https://example.com/lead');
+    expect(keys).not.toContain('u:https://old.example/0');
+  });
+
   it('first run records exploits as baseline', () => {
     const cve = 'CVE-2026-1';
     const data = vulnData({ kev: [kev(cve)], exploits: { [cve]: { pocs: 2 } } });
