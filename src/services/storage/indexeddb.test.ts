@@ -48,3 +48,14 @@ describe('normalizeImportedFeed', () => {
     expect(normalizeImportedFeed({ ...base, enabled: false, tags: ['t'] })).toMatchObject({ tags: ['t'], enabled: false });
   });
 });
+
+describe('cleanImportedSettings: watchedCves', () => {
+  it('keeps only CVE ids, upper-cased and deduplicated', () => {
+    const watchedCves = ['cve-2024-1234', 'CVE-2024-1234', 'constructor', '__proto__', 7, null, 'CVE-24-1', 'CVE-2025-123456', ' CVE-2023-0001 x'];
+    expect(cleanImportedSettings({ watchedCves }, undefined, false).watchedCves).toEqual(['CVE-2024-1234', 'CVE-2025-123456']);
+  });
+  it('gives an empty list for a missing or malformed value', () => {
+    expect(cleanImportedSettings({}, undefined, false).watchedCves).toEqual([]);
+    expect(cleanImportedSettings({ watchedCves: 'CVE-2024-1234' }, undefined, true).watchedCves).toEqual([]);
+  });
+});

@@ -388,6 +388,13 @@ export async function exportAllThreatFeedData() {
   };
 }
 
+/** Watched CVEs from a backup or Gist: only CVE ids, upper-cased, each once (anything else breaks the lookups) */
+function cleanWatchedCves(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const ids = raw.filter((v): v is string => typeof v === 'string' && /^CVE-\d{4}-\d{4,}$/i.test(v)).map(v => v.toUpperCase());
+  return [...new Set(ids)];
+}
+
 /**
  * Validates the npm fields of imported settings. Malformed package entries are dropped. The OSV lookup sends package
  * names to a third party, so a backup restore (the user's own file) may carry it but synced data never changes it:
@@ -399,6 +406,7 @@ export function cleanImportedSettings(imported: any, current: Partial<UserSettin
     npmPackages: cleanPackageList(imported.npmPackages),
     ecosystemPackages: cleanEcosystemList(imported.ecosystemPackages),
     typosquatDismissed: cleanTyposquatDismissed(imported.typosquatDismissed),
+    watchedCves: cleanWatchedCves(imported.watchedCves),
     npmOsvLookup: fromSync ? current?.npmOsvLookup === true : imported.npmOsvLookup === true,
     // Saved devices stay on this device: a restore brings them back, a synced import keeps this device's own list
     myDevices: cleanMyDevices(fromSync ? current?.myDevices : imported.myDevices),
