@@ -46,6 +46,20 @@ describe('appliedMovesAfterRestore', () => {
     expect(appliedMovesAfterRestore('nope', [feed('x')])).toEqual([]);
   });
 
+  it('a backup that carries its applied-moves list restores that list, so a move the user undid stays undone', () => {
+    // The user moved sofa back to Platform Ecosystems after the move ran; the backup records the move as applied
+    const backupApplied = ['sofa-apple-security:Platform Ecosystems>Mobile Security'];
+    const left = appliedMovesAfterRestore(applied, [feed('sofa-apple-security')], backupApplied);
+    expect(left).toEqual(backupApplied);
+    const moves = [{ id: 'sofa-apple-security', from: 'Platform Ecosystems', to: 'Mobile Security' }];
+    expect(applyCategoryMoves([feed('sofa-apple-security')], moves, new Set(left))[0].category).toBe('Platform Ecosystems');
+  });
+
+  it('a backup list with junk keeps only its strings; a missing list falls back to forgetting the restored feeds\' moves', () => {
+    expect(appliedMovesAfterRestore(applied, [feed('gsmarena')], ['a:B>C', 3, null])).toEqual(['a:B>C']);
+    expect(appliedMovesAfterRestore(applied, [feed('gsmarena')], undefined)).toEqual(applied.filter(k => !k.startsWith('gsmarena:')));
+  });
+
   it('then re-applies the move to a restored feed', () => {
     const moves = [{ id: 'sofa-apple-security', from: 'Platform Ecosystems', to: 'Mobile Security' }];
     const restored = [feed('sofa-apple-security')];

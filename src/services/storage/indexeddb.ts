@@ -376,6 +376,7 @@ export async function exportAllThreatFeedData() {
   // Bookmarked articles are included in full: once they drop out of their feed,
   // the state record alone can't bring them back on another device.
   const bookmarkedArticles = (await db.getAll('articles')).filter(a => a.bookmarked);
+  const appliedCategoryMoves = (await db.get('settings', APPLIED_MOVES_KEY))?.value;
 
   return {
     version: '1.1',
@@ -385,6 +386,8 @@ export async function exportAllThreatFeedData() {
     articleStates,
     bookmarkedArticles,
     settings: settingsEntry?.value || null,
+    // Default-feed category moves already applied to these feeds (restored with them); older backups have none
+    ...(Array.isArray(appliedCategoryMoves) ? { appliedCategoryMoves } : {}),
   };
 }
 
@@ -468,7 +471,9 @@ export async function importThreatFeedData(data: any, { fromSync = false }: { fr
   if (!fromSync) {
     // A backup made before a category move brings its feeds back in the old category: run those moves again
     const applied = (await settingsStoreForLog.get(APPLIED_MOVES_KEY))?.value;
-    if (applied !== undefined) await settingsStoreForLog.put({ key: APPLIED_MOVES_KEY, value: appliedMovesAfterRestore(applied, feeds) });
+    if (applied !== undefined || Array.isArray(data.appliedCategoryMoves)) {
+      await settingsStoreForLog.put({ key: APPLIED_MOVES_KEY, value: appliedMovesAfterRestore(applied, feeds, data.appliedCategoryMoves) });
+    }
   }
 
   const articleStore = tx.objectStore('articles');
