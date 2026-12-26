@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Smartphone } from 'lucide-react';
 import type { AndroidCve, PlatformData } from '../../types/signals';
 import { useHashParam } from '../../hooks/useHashRoute';
-import { androidMonthSummary } from '../../services/platformPatches';
+import { androidMonthCveCount, androidMonthSummary } from '../../services/platformPatches';
 import { BarList, ChartCard, SectionTitle, selectClass } from '../incidents/shared';
 import { SeverityPill, StatCards } from './shared';
 import { Credits, EolChip, ExternalTextLink, KevBadge, monthLabel, PlatformCveChip } from './platformShared';
@@ -31,7 +31,7 @@ export const AndroidPatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlyS
       <div className="flex flex-wrap items-center gap-2">
         <span className="flex items-center gap-1.5 font-serif text-lg font-extrabold text-theme-text"><Smartphone className="w-5 h-5" /> Android</span>
         <select value={bulletin.month} onChange={(e) => setMonth(e.target.value === months[0].month ? '' : e.target.value)} className={selectClass} aria-label="Android bulletin month">
-          {months.map((m) => <option key={m.month} value={m.month}>{monthLabel(m.month)} ({m.cves.length})</option>)}
+          {months.map((m) => <option key={m.month} value={m.month}>{monthLabel(m.month)} ({androidMonthCveCount(m)})</option>)}
         </select>
         <ExternalTextLink href={bulletin.url}>Android Security Bulletin</ExternalTextLink>
         {bulletin.pixelUrl && <ExternalTextLink href={bulletin.pixelUrl}>Pixel Update Bulletin</ExternalTextLink>}
