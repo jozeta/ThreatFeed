@@ -40,8 +40,9 @@ export function applyCategoryMoves(feeds: Feed[], moves: CategoryMove[], applied
 export const APPLIED_MOVES_KEY = 'appliedCategoryMoves';
 
 /**
- * The applied-moves list after a backup restore. A backup that carries its own list (1.1.2 and later) restores it:
- * its feeds are exactly in the state that list describes, so a move the user undid stays undone and moves newer
+ * The applied-moves list after a backup restore. Entries of feeds the backup doesn't hold are kept. For the restored
+ * default feeds, a backup that carries its own list (1.1.2 and later) brings its entries back: those feeds are exactly
+ * in the state that list describes, so a move the user undid stays undone and moves newer
  * than the backup still run. An older backup has none: it may predate a move and bring its feeds back in their old
  * category, so the moves of every restored default feed are forgotten and run again on the next load (a move only
  * changes a feed still in its `from` category). Malformed entries are dropped.
@@ -51,8 +52,11 @@ export function appliedMovesAfterRestore(
   restoredFeeds: ReadonlyArray<Pick<Feed, 'id' | 'isCustom'>>,
   backupApplied?: unknown
 ): string[] {
-  if (Array.isArray(backupApplied)) return backupApplied.filter((k): k is string => typeof k === 'string');
-  if (!Array.isArray(applied)) return [];
+  const strings = (list: unknown): string[] => (Array.isArray(list) ? list.filter((k): k is string => typeof k === 'string') : []);
   const restored = restoredFeeds.filter(f => !f.isCustom).map(f => `${f.id}:`);
-  return applied.filter((k): k is string => typeof k === 'string' && !restored.some(prefix => k.startsWith(prefix)));
+  const ofRestored = (k: string) => restored.some(prefix => k.startsWith(prefix));
+  // Feeds the backup doesn't hold keep this device's entries (the restore only adds and replaces feeds)
+  const kept = strings(applied).filter(k => !ofRestored(k));
+  if (!Array.isArray(backupApplied)) return kept;
+  return [...new Set([...kept, ...strings(backupApplied).filter(ofRestored)])];
 }

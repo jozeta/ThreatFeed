@@ -50,13 +50,21 @@ describe('appliedMovesAfterRestore', () => {
     // The user moved sofa back to Platform Ecosystems after the move ran; the backup records the move as applied
     const backupApplied = ['sofa-apple-security:Platform Ecosystems>Mobile Security'];
     const left = appliedMovesAfterRestore(applied, [feed('sofa-apple-security')], backupApplied);
-    expect(left).toEqual(backupApplied);
+    expect(left).toContain(backupApplied[0]);
     const moves = [{ id: 'sofa-apple-security', from: 'Platform Ecosystems', to: 'Mobile Security' }];
     expect(applyCategoryMoves([feed('sofa-apple-security')], moves, new Set(left))[0].category).toBe('Platform Ecosystems');
   });
 
+  it('a backup list replaces only the restored feeds\' entries; feeds the backup lacks keep this device\'s entries', () => {
+    // "other" exists only on this device (added after the backup); its applied move must stay recorded
+    const device = ['other:A>B', 'gsmarena:Mobile Security>Gadgets'];
+    const backup = ['sofa-apple-security:Platform Ecosystems>Mobile Security'];
+    const left = appliedMovesAfterRestore(device, [feed('sofa-apple-security'), feed('gsmarena')], backup);
+    expect(left.sort()).toEqual(['other:A>B', 'sofa-apple-security:Platform Ecosystems>Mobile Security']);
+  });
+
   it('a backup list with junk keeps only its strings; a missing list falls back to forgetting the restored feeds\' moves', () => {
-    expect(appliedMovesAfterRestore(applied, [feed('gsmarena')], ['a:B>C', 3, null])).toEqual(['a:B>C']);
+    expect(appliedMovesAfterRestore([], [feed('a')], ['a:B>C', 3, null])).toEqual(['a:B>C']);
     expect(appliedMovesAfterRestore(applied, [feed('gsmarena')], undefined)).toEqual(applied.filter(k => !k.startsWith('gsmarena:')));
   });
 
