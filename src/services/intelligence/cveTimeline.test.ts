@@ -65,6 +65,25 @@ describe('buildCveTimeline', () => {
     expect(events[1].label).toBe('First news: Site B');
   });
 
+  it('dates the Android fix at the first bulletin that fixed it, the ASB over the Pixel bulletin on a tie', () => {
+    const android = (list: PlatformData['android']) => buildCveTimeline({ cve: CVE, platforms: { ...platforms, apple: [], android: list } });
+    // Newest first, as platforms.json lists them
+    const later = android([
+      { month: '2026-09', url: 'https://asb/09', cves: [{ id: CVE, spl: '2026-09-05' }] },
+      { month: '2026-04', url: 'https://asb/04', cves: [{ id: CVE, spl: '2026-04-05' }] },
+    ]);
+    expect(later).toEqual([{ date: '2026-04-05', kind: 'patch', label: 'Android bulletin 2026-04', url: 'https://asb/04' }]);
+    const tie = android([
+      { month: '2026-04', url: 'https://asb/04', pixelUrl: 'https://pixel/04', cves: [{ id: CVE, spl: '2026-04-05', pixel: true }, { id: CVE, spl: '2026-04-05' }] },
+    ]);
+    expect(tie).toEqual([{ date: '2026-04-05', kind: 'patch', label: 'Android bulletin 2026-04', url: 'https://asb/04' }]);
+    const pixelFirst = android([
+      { month: '2026-01', url: 'https://asb/01', cves: [{ id: CVE, spl: '2026-01-05' }] },
+      { month: '2025-12', url: 'https://asb/12', pixelUrl: 'https://pixel/12', cves: [{ id: CVE, spl: '2025-12-05', pixel: true }] },
+    ]);
+    expect(pixelFirst).toEqual([{ date: '2025-12-05', kind: 'patch', label: 'Pixel bulletin 2025-12', url: 'https://pixel/12' }]);
+  });
+
   it('is empty without data, and skips malformed dates', () => {
     expect(buildCveTimeline({ cve: CVE })).toEqual([]);
     expect(buildCveTimeline({ cve: CVE, published: 'soon', news: [{ ...news[0], publishedAt: '' }] })).toEqual([]);

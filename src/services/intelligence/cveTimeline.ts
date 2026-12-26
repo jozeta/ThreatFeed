@@ -3,7 +3,7 @@
  * (Microsoft, Apple, Android) → news coverage. Built from data already loaded; undated events are left out.
  */
 import type { Article, MsrcData } from '../../types';
-import type { PlatformData } from '../../types/signals';
+import type { AndroidBulletin, AndroidCve, PlatformData } from '../../types/signals';
 import type { ExploitedEvidence } from './exploited';
 
 export type TimelineKind = 'published' | 'poc' | 'exploited' | 'kev' | 'patch' | 'news';
@@ -61,12 +61,17 @@ export function buildCveTimeline({ cve, published, pocDate, exploited = [], msrc
     const names = first.slice(0, MAX_NAMES).map((r) => r.name).join(', ') + (first.length > MAX_NAMES ? ` +${first.length - MAX_NAMES}` : '');
     push(first[0].date, { kind: 'patch', label: `Apple fix: ${names}`, url: first.find((r) => r.url)?.url });
   }
+  // A CVE can be listed in several bulletins: the first fix is the lowest patch level, the ASB's on a tie
+  let android: { b: AndroidBulletin; hit: AndroidCve } | undefined;
   for (const b of platforms?.android ?? []) {
-    const hit = b.cves.find((c) => c.id === cve);
-    if (hit) {
-      push(hit.spl, { kind: 'patch', label: `${hit.pixel ? 'Pixel' : 'Android'} bulletin ${b.month}`, url: hit.pixel ? b.pixelUrl ?? b.url : b.url });
-      break;
+    for (const hit of b.cves) {
+      if (hit.id !== cve) continue;
+      if (!android || hit.spl < android.hit.spl || (hit.spl === android.hit.spl && android.hit.pixel && !hit.pixel)) android = { b, hit };
     }
+  }
+  if (android) {
+    const { b, hit } = android;
+    push(hit.spl, { kind: 'patch', label: `${hit.pixel ? 'Pixel' : 'Android'} bulletin ${b.month}`, url: hit.pixel ? b.pixelUrl ?? b.url : b.url });
   }
 
   // News: the first article and, when there are more, the latest
