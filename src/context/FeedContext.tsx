@@ -26,7 +26,7 @@ import { createSnapshotLoader, type LoadedFor } from '../services/snapshotLoader
 import { loadArticleContent } from '../services/articleContent';
 import { decodeMissingFeeds, type MissingFeed } from '../services/snapshotCoverage';
 import { safeHttpUrl } from '../services/rss/sanitizer';
-import { applyCategoryMoves, moveKey, parseCategoryMoves } from '../services/feedCategoryMoves';
+import { APPLIED_MOVES_KEY, applyCategoryMoves, moveKey, parseCategoryMoves } from '../services/feedCategoryMoves';
 import { mergeDefaultFeedUrl, withDefaultUrl } from '../services/defaultFeedUrl';
 import { fetchAllFeeds, fetchFeed, resolveCanonicalFeedUrl } from '../services/rss/fetcher';
 import { withHealthHistory } from '../services/rss/feedHealth';
@@ -36,9 +36,6 @@ import { isPastCooldown, isRefreshDue, isSnapshotFresh, shouldPauseWhenHidden, P
 import { feedsInUse, inUse, withoutDisabledCategories } from '../services/articles/categories';
 import { applyMergeResult, isExpired, mergeFetchedArticles } from '../services/articles/merge';
 import { useSettings } from './SettingsContext';
-
-/** IndexedDB key: the default-feed category moves (feeds.json `categoryMoves`) already applied on this install */
-const APPLIED_MOVES_KEY = 'appliedCategoryMoves';
 
 interface RefreshProgress {
   completed: number;

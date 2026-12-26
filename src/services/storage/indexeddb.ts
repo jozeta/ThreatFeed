@@ -10,6 +10,7 @@ import { keepBookmarkText } from '../articles/merge';
 import { FEED_LOG_KEY, feedLogAfterDelete, feedLogAfterSave, feedLogForImport, feedsToDropOnSync } from '../sync/feedSync';
 import { cleanEvents, mergeEvents, type Events } from '../sync/syncLog';
 import { sanitizeArticleState, staleStateIds, statesToKeep, withSanitizedStateFields, type ArticleStateRecord } from './articleState';
+import { APPLIED_MOVES_KEY, appliedMovesAfterRestore } from '../feedCategoryMoves';
 
 interface ThreatFeedDB extends DBSchema {
   articles: {
@@ -456,6 +457,11 @@ export async function importThreatFeedData(data: any, { fromSync = false }: { fr
     await feedStore.put(normalizeImportedFeed(feed));
   }
   await settingsStoreForLog.put({ key: FEED_LOG_KEY, value: feedLog });
+  if (!fromSync) {
+    // A backup made before a category move brings its feeds back in the old category: run those moves again
+    const applied = (await settingsStoreForLog.get(APPLIED_MOVES_KEY))?.value;
+    if (applied !== undefined) await settingsStoreForLog.put({ key: APPLIED_MOVES_KEY, value: appliedMovesAfterRestore(applied, feeds) });
+  }
 
   const articleStore = tx.objectStore('articles');
   for (const article of articles) {
