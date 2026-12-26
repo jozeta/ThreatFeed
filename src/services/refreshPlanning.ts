@@ -51,3 +51,40 @@ export class PendingFeedQueue {
     return this.ids.size;
   }
 }
+
+/**
+ * How long a server snapshot stands in for live fetches. The scheduled job rebuilds it every 30 minutes, so past
+ * this it is stale (a stopped job, an old local copy) and every in-use feed is fetched live instead.
+ */
+export const SNAPSHOT_FRESH_MS = 6 * 60 * 60 * 1000;
+// A build time this far ahead of the local clock is clock skew; further ahead it is not trusted
+const SNAPSHOT_CLOCK_SKEW_MS = 60 * 60 * 1000;
+
+/** True while a snapshot built at `generatedAt` is recent enough to replace live fetches. */
+export function isSnapshotFresh(generatedAt: string, now: number = Date.now()): boolean {
+  const built = Date.parse(generatedAt);
+  if (!Number.isFinite(built)) return false;
+  const age = now - built;
+  return age <= SNAPSHOT_FRESH_MS && age >= -SNAPSHOT_CLOCK_SKEW_MS;
+}
+
+/**
+ * Feeds the snapshot covers, so the live fetch skips them: enabled feeds it fetched successfully, and only while
+ * the snapshot is fresh. A stale snapshot covers none.
+ */
+export function snapshotCoveredFeedIds(
+  feeds: ReadonlyArray<{ id: string; enabled: boolean }>,
+  feedHealth: Readonly<Record<string, { status: string } | undefined>>,
+  generatedAt: string,
+  now: number = Date.now()
+): Set<string> {
+  if (!isSnapshotFresh(generatedAt, now)) return new Set();
+  return new Set(feeds.filter(f => f.enabled && feedHealth[f.id]?.status === 'healthy').map(f => f.id));
+}
+
+/** True when a feed's last successful fetch is older than the cooldown (or it never succeeded). */
+export function isPastCooldown(health: { lastSuccessAt?: string } | undefined, cooldownHours: number, now: number = Date.now()): boolean {
+  if (cooldownHours <= 0) return true;
+  const last = health?.lastSuccessAt ? Date.parse(health.lastSuccessAt) : NaN;
+  return !Number.isFinite(last) || last <= now - cooldownHours * 60 * 60 * 1000;
+}
