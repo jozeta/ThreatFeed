@@ -29,10 +29,24 @@ const WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
  */
 export const MAX_ENTRY_KEYS = 64;
 
-/** The entry's keys plus the candidate's, the candidate's last, capped to the newest MAX_ENTRY_KEYS */
-const mergeKeys = (existing: string[], added: string[]): string[] => {
+/** The keys of the article an entry is named after ('news:<id>' → 'a:<id>' and its 'u:' key), never capped away */
+const leadKeys = (guid: string, keys: string[]): string[] => {
+  const i = keys.indexOf(`a:${guid.slice(guid.indexOf(':') + 1)}`);
+  if (i < 0) return [];
+  return keys[i + 1]?.startsWith('u:') ? keys.slice(i, i + 2) : [keys[i]];
+};
+
+/**
+ * The entry's keys plus the candidate's, the candidate's last, capped to MAX_ENTRY_KEYS: the lead article's keys
+ * always stay (so the story is still recognised when its first articles cluster apart later), then the newest others.
+ */
+const mergeKeys = (guid: string, existing: string[], added: string[]): string[] => {
   const fresh = new Set(added);
-  return [...new Set([...existing.filter((k) => !fresh.has(k)), ...added])].slice(-MAX_ENTRY_KEYS);
+  const all = [...new Set([...existing.filter((k) => !fresh.has(k)), ...added])];
+  if (all.length <= MAX_ENTRY_KEYS) return all;
+  const pinned = leadKeys(guid, all);
+  const kept = new Set(pinned);
+  return [...pinned, ...all.filter((k) => !kept.has(k)).slice(-(MAX_ENTRY_KEYS - pinned.length))];
 };
 
 /** A rendered item plus its candidate's rank, which breaks pubDate ties in the final order. */
@@ -114,7 +128,7 @@ function assemble(
     if (matched !== undefined) {
       const entry = entries.get(matched)!;
       entry.lastSeen = nowIso;
-      entry.keys = mergeKeys(entry.keys, c.keys);
+      entry.keys = mergeKeys(matched, entry.keys, c.keys);
       for (const key of c.keys) if (!keyIndex.has(key)) keyIndex.set(key, matched);
       if (entry.published && !rendered.has(matched) && (c.kind === 'news' || matched === c.guid)) {
         render(c, matched, entry);
@@ -122,7 +136,7 @@ function assemble(
       continue;
     }
     const published = !(recordBaseline && c.baseline);
-    const entry: LedgerEntry = { firstSeen: nowIso, lastSeen: nowIso, published, keys: mergeKeys([], c.keys) };
+    const entry: LedgerEntry = { firstSeen: nowIso, lastSeen: nowIso, published, keys: mergeKeys(c.guid, [], c.keys) };
     entries.set(c.guid, entry);
     for (const key of c.keys) if (!keyIndex.has(key)) keyIndex.set(key, c.guid);
     if (published) render(c, c.guid, entry);

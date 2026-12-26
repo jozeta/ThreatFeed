@@ -63,6 +63,24 @@ describe('buildFeeds', () => {
     expect(keys).not.toContain('u:https://old.example/0');
   });
 
+  it('a story clustering more articles than the key cap keeps its lead article\'s keys', () => {
+    const many = Array.from({ length: 40 }, (_, i) => article(`m${i}`, { severity: 'critical' }));
+    const run = buildFeeds(input({ articles: many }), null, now, site);
+    const [guid, entry] = Object.entries(run.ledger.feeds.news)[0];
+    const lead = guid.replace(/^news:/, '');
+    expect(entry.keys.length).toBeLessThanOrEqual(MAX_ENTRY_KEYS);
+    expect(entry.keys).toContain(`a:${lead}`);
+    expect(entry.keys).toContain(`u:https://example.com/${lead}`);
+
+    // Later runs that add many more members still keep the lead's keys
+    const more = Array.from({ length: 40 }, (_, i) => article(`n${i}`, { severity: 'critical' }));
+    const run2 = buildFeeds(input({ articles: more }), run.ledger, now + hour, site);
+    const keys2 = run2.ledger.feeds.news[guid].keys;
+    expect(keys2.length).toBeLessThanOrEqual(MAX_ENTRY_KEYS);
+    expect(keys2).toContain(`a:${lead}`);
+    expect(keys2).toContain(`u:https://example.com/${lead}`);
+  });
+
   it('first run records exploits as baseline', () => {
     const cve = 'CVE-2026-1';
     const data = vulnData({ kev: [kev(cve)], exploits: { [cve]: { pocs: 2 } } });
