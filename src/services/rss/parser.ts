@@ -1,6 +1,6 @@
 import { Article, CveIntel, Feed } from '../../types';
 import { normalizeAndEnrichTags } from './tagNormalizer';
-import { sanitizeHtml, stripHtmlToText } from './sanitizer';
+import { safeHttpUrl, sanitizeHtml, stripHtmlToText } from './sanitizer';
 import { extractCVEs, calculateThreatSeverity } from '../intelligence/iocExtractor';
 
 // Fast stable hash function for fallback IDs
@@ -45,30 +45,43 @@ export function generateArticleId(sourceId: string, guid?: string, url?: string,
 }
 
 /**
- * Extracts the best image URL from RSS media tags or HTML content.
+ * An image URL from a feed as an absolute http(s) URL: relative and protocol-relative ones are resolved against
+ * `baseUrl` (the article's link, else the feed's URL). Anything else (javascript:, data:, unparseable) is undefined.
  */
-function extractImageUrl(element: Element, rawHtml: string): string | undefined {
+export function safeImageUrl(raw: unknown, baseUrl?: string): string | undefined {
+  if (typeof raw !== 'string' || !raw.trim()) return undefined;
+  try {
+    return safeHttpUrl(new URL(raw.trim(), baseUrl).href) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** What relative image URLs resolve against: the article's own link (as given, trailing slash kept), else the feed */
+function imageBase(articleUrl: unknown, feedUrl: string): string {
+  return safeImageUrl(articleUrl, feedUrl) ?? feedUrl;
+}
+
+/**
+ * Extracts the best image URL from RSS media tags or HTML content. Unsafe candidates are skipped.
+ */
+function extractImageUrl(element: Element, rawHtml: string, baseUrl?: string): string | undefined {
   // 1. media:content or media:thumbnail
   const mediaContent = element.getElementsByTagNameNS('http://search.yahoo.com/mrss/', 'content')[0] ||
                        element.getElementsByTagName('media:content')[0];
-  if (mediaContent && mediaContent.getAttribute('url')) {
-    const url = mediaContent.getAttribute('url');
-    if (url && (url.includes('http') || url.startsWith('//'))) return url;
-  }
+  const contentUrl = safeImageUrl(mediaContent?.getAttribute('url'), baseUrl);
+  if (contentUrl) return contentUrl;
 
   const mediaThumb = element.getElementsByTagNameNS('http://search.yahoo.com/mrss/', 'thumbnail')[0] ||
                      element.getElementsByTagName('media:thumbnail')[0];
-  if (mediaThumb && mediaThumb.getAttribute('url')) {
-    const url = mediaThumb.getAttribute('url');
-    if (url && (url.includes('http') || url.startsWith('//'))) return url;
-  }
+  const thumbUrl = safeImageUrl(mediaThumb?.getAttribute('url'), baseUrl);
+  if (thumbUrl) return thumbUrl;
 
   // 2. enclosure with image type
   const enclosure = element.getElementsByTagName('enclosure')[0];
-  if (enclosure) {
-    const type = enclosure.getAttribute('type') || '';
-    const url = enclosure.getAttribute('url');
-    if (type.startsWith('image/') && url) return url;
+  if (enclosure && (enclosure.getAttribute('type') || '').startsWith('image/')) {
+    const url = safeImageUrl(enclosure.getAttribute('url'), baseUrl);
+    if (url) return url;
   }
 
   // 3. <img> tag in HTML description or content
@@ -183,7 +196,7 @@ function buildArticle(feed: Feed, raw: RawFeedItem): Article {
     sourceName: feed.name,
     description: cleanSummary.slice(0, 450),
     content: sanitizedContent,
-    image: raw.image,
+    image: safeImageUrl(raw.image, imageBase(raw.url, feed.url)),
     author: stripHtmlToText(raw.author),
     // An undated item is dated with its fetch time, the same string as fetchedAt, which marks the date as a
     // fallback (hasFallbackDate) so a re-fetch doesn't move it to the top again
@@ -337,7 +350,7 @@ function parseRssItem(item: Element, feed: Feed): Article | null {
     itemCategories,
     summaryHtml: descriptionRaw || (contentEncoded ? contentEncoded.slice(0, 5000) : ''),
     contentHtml: contentEncoded || descriptionRaw,
-    image: extractImageUrl(item, rawHtmlForImage),
+    image: extractImageUrl(item, rawHtmlForImage, imageBase(url, feed.url)),
   });
 }
 
@@ -385,7 +398,7 @@ function parseAtomEntry(entry: Element, feed: Feed): Article | null {
     itemCategories,
     summaryHtml: summaryRaw || (contentRaw ? contentRaw.slice(0, 5000) : ''),
     contentHtml: contentRaw || summaryRaw,
-    image: extractImageUrl(entry, rawHtmlForImage),
+    image: extractImageUrl(entry, rawHtmlForImage, imageBase(url, feed.url)),
   });
 }
 
@@ -404,7 +417,8 @@ export function parseRss2Json(jsonData: any, feed: Feed): Article[] {
       const author = item.author || feed.name;
       const publishedAt = toIsoDate(typeof item.pubDate === 'string' ? item.pubDate : '');
 
-      let image = item.thumbnail || item.enclosure?.link;
+      const base = imageBase(url, feed.url);
+      let image = safeImageUrl(item.thumbnail, base) || safeImageUrl(item.enclosure?.link, base);
       if (!image && (item.content || item.description)) {
         const imgMatch = (item.content || item.description).match(/<img[^>]+src=["'](https?:\/\/[^"'\s>]+)["']/i);
         if (imgMatch && imgMatch[1] && !imgMatch[1].includes('1x1') && !imgMatch[1].includes('feedburner')) {

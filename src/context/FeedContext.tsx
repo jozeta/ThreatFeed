@@ -25,7 +25,7 @@ import { EntityMatcherContext } from '../hooks/useEntityMatcher';
 import { createSnapshotLoader, type LoadedFor } from '../services/snapshotLoader';
 import { loadArticleContent } from '../services/articleContent';
 import { decodeMissingFeeds, type MissingFeed } from '../services/snapshotCoverage';
-import { safeHttpUrl } from '../services/rss/sanitizer';
+import { safeHttpUrl, withSafeLinks } from '../services/rss/sanitizer';
 import { APPLIED_MOVES_KEY, applyCategoryMoves, moveKey, parseCategoryMoves } from '../services/feedCategoryMoves';
 import { mergeDefaultFeedUrl, withDefaultUrl } from '../services/defaultFeedUrl';
 import { fetchAllFeeds, fetchFeed, resolveCanonicalFeedUrl } from '../services/rss/fetcher';
@@ -327,7 +327,8 @@ export const FeedProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Score CVE-bearing articles with the latest KEV/EPSS data
       const intel = cveIntelRef.current;
       // A feed removed while this refresh ran must not have its articles re-added
-      const newItems = fromCurrentFeeds(fetchedItems, feedsRef.current).map(a => (a.cves?.length ? rescoreArticle(a, feedById.get(a.sourceId), intel) : a));
+      // Snapshot articles don't pass through this browser's parser: only http(s) links and images are kept
+      const newItems = fromCurrentFeeds(fetchedItems, feedsRef.current).map(withSafeLinks).map(a => (a.cves?.length ? rescoreArticle(a, feedById.get(a.sourceId), intel) : a));
       // Merge once, from the ref snapshot, and use that one result for the DB changes and for state
       const before = articlesRef.current;
       // Articles of turned-off categories stay in state but never win a near-duplicate check over shown ones
