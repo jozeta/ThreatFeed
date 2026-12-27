@@ -17,7 +17,8 @@ Version: **1.2.1**
 ## What's new in 1.2.1
 
 - **Easier on phones and tablets**: every remaining small button, chip, link and field has a 44 px tap area on touch screens, list headlines keep their full width on narrow screens, and the layout respects the iPhone notch and home indicator.
-- **Readable colours**: accent-coloured text is readable with every accent colour in both themes, and subtle borders and tints now show as intended.
+- **Readable colours**: accent-coloured text and the text on accent buttons are readable with every accent colour in both themes, and subtle borders and tints now show as intended.
+- **Phones**: no zoom when you tap a field, opaque side panels, header tabs that keep the current page in view, and tighter list rows.
 - **Triage notes** show on the rows, not only on hover.
 - **Fixes**: a CVE re-added to KEV alerts again, Briefing exports say when KEV data wasn't loaded, and the header stays put while you move through it with the keyboard.
 
