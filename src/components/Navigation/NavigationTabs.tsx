@@ -81,7 +81,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
       label: 'Unread',
       icon: <Inbox className="w-4 h-4" />,
       badge: unreadCount > 0 ? unreadCount : undefined,
-      badgeColor: 'bg-theme-accent text-white',
+      badgeColor: 'bg-theme-accent text-on-accent',
     },
     { id: 'briefing', label: 'Briefing', icon: <ClipboardList className="w-4 h-4" /> },
     {
@@ -89,7 +89,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
       label: 'My Feed',
       icon: <Inbox className="w-4 h-4" />,
       badge: feedNewCount > 0 ? feedNewCount : undefined,
-      badgeColor: 'bg-theme-accent text-white',
+      badgeColor: 'bg-theme-accent text-on-accent',
     },
     { id: 'ransomware', label: 'Ransomware', icon: <Skull className="w-4 h-4" /> },
     { id: 'vulnerabilities', label: 'Vulns', icon: <ShieldAlert className="w-4 h-4" /> },
@@ -267,7 +267,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
             label="More"
             icon={<MoreHorizontal className="w-4 h-4" />}
             badge={moreBadge > 0 ? moreBadge : undefined}
-            badgeColor="bg-theme-accent text-white"
+            badgeColor="bg-theme-accent text-on-accent"
             active={moreActive || moreOpen}
             onClick={() => setMoreOpen(!moreOpen)}
             ariaExpanded={moreOpen}

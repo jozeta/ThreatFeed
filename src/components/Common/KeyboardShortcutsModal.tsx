@@ -59,7 +59,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         <div className="mt-6 pt-3 border-t border-theme-border text-center">
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded font-mono text-xs uppercase bg-theme-accent text-white font-bold hover:bg-theme-accent-hover"
+            className="px-4 py-1.5 rounded font-mono text-xs uppercase bg-theme-accent text-on-accent font-bold hover:bg-theme-accent-hover"
           >
             Got it
           </button>

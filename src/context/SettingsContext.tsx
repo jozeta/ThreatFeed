@@ -13,7 +13,7 @@ import { cleanSyncLog, recordListChanges } from '../services/sync/syncLog';
 import { cleanMyDevices } from '../services/deviceCheck';
 import { CVE_ID } from '../services/cveSignals';
 import { cleanCveTriage } from '../services/triage';
-import { accentTextColors } from '../services/theme/accentText';
+import { accentTextColors, onAccentColor } from '../services/theme/accentText';
 
 export const DEFAULT_BOOKMARK_FOLDERS: string[] = [
   'General',
@@ -300,6 +300,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     root.style.setProperty('--color-accent', settings.accentColor);
     root.style.setProperty('--color-accent-hover', `${settings.accentColor}dd`);
     root.style.setProperty('--color-accent-subtle', `${settings.accentColor}1a`);
+    root.style.setProperty('--color-on-accent', onAccentColor(settings.accentColor) ?? '#ffffff');
     const accentText = accentTextColors(settings.accentColor);
     for (const theme of ['light', 'dark'] as const) {
       if (accentText) root.style.setProperty(`--color-accent-text-${theme}`, accentText[theme]);

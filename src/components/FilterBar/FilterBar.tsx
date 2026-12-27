@@ -155,7 +155,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
                     onClick={() => updateFilter('readStatus', status)}
                     className={`py-1 rounded uppercase tracking-wider transition-colors ${
                       filters.readStatus === status
-                        ? 'bg-theme-accent text-white font-bold'
+                        ? 'bg-theme-accent text-on-accent font-bold'
                         : 'text-theme-text-muted hover:text-theme-text'
                     }`}
                   >
@@ -218,7 +218,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
                     onClick={() => updateFilter('selectedTag', isActive ? null : tag)}
                     className={`font-mono text-xs px-2.5 py-1 rounded transition-colors ${
                       isActive
-                        ? 'bg-theme-accent text-white font-bold'
+                        ? 'bg-theme-accent text-on-accent font-bold'
                         : 'bg-theme-surface text-theme-text-muted border border-theme-border hover:border-theme-accent hover:text-theme-text'
                     }`}
                   >

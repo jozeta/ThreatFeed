@@ -159,7 +159,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
           onClick={() => setSelectedFolder('all')}
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all flex-shrink-0 ${
             selectedFolder === 'all'
-              ? 'bg-theme-accent text-white shadow-sm font-bold'
+              ? 'bg-theme-accent text-on-accent shadow-sm font-bold'
               : 'bg-theme-surface text-theme-text-muted hover:text-theme-text border border-theme-border'
           }`}
         >
@@ -178,7 +178,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
                 onClick={() => setSelectedFolder(folder)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all ${
                   isSelected
-                    ? 'bg-theme-accent text-white shadow-sm font-bold'
+                    ? 'bg-theme-accent text-on-accent shadow-sm font-bold'
                     : 'bg-theme-surface text-theme-text-muted hover:text-theme-text border border-theme-border'
                 }`}
               >
@@ -214,7 +214,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
             />
             <button
               type="submit"
-              className="p-1.5 rounded bg-theme-accent text-white hover:opacity-90"
+              className="p-1.5 rounded bg-theme-accent text-on-accent hover:opacity-90"
               title="Save Folder"
             >
               <Check className="w-3.5 h-3.5" />
@@ -284,7 +284,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
                     onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
                     className={`font-mono text-xs px-2 py-1 rounded transition-colors ${
                       selectedTag === tag
-                        ? 'bg-theme-accent text-white font-bold'
+                        ? 'bg-theme-accent text-on-accent font-bold'
                         : 'bg-theme-surface text-theme-text-muted border border-theme-border hover:text-theme-text'
                     }`}
                   >
@@ -380,7 +380,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
                           <button
                             type="button"
                             onClick={() => handleSaveNote(article.id)}
-                            className="px-3 py-1 rounded bg-theme-accent text-white font-semibold flex items-center gap-1"
+                            className="px-3 py-1 rounded bg-theme-accent text-on-accent font-semibold flex items-center gap-1"
                           >
                             <Check className="w-3 h-3" />
                             <span>Save Note</span>

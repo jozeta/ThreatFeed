@@ -204,7 +204,7 @@ export const MyDevicesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<st
             className={`${inputClass} w-48`}
           />
           <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Name (optional), e.g. Pixel 9" aria-label="Device name" maxLength={60} className={`${inputClass} w-48`} />
-          <button type="submit" disabled={!canSave} className={`${buttonClass} ${canSave ? 'bg-theme-accent text-white border-theme-accent' : 'bg-theme-surface border-theme-border text-theme-text-muted cursor-not-allowed'}`}>
+          <button type="submit" disabled={!canSave} className={`${buttonClass} ${canSave ? 'bg-theme-accent text-on-accent border-theme-accent' : 'bg-theme-surface border-theme-border text-theme-text-muted cursor-not-allowed'}`}>
             Save device
           </button>
           {devices.length >= MAX_DEVICES && <span className="text-[11px] font-mono text-theme-text-muted">{MAX_DEVICES} devices at most</span>}
@@ -237,7 +237,7 @@ export const MyDevicesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<st
               {editing === d.id && (
                 <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); saveVersion(d); }}>
                   <input value={editVersion} onChange={(e) => setEditVersion(e.target.value)} aria-label="New version" maxLength={32} className={`${inputClass} w-48`} autoFocus />
-                  <button type="submit" disabled={!normalizeDeviceVersion(d.platform, editVersion)} className={`${buttonClass} bg-theme-accent text-white border-theme-accent disabled:opacity-50`}>Save</button>
+                  <button type="submit" disabled={!normalizeDeviceVersion(d.platform, editVersion)} className={`${buttonClass} bg-theme-accent text-on-accent border-theme-accent disabled:opacity-50`}>Save</button>
                 </form>
               )}
               <DeviceResult platform={d.platform} label={d.label} version={d.version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} triage={settings.cveTriage} onOpenCve={onOpenCve} />

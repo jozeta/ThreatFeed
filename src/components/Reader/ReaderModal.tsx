@@ -293,7 +293,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                             }}
                             className={`w-full text-left px-2 py-1 rounded flex items-center justify-between transition-colors ${
                               (article.bookmarkFolder || 'General') === f
-                                ? 'bg-theme-accent text-white font-bold'
+                                ? 'bg-theme-accent text-on-accent font-bold'
                                 : 'text-theme-text hover:bg-theme-card'
                             }`}
                           >
@@ -336,7 +336,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                               setShowFolderMenu(false);
                             }
                           }}
-                          className="p-1 rounded bg-theme-accent text-white font-bold"
+                          className="p-1 rounded bg-theme-accent text-on-accent font-bold"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
@@ -445,7 +445,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               href={article.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full sm:w-auto px-5 py-2.5 rounded font-mono text-xs font-bold uppercase tracking-wider bg-theme-accent text-white hover:bg-theme-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm"
+              className="w-full sm:w-auto px-5 py-2.5 rounded font-mono text-xs font-bold uppercase tracking-wider bg-theme-accent text-on-accent hover:bg-theme-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm"
             >
               <span>Read Original Article</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -596,7 +596,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                   />
                   <button
                     type="submit"
-                    className="font-mono text-xs px-2 py-0.5 bg-theme-accent text-white rounded font-bold"
+                    className="font-mono text-xs px-2 py-0.5 bg-theme-accent text-on-accent rounded font-bold"
                   >
                     Add
                   </button>
@@ -662,7 +662,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                       setBookmarkNotes(article.id, notesInput.trim());
                       setIsEditingNotes(false);
                     }}
-                    className="px-3 py-1 rounded bg-theme-accent text-white font-mono text-xs font-bold"
+                    className="px-3 py-1 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold"
                   >
                     Save Notes
                   </button>

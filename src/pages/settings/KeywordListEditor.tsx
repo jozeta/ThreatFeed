@@ -45,7 +45,7 @@ export const KeywordListEditor: React.FC<KeywordListEditorProps> = ({ label, key
           placeholder={placeholder}
           className="flex-grow bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
         />
-        <button type="submit" disabled={!draft.trim()} className="px-3 py-2 rounded bg-theme-accent text-white font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity">
+        <button type="submit" disabled={!draft.trim()} className="px-3 py-2 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity">
           <Plus className="w-3.5 h-3.5" />
           <span>Add</span>
         </button>

@@ -26,7 +26,7 @@ interface RuleEditorProps {
 
 const emptyForm = (kind: AlertRuleKind): FormGroup => ({ key: nextKey(), op: 'all', items: [newCondition(kind)] });
 const buttonClass = 'px-3 py-1.5 rounded border text-xs font-mono transition-colors bg-theme-card border-theme-border text-theme-text-muted hover:text-theme-text';
-const primaryClass = 'px-3 py-1.5 rounded border text-xs font-mono font-bold bg-theme-accent text-white border-theme-accent disabled:opacity-50 disabled:cursor-default';
+const primaryClass = 'px-3 py-1.5 rounded border text-xs font-mono font-bold bg-theme-accent text-on-accent border-theme-accent disabled:opacity-50 disabled:cursor-default';
 
 const BuiltInView: React.FC<{ rule: AlertRule; lists: RuleLists; onCancel: () => void; onDuplicate: (r: AlertRule) => void }> = ({ rule, lists, onCancel, onDuplicate }) => {
   const root = resolveRoot(rule, lists);
@@ -104,13 +104,13 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ rule, isNew, kindLocked,
               type="button"
               disabled={!isNew || kindLocked}
               onClick={() => changeKind(k)}
-              className={`px-3 py-1.5 rounded border text-xs font-mono ${kind === k ? 'bg-theme-accent text-white border-theme-accent font-bold' : 'bg-theme-card border-theme-border text-theme-text-muted'} disabled:cursor-default ${(!isNew || kindLocked) && kind !== k ? 'opacity-40' : ''}`}
+              className={`px-3 py-1.5 rounded border text-xs font-mono ${kind === k ? 'bg-theme-accent text-on-accent border-theme-accent font-bold' : 'bg-theme-card border-theme-border text-theme-text-muted'} disabled:cursor-default ${(!isNew || kindLocked) && kind !== k ? 'opacity-40' : ''}`}
             >
               {KIND_LABEL[k]}
             </button>
           ))}
         </div>
-        <button type="button" onClick={toggleNotify} aria-pressed={notify} title={notify ? 'Desktop notifications on' : 'Desktop notifications off'} className={`${buttonClass} ${notify ? '!bg-theme-accent !text-white !border-theme-accent' : ''}`}>
+        <button type="button" onClick={toggleNotify} aria-pressed={notify} title={notify ? 'Desktop notifications on' : 'Desktop notifications off'} className={`${buttonClass} ${notify ? '!bg-theme-accent !text-on-accent !border-theme-accent' : ''}`}>
           <span className="inline-flex items-center gap-1">{notify ? <Bell className="w-3.5 h-3.5" aria-hidden="true" /> : <BellOff className="w-3.5 h-3.5" aria-hidden="true" />} {notify ? 'On' : 'Off'}</span>
         </button>
       </div>

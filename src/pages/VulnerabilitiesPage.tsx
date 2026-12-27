@@ -129,7 +129,7 @@ export const VulnerabilitiesPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ 
             {t.icon}
             <span>{t.label}</span>
             {t.count !== undefined && <span className="px-1.5 rounded-full bg-theme-surface border border-theme-border text-[10px]">{t.count}</span>}
-            {!!t.fresh && <span key={t.fresh} className="badge-pop px-1.5 rounded-full bg-theme-accent text-white text-[10px]" title="New advisories affecting your packages">{t.fresh} new</span>}
+            {!!t.fresh && <span key={t.fresh} className="badge-pop px-1.5 rounded-full bg-theme-accent text-on-accent text-[10px]" title="New advisories affecting your packages">{t.fresh} new</span>}
           </button>
         ))}
         <span ref={ink.inkRef} className="tab-ink" aria-hidden="true" />

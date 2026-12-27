@@ -95,7 +95,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ message, subtext }) => {
         <button
           onClick={() => refreshFeeds()}
           disabled={isRefreshing}
-          className="px-4 py-2 rounded font-mono text-xs uppercase tracking-wider bg-theme-accent text-white hover:bg-theme-accent-hover transition-colors flex items-center gap-2"
+          className="px-4 py-2 rounded font-mono text-xs uppercase tracking-wider bg-theme-accent text-on-accent hover:bg-theme-accent-hover transition-colors flex items-center gap-2"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
           {isRefreshing ? 'Updating...' : 'Refresh Feeds'}

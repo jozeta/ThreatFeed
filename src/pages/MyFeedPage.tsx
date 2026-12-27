@@ -31,7 +31,7 @@ const PAGE_SIZE = 50;
 const isCve = (ref: string) => /^CVE-\d{4}-\d{4,}$/i.test(ref); // the other Vulns refs are npm advisory ids
 
 const NewTag: React.FC = () => (
-  <span className="badge-pop px-1.5 py-0.5 rounded bg-theme-accent text-white text-[10px] font-mono font-bold uppercase tracking-wider flex-shrink-0">New</span>
+  <span className="badge-pop px-1.5 py-0.5 rounded bg-theme-accent text-on-accent text-[10px] font-mono font-bold uppercase tracking-wider flex-shrink-0">New</span>
 );
 
 /** Names of the rules behind a row, as small labels */
@@ -174,7 +174,7 @@ export const SavedSearchSection: React.FC<{ onOpenArticle: OpenArticle }> = ({ o
                 <button type="button" onClick={() => openSearch(q)} className="tap-44 font-mono text-sm font-bold text-theme-accent hover:underline text-left break-all">
                   {q}
                 </button>
-                {badge && <span className="px-1.5 rounded-full bg-theme-accent text-white text-[10px] font-mono font-bold whitespace-nowrap">{badge} new</span>}
+                {badge && <span className="px-1.5 rounded-full bg-theme-accent text-on-accent text-[10px] font-mono font-bold whitespace-nowrap">{badge} new</span>}
               </div>
               {newest?.map((article) => <SavedMatch key={article.id} article={article} onOpen={() => onOpenArticle(article, newest)} />)}
               {newest?.length === 0 && <p className="px-4 py-2 border-b border-theme-border font-serif text-sm text-theme-text-muted">No matches yet</p>}
@@ -229,7 +229,7 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
   ];
   const chipClass = (active: boolean) =>
     `press tap-44 px-2.5 py-1 rounded-lg text-xs font-mono transition-all flex-shrink-0 ${
-      active ? 'bg-theme-accent text-white font-bold shadow-sm' : 'bg-theme-surface text-theme-text-muted hover:text-theme-text border border-theme-border'
+      active ? 'bg-theme-accent text-on-accent font-bold shadow-sm' : 'bg-theme-surface text-theme-text-muted hover:text-theme-text border border-theme-border'
     }`;
 
   return (
@@ -276,7 +276,7 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
           >
             {t.icon}
             <span>{t.label}</span>
-            {feed.newCount[t.id] > 0 && <span key={feed.newCount[t.id]} className="badge-pop px-1.5 rounded-full bg-theme-accent text-white text-[10px]">{feed.newCount[t.id]} new</span>}
+            {feed.newCount[t.id] > 0 && <span key={feed.newCount[t.id]} className="badge-pop px-1.5 rounded-full bg-theme-accent text-on-accent text-[10px]">{feed.newCount[t.id]} new</span>}
           </button>
         ))}
         <span ref={ink.inkRef} className="tab-ink" aria-hidden="true" />

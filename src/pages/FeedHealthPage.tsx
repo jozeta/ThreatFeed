@@ -356,7 +356,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
           <button
             onClick={() => refreshFeeds()}
             disabled={isRefreshing}
-            className="px-4 py-2 rounded bg-theme-accent text-white hover:bg-theme-accent-hover font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-colors shadow-sm"
+            className="px-4 py-2 rounded bg-theme-accent text-on-accent hover:bg-theme-accent-hover font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-colors shadow-sm"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>{isRefreshing ? 'Testing Feeds...' : 'Test All Feeds'}</span>
@@ -578,7 +578,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <span className="font-serif font-bold text-xs text-theme-text truncate">{gw.name}</span>
                     {isActive ? (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-theme-accent text-white font-bold">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-theme-accent text-on-accent font-bold">
                         ACTIVE
                       </span>
                     ) : gw.badge ? (
@@ -654,7 +654,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                 onClick={() => setStatusFilter(f.id as any)}
                 className={`px-2.5 py-1 rounded transition-colors ${
                   statusFilter === f.id
-                    ? 'bg-theme-accent text-white font-bold'
+                    ? 'bg-theme-accent text-on-accent font-bold'
                     : 'bg-theme-card text-theme-text-muted hover:text-theme-text border border-theme-border'
                 }`}
               >

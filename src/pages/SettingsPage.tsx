@@ -927,7 +927,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="submit"
             disabled={!newKeyword.trim()}
-            className="px-3 py-2 rounded bg-theme-accent text-white font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity"
+            className="px-3 py-2 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add</span>
@@ -996,7 +996,7 @@ export const SettingsPage: React.FC = () => {
             onClick={() => updateSettings({ clusteringEnabled: !settings.clusteringEnabled })}
             className={`px-4 py-2 rounded-lg font-mono text-xs font-bold transition-all ${
               settings.clusteringEnabled
-                ? 'bg-theme-accent text-white shadow-sm'
+                ? 'bg-theme-accent text-on-accent shadow-sm'
                 : 'bg-theme-surface text-theme-text-muted border border-theme-border hover:text-theme-text'
             }`}
           >
@@ -1023,7 +1023,7 @@ export const SettingsPage: React.FC = () => {
             onClick={() => updateSettings({ sectionsEnabled: !(settings.sectionsEnabled !== false) })}
             className={`px-4 py-2 rounded-lg font-mono text-xs font-bold transition-all ${
               settings.sectionsEnabled !== false
-                ? 'bg-theme-accent text-white shadow-sm'
+                ? 'bg-theme-accent text-on-accent shadow-sm'
                 : 'bg-theme-surface text-theme-text-muted border border-theme-border hover:text-theme-text'
             }`}
           >
@@ -1166,7 +1166,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="submit"
             disabled={!newFolder.trim()}
-            className="px-3 py-2 rounded bg-theme-accent text-white font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity"
+            className="px-3 py-2 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Create Folder</span>

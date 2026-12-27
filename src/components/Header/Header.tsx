@@ -193,7 +193,7 @@ export const Header: React.FC<HeaderProps> = ({
             title="Intelligence Sources & Feeds"
             className={`tap-44 p-1.5 rounded transition-colors ${
               activeTab === 'sources'
-                ? 'bg-theme-accent text-white shadow-sm font-bold'
+                ? 'bg-theme-accent text-on-accent shadow-sm font-bold'
                 : 'hover:bg-theme-card text-theme-text-muted hover:text-theme-text'
             }`}
           >
@@ -206,7 +206,7 @@ export const Header: React.FC<HeaderProps> = ({
             title={`Feed Health & Diagnostics ${errorFeedsCount > 0 ? `(${errorFeedsCount} issues)` : '(Healthy)'}`}
             className={`tap-44 p-1.5 rounded transition-colors relative ${
               activeTab === 'health'
-                ? 'bg-theme-accent text-white shadow-sm font-bold'
+                ? 'bg-theme-accent text-on-accent shadow-sm font-bold'
                 : 'hover:bg-theme-card text-theme-text-muted hover:text-theme-text'
             }`}
           >
@@ -240,7 +240,7 @@ export const Header: React.FC<HeaderProps> = ({
             title="Settings & Preferences"
             className={`tap-44 p-1.5 rounded transition-colors ${
               activeTab === 'settings'
-                ? 'bg-theme-accent text-white shadow-sm font-bold'
+                ? 'bg-theme-accent text-on-accent shadow-sm font-bold'
                 : 'hover:bg-theme-card text-theme-text-muted hover:text-theme-text'
             }`}
           >

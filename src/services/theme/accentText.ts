@@ -46,3 +46,9 @@ export function accentTextColors(accent: string): { light: string; dark: string 
   if (!rgb) return null;
   return { light: readable(rgb, 0, LIGHT_BACKGROUNDS), dark: readable(rgb, 255, DARK_BACKGROUNDS) };
 }
+
+/** Black or white, whichever reads better on a solid accent background; null when the accent isn't a hex colour */
+export function onAccentColor(accent: string): string | null {
+  if (!parseHex(accent)) return null;
+  return contrastRatio('#000000', accent) >= contrastRatio('#ffffff', accent) ? '#000000' : '#ffffff';
+}

@@ -172,7 +172,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
                 key={sp.id}
                 onClick={() => setSpan(sp.id, true)}
                 aria-pressed={(sp.id === 'week') === weekly}
-                className={`px-2.5 py-1.5 rounded border transition-colors ${(sp.id === 'week') === weekly ? 'bg-theme-accent text-white border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
+                className={`px-2.5 py-1.5 rounded border transition-colors ${(sp.id === 'week') === weekly ? 'bg-theme-accent text-on-accent border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
               >
                 {sp.label}
               </button>
@@ -182,7 +182,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
             <button
               key={w.hours}
               onClick={() => setWindowHours(w.hours)}
-              className={`px-2.5 py-1.5 rounded border transition-colors ${windowHours === w.hours ? 'bg-theme-accent text-white border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
+              className={`px-2.5 py-1.5 rounded border transition-colors ${windowHours === w.hours ? 'bg-theme-accent text-on-accent border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
             >
               {w.label}
             </button>

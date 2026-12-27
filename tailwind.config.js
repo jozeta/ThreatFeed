@@ -20,6 +20,7 @@ export default {
         mono: ['"JetBrains Mono"', 'Menlo', 'Monaco', 'Consolas', '"Liberation Mono"', 'monospace'],
       },
       colors: {
+        'on-accent': themeColor('--color-on-accent'),
         theme: {
           bg: themeColor('--color-bg'),
           surface: themeColor('--color-surface'),

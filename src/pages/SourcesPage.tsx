@@ -238,7 +238,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
           <button
             onClick={handleOpenAddModal}
-            className="px-3 py-2 rounded bg-theme-accent text-white hover:bg-theme-accent-hover transition-colors flex items-center gap-1.5 font-bold"
+            className="px-3 py-2 rounded bg-theme-accent text-on-accent hover:bg-theme-accent-hover transition-colors flex items-center gap-1.5 font-bold"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Custom Feed</span>
@@ -524,7 +524,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded bg-theme-accent text-white font-bold hover:bg-theme-accent-hover"
+                  className="px-4 py-2 rounded bg-theme-accent text-on-accent font-bold hover:bg-theme-accent-hover"
                 >
                   {editingFeed ? 'Update Feed' : 'Add Feed'}
                 </button>
@@ -600,7 +600,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded bg-theme-accent text-white font-bold hover:bg-theme-accent-hover"
+                  className="px-4 py-2 rounded bg-theme-accent text-on-accent font-bold hover:bg-theme-accent-hover"
                 >
                   Add Monitor
                 </button>

@@ -513,7 +513,7 @@ export const NewspaperView: React.FC<NewspaperViewProps> = ({
         }
         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded transition-colors text-xs font-mono font-bold ${
           !isSectionsActive
-            ? 'bg-theme-accent text-white shadow-sm'
+            ? 'bg-theme-accent text-on-accent shadow-sm'
             : 'bg-theme-surface text-theme-text hover:bg-theme-card border border-theme-border hover:border-theme-accent'
         }`}
       >

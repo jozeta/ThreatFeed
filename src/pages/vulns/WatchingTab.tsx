@@ -75,7 +75,7 @@ export const WatchingTab: React.FC<WatchingTabProps> = ({ watched, vulns, cveInt
         <form onSubmit={add} className="flex gap-2">
           <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="CVE-2026-12345" aria-label="CVE to watch"
             className="bg-theme-card border border-theme-border rounded px-3 py-1.5 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent w-44 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0" />
-          <button type="submit" disabled={!isCveId(draft.trim().toUpperCase())} className="px-3 py-1.5 rounded bg-theme-accent text-white font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1">
+          <button type="submit" disabled={!isCveId(draft.trim().toUpperCase())} className="px-3 py-1.5 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1">
             <Plus className="w-3.5 h-3.5" /> Watch
           </button>
         </form>
