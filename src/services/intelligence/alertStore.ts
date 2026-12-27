@@ -1,13 +1,13 @@
 import { getStoredValue, saveStoredValue, updateStoredValue } from '../storage/indexeddb';
 import { ALERT_STORE_KEY, AlertStore, emptyAlertStore } from './alertEngine';
-import { loadWatchStore } from './cveWatch';
+import { cleanWatchStates, loadWatchStore } from './cveWatch';
 
 export const ALERT_STORE_EVENT = 'threatfeed:alerts'; // fired on window when the store changes
 
 export async function loadAlertStore(): Promise<AlertStore> {
   const stored = await getStoredValue<AlertStore>(ALERT_STORE_KEY);
   if (stored) {
-    return { ...emptyAlertStore(), ...stored, seen: stored.seen ?? {} };
+    return { ...emptyAlertStore(), ...stored, watch: cleanWatchStates(stored.watch), seen: stored.seen ?? {} };
   }
   // First run: watched-CVE history carries over as the baseline new events are measured against
   const store = emptyAlertStore();

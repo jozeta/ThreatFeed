@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useFeeds } from '../context/FeedContext';
 import { useSettings } from '../context/SettingsContext';
-import { buildWatchState, fetchEpssScores, loadWatchStore, saveWatchStore } from '../services/intelligence/cveWatch';
+import { ageSeenBaseline, buildWatchState, fetchEpssScores, loadWatchStore, saveWatchStore } from '../services/intelligence/cveWatch';
 import { kevRemovedSet, loadKevRemoved } from '../hooks/useKevRemoved';
 
 /**
@@ -36,7 +36,7 @@ export function CveWatchMonitor(): null {
       for (const cve of watched) {
         const now = buildWatchState(cve, data, intel, list, epss, store.notified[cve], removed);
         store.notified[cve] = now;
-        store.seen[cve] ??= now;
+        store.seen[cve] = store.seen[cve] ? ageSeenBaseline(cve, store.seen[cve], data, intel, removed) : now;
       }
       for (const cve of Object.keys(store.notified)) if (!watched.includes(cve)) delete store.notified[cve];
       for (const cve of Object.keys(store.seen)) if (!watched.includes(cve)) delete store.seen[cve];

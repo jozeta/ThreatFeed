@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWatchState, diffCveWatch } from './cveWatch';
+import { ageSeenBaseline, buildWatchState, cleanWatchStates, diffCveWatch } from './cveWatch';
 import { Article, VulnData } from '../../types';
 
 describe('diffCveWatch', () => {
@@ -69,5 +69,65 @@ describe('KEV removals', () => {
   it('a confirmed removal wins over stale article intel', () => {
     const intel = { [CVE]: { kev: true, kevDateAdded: '2026-10-01' } } as any;
     expect(buildWatchState(CVE, loaded, intel, [], epss, listed, new Set([CVE])).kev).toBe(false);
+  });
+});
+
+describe('unconfirmed KEV absence expires', () => {
+  const CVE = 'CVE-2026-1';
+  const listed = { kev: true, kevDateAdded: '2026-10-01', articleIds: [] };
+  const loaded = { kev: [] } as unknown as VulnData;
+  const present = { kev: [{ cve: CVE, dateAdded: '2026-10-01' }] } as unknown as VulnData;
+  const at = (previous: Parameters<typeof buildWatchState>[5], today: string, vulns: VulnData | null = loaded) =>
+    buildWatchState(CVE, vulns, {}, [], new Map(), previous, new Set(), today);
+
+  it('keeps KEV for 13 days and drops it on day 14 without a change', () => {
+    const first = at(listed, '2026-12-01');
+    expect(first).toMatchObject({ kev: true, kevDateAdded: '2026-10-01', kevGoneSince: '2026-12-01' });
+    const day13 = at(first, '2026-12-14');
+    expect(day13).toMatchObject({ kev: true, kevGoneSince: '2026-12-01' });
+    const day14 = at(day13, '2026-12-15');
+    expect(day14.kev).toBe(false);
+    expect(day14.kevDateAdded).toBeUndefined();
+    expect(day14.kevGoneSince).toBeUndefined();
+    expect(diffCveWatch(CVE, day13, day14, new Map())).toEqual([]);
+  });
+
+  it('clears the date when the CVE is listed again', () => {
+    const gone = at(listed, '2026-12-01');
+    const back = at(gone, '2026-12-05', present);
+    expect(back.kev).toBe(true);
+    expect(back.kevGoneSince).toBeUndefined();
+  });
+
+  it('neither starts nor expires the clock while vulns.json is missing', () => {
+    expect(at(listed, '2026-12-01', null).kevGoneSince).toBeUndefined();
+    expect(at({ ...listed, kevGoneSince: '2026-11-01' }, '2026-12-01', null)).toMatchObject({ kev: true, kevGoneSince: '2026-11-01' });
+  });
+
+  it('restarts the clock from a date in the future', () => {
+    expect(at({ ...listed, kevGoneSince: '2027-06-01' }, '2026-12-01').kevGoneSince).toBe('2026-12-01');
+  });
+
+  it('ages a seen baseline without touching anything else in it', () => {
+    const seen = { ...listed, epss: 0.1 };
+    const age = (s: typeof seen & { kevGoneSince?: string }, today: string, removed = new Set<string>(), vulns = loaded) =>
+      ageSeenBaseline(CVE, s, vulns, {}, removed, today);
+    const first = age(seen, '2026-12-01');
+    expect(first).toEqual({ ...seen, kevGoneSince: '2026-12-01' });
+    expect(age(first as typeof seen, '2026-12-15')).toEqual({ kev: false, epss: 0.1, articleIds: [] });
+    expect(age(first as typeof seen, '2026-12-05', new Set(), present)).toEqual(seen);
+    // A confirmed removal stays highlighted until the user marks it as seen
+    expect(age(first as typeof seen, '2026-12-15', new Set([CVE]))).toBe(first);
+  });
+
+  it('keeps only real days from stored states', () => {
+    const stored = {
+      a: { ...listed, kevGoneSince: '2026-12-01' },
+      b: { ...listed, kevGoneSince: '2026-02-30' },
+      c: { ...listed, kevGoneSince: 5 as unknown as string },
+      d: listed,
+    };
+    expect(cleanWatchStates(stored)).toEqual({ a: stored.a, b: listed, c: listed, d: listed });
+    expect(cleanWatchStates(undefined)).toEqual({});
   });
 });

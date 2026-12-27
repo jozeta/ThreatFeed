@@ -4,6 +4,7 @@ import {
 import { buildVulnItems, builtInTerms, matchesNews, matchesVictim, matchesVuln, resolveRoot, EvalContext, VulnItem } from './alertRules';
 import { groupDisplayName } from '../../utils/countries';
 import { buildWatchState, diffCveWatch, CveWatchState } from './cveWatch';
+import { localDayKey } from '../../utils/date';
 import type { NpmAdvisoryData, NpmMalwareData } from '../npm/advisories';
 import { matchPackages, resultKey, type AdvisoriesByEcosystem, type WatchedEntry } from '../npm/match';
 import { formatPackageEntry, parsePackageEntry, type PackageEntry } from '../npm/semver';
@@ -220,7 +221,7 @@ function watchEvents(input: CheckInput, vulns: VulnData, before: Record<string, 
   const removedSet = new Set(input.kevRemoved?.keys());
   for (const cve of input.settings.watchedCves) {
     const prev = before[cve];
-    const state = buildWatchState(cve, vulns, input.cveIntel, input.articles, input.epss, prev, removedSet);
+    const state = buildWatchState(cve, vulns, input.cveIntel, input.articles, input.epss, prev, removedSet, localDayKey(input.now));
     const list: WatchEvent[] = [];
     for (const change of diffCveWatch(cve, prev, state, input.kevRemoved)) {
       if (change.kind === 'kev') list.push({ id: `${cve}#kev`, text: change.text });

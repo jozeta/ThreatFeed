@@ -200,6 +200,20 @@ describe('runAlertCheck', () => {
       expect(repeat.notify).toEqual([]);
     });
 
+    it('lets an unconfirmed KEV absence expire after 14 days, without an alert', () => {
+      const base = { ...emptyAlertStore(NOW), watch: { [CVE]: { kev: true, kevDateAdded: '2026-10-30', articleIds: [] } } };
+      const check = (store: AlertStore, days: number) =>
+        runAlertCheck(input({ rules: [watched], vulns: vulnData([]), now: later(days * DAY) }, settings), store);
+      const first = check(base, 0);
+      expect(first.store.watch[CVE]).toMatchObject({ kev: true, kevGoneSince: '2026-10-30' });
+      const day13 = check(first.store, 13);
+      expect(day13.store.watch[CVE].kev).toBe(true);
+      const day14 = check(day13.store, 14);
+      expect(day14.store.watch[CVE].kev).toBe(false);
+      expect(day14.store.watch[CVE].kevGoneSince).toBeUndefined();
+      expect(day14.store.rules['watched-cves'].handled).toEqual({});
+    });
+
     it('alerts once when a watched CVE is confirmed removed from KEV, never before', () => {
       const listed = vulnData([kev(CVE, 'Acme', 'Router', { dateAdded: '2026-10-30' })]);
       const base = { ...emptyAlertStore(NOW), watch: { [CVE]: { kev: true, kevDateAdded: '2026-10-30', epss: 0.02, articleIds: [] } } };
