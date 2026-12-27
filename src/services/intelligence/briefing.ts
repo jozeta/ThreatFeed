@@ -10,7 +10,7 @@ import { safeHttpUrl } from '../rss/sanitizer';
 import { VendorFilterSettings, vendorVisible } from './vendorFilter';
 import { kevDeadlines } from './kevDeadlines';
 import { localDayKey } from '../../utils/date';
-import type { DeviceLine } from '../deviceBriefing';
+import { DEVICES_KEV_CAVEAT, type DeviceLine } from '../deviceBriefing';
 
 export interface BriefingStory {
   cluster: StoryCluster;
@@ -49,6 +49,12 @@ export interface Briefing {
   /** scoped: the vendor filter hid at least one due entry, so the count covers the shown vendors only */
   kevDue?: { count: number; cves: string[]; scoped?: true };
   devices?: DeviceLine[]; // the saved devices; added by the Briefing page only, as they are private
+  devicesKevMissing?: true; // the device lines were worked out without the KEV catalog
+}
+
+/** The briefing with the saved devices, noting when there was no KEV data to check them against */
+export function withDevices(b: Briefing, devices: DeviceLine[], kevLoaded: boolean): Briefing {
+  return { ...b, devices, ...(!kevLoaded && devices.length ? { devicesKevMissing: true as const } : {}) };
 }
 
 /** Stack keywords found (whole word) in a piece of text */
@@ -190,7 +196,9 @@ export function briefingToMarkdown(b: Briefing): string {
   };
 
   if (b.kevDue) out.push(`**Overdue and due this week:** ${kevDueText(b.kevDue)}`, '');
-  if (b.devices?.length) out.push('## My devices', '', ...b.devices.map(d => `- ${d.text}`), '');
+  if (b.devices?.length) {
+    out.push('## My devices', '', ...(b.devicesKevMissing ? [`_${DEVICES_KEV_CAVEAT}_`, ''] : []), ...b.devices.map(d => `- ${d.text}`), '');
+  }
 
   if (b.span === 'week') storyList('Most-Covered Stories', b.corroborated);
   storyList('Critical & High Severity', b.topStories, s => (s.cluster.primaryArticle.cves?.length ? ` · ${s.cluster.primaryArticle.cves.slice(0, 3).join(', ')}` : ''));
@@ -255,8 +263,8 @@ export function briefingToHtml(b: Briefing): string {
   };
   const em = (text: string) => `<em>${e(text)}</em>`;
   const h2Style = 'font-size:16px;border-bottom:2px solid #1f2937;padding-bottom:4px;margin:24px 0 8px';
-  const section = (title: string, items: string[]) =>
-    items.length === 0 ? '' : `<h2 style="${h2Style}">${e(title)}</h2>\n<ul style="padding-left:20px;margin:0">\n${items.map(i => `<li style="margin:4px 0">${i}</li>`).join('\n')}\n</ul>`;
+  const section = (title: string, items: string[], note?: string) =>
+    items.length === 0 ? '' : `<h2 style="${h2Style}">${e(title)}</h2>\n${note ? `<p style="margin:0 0 8px">${em(note)}</p>\n` : ''}<ul style="padding-left:20px;margin:0">\n${items.map(i => `<li style="margin:4px 0">${i}</li>`).join('\n')}\n</ul>`;
 
   const stories = (items: BriefingStory[], extra?: (s: BriefingStory) => string) =>
     items.map(s => {
@@ -267,7 +275,7 @@ export function briefingToHtml(b: Briefing): string {
   const date = new Date(b.generatedAt).toUTCString();
   const body: string[] = [
     b.kevDue ? `<p><strong>Overdue and due this week:</strong> ${e(kevDueText(b.kevDue))}</p>` : '',
-    section('My devices', (b.devices ?? []).map(d => e(d.text))),
+    section('My devices', (b.devices ?? []).map(d => e(d.text)), b.devicesKevMissing ? DEVICES_KEV_CAVEAT : undefined),
     b.span === 'week' ? section('Most-Covered Stories', stories(b.corroborated)) : '',
     section('Critical & High Severity', stories(b.topStories, s => (s.cluster.primaryArticle.cves?.length ? ` · ${e(s.cluster.primaryArticle.cves.slice(0, 3).join(', '))}` : ''))),
     b.span === 'week' ? section('Added to CISA KEV This Week', b.kevAdded.map(k =>

@@ -60,6 +60,9 @@ function describeStanding(s: Standing): string {
   return s.tone === 'ok' ? 'up to date ✓' : 'version not recognised';
 }
 
+/** Shown with the device lines when they were worked out without the KEV catalog */
+export const DEVICES_KEV_CAVEAT = 'KEV not loaded: exploited counts may be low';
+
 /** One line per saved device; empty until the platform data has loaded */
 export function deviceBriefingLines(devices: readonly MyDevice[], platforms: PlatformData | null, kevIds: ReadonlySet<string>): DeviceLine[] {
   if (!platforms) return [];
