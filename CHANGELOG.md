@@ -6,6 +6,18 @@ The project has no tagged releases yet, so changes before 1.0.1 are grouped by d
 
 ## Unreleased
 
+## 1.2.1 - 2026-12-27
+
+- Touch: 44 px tap targets on phones and touch screens for the remaining small controls (KEV tab CVE ids, filter and range chips, bar rows, selects and search fields, CVSS slider, CVE panel buttons and links, side panel Close, Ransomware tabs and dropdowns, Watching controls, My Feed rule chips, article actions in lists and cards, the category dropdown); desktop with a mouse is unchanged
+- Compact list: below 1024 px the time, badges and source sit under a full-width headline (headlines could shrink to nothing at 768 px)
+- iPhone safe areas: the layout respects the notch and home indicator (`viewport-fit=cover`), including the bottom navigation and the link notice
+- Theme: opacity variants of theme colours (`border-theme-border/60` and similar) now work, so those borders and tints show as intended instead of a bright grey or nothing
+- Accent-coloured text reaches 4.5:1 contrast for every accent preset and custom colour, in both themes
+- Triage notes are shown on KEV, Watching and My devices rows, not only on hover
+- Alerts: a CVE re-added to KEV after a recorded removal (or removed again) alerts again; alert records from 1.2.0 don't cause repeat alerts
+- Briefing exports carry the "KEV not loaded" note on device lines when it applies
+- The header no longer collapses on scroll while keyboard focus is inside it or the threat popover is open
+
 ## 1.2.0 - 2026-12-27
 
 - Threat level in the header (Normal / Elevated / High / Severe) from the last 7 days of KEV additions and zero-days on Apple, Android, Chrome and Microsoft, computed by the data job (`threat.json`); its popover shows the counts, the recent zero-days and the rules. Also in the TV footer

@@ -12,7 +12,14 @@ Inspired by the editorial elegance, typography, and usability of **Newsify for i
 </tr>
 </table>
 
-Version: **1.2.0**
+Version: **1.2.1**
+
+## What's new in 1.2.1
+
+- **Easier on phones and tablets**: every remaining small button, chip, link and field has a 44 px tap area on touch screens, list headlines keep their full width on narrow screens, and the layout respects the iPhone notch and home indicator.
+- **Readable colours**: accent-coloured text is readable with every accent colour in both themes, and subtle borders and tints now show as intended.
+- **Triage notes** show on the rows, not only on hover.
+- **Fixes**: a CVE re-added to KEV alerts again, Briefing exports say when KEV data wasn't loaded, and the header stays put while you move through it with the keyboard.
 
 ## What's new in 1.2.0
 
