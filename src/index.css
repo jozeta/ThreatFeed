@@ -987,9 +987,10 @@ button.tag-chip {
 .tv-map-top b { color: #c084fc; margin-left: 0.3em; }
 .tv-map-in { animation: tv-fade-in calc(600ms * var(--k, 1)) ease both; animation-delay: calc(min(var(--j, 0), 12) * 60ms * var(--k, 1)); }
 
-/* Accent-coloured text at 4.5:1 or more: the accent itself is too dim on the dark surfaces and, just, on the light page */
-.text-accent-readable { color: color-mix(in srgb, var(--color-accent) 90%, black); }
-.dark .text-accent-readable { color: color-mix(in srgb, var(--color-accent) 65%, white); }
+/* Accent-coloured text at 4.5:1 or more: the accent itself is too dim on the dark surfaces and, just, on the light
+   page. SettingsContext computes the two colours for the chosen accent; the mixes cover the time before that. */
+.text-accent-readable { color: var(--color-accent-text-light, color-mix(in srgb, var(--color-accent) 90%, black)); }
+.dark .text-accent-readable { color: var(--color-accent-text-dark, color-mix(in srgb, var(--color-accent) 65%, white)); }
 
 /* The header search's save and clear buttons grow to 44 px on phones and touch screens (.tap-44): keep typed text clear of them */
 @media (max-width: 639px), (pointer: coarse) {
