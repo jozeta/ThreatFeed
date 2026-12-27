@@ -11,7 +11,7 @@ export interface CveWatchState {
 
 export interface CveChange {
   cve: string;
-  kind: 'kev' | 'epss' | 'news';
+  kind: 'kev' | 'kev-removed' | 'epss' | 'news';
   text: string;
 }
 
@@ -33,10 +33,16 @@ const EPSS_MIN_RELATIVE_JUMP = 0.02;
 
 const pct = (p: number) => `${(p * 100).toFixed(p >= 0.1 ? 0 : 1)}%`;
 
-export function diffCveWatch(cve: string, before: CveWatchState | undefined, now: CveWatchState): CveChange[] {
+/**
+ * What changed between two states. `removed` (CVE → removedOn, from data/kev-removed.json) confirms a KEV removal:
+ * a CVE that only went missing from KEV is never reported as removed.
+ */
+export function diffCveWatch(cve: string, before: CveWatchState | undefined, now: CveWatchState, removed?: ReadonlyMap<string, string>): CveChange[] {
   if (!before) return []; // first sighting is the baseline
   const changes: CveChange[] = [];
   if (now.kev && !before.kev) changes.push({ cve, kind: 'kev', text: `added to CISA KEV${now.kevDateAdded ? ` on ${now.kevDateAdded}` : ''}` });
+  const removedOn = removed?.get(cve);
+  if (before.kev && !now.kev && removedOn !== undefined) changes.push({ cve, kind: 'kev-removed', text: `removed from CISA KEV on ${removedOn}` });
   if (before.epss !== undefined && now.epss !== undefined) {
     const rise = now.epss - before.epss;
     if (rise >= EPSS_ABSOLUTE_JUMP || (now.epss >= 2 * before.epss && rise >= EPSS_MIN_RELATIVE_JUMP)) {
@@ -49,18 +55,32 @@ export function diffCveWatch(cve: string, before: CveWatchState | undefined, now
   return changes;
 }
 
+/**
+ * The current state of one watched CVE. A CVE that was in KEV (`previous`, the caller's baseline) stays in KEV until
+ * its removal is confirmed (in `removed`, with vulns.json loaded): missing data or a short catalog is no removal, and
+ * keeping the baseline means its return isn't reported as a new listing either.
+ */
 export function buildWatchState(
   cve: string,
   vulns: VulnData | null,
   cveIntel: Record<string, CveIntel>,
   articles: Article[],
-  epss: Map<string, number>
+  epss: Map<string, number>,
+  previous?: CveWatchState,
+  removed?: ReadonlySet<string>
 ): CveWatchState {
   const kev = vulns?.kev.find((k) => k.cve === cve);
   const intel = cveIntel[cve];
+  const confirmedRemoved = Boolean(vulns && !kev && removed?.has(cve));
+  let inKev = Boolean(kev || (intel?.kev && !confirmedRemoved));
+  let kevDateAdded = kev?.dateAdded ?? (inKev ? intel?.kevDateAdded : undefined);
+  if (!inKev && previous?.kev && !confirmedRemoved) {
+    inKev = true;
+    kevDateAdded = previous.kevDateAdded;
+  }
   return {
-    kev: Boolean(kev || intel?.kev),
-    kevDateAdded: kev?.dateAdded ?? intel?.kevDateAdded,
+    kev: inKev,
+    kevDateAdded,
     epss: epss.get(cve) ?? kev?.epss ?? intel?.epss,
     articleIds: articles.filter((a) => a.cves?.includes(cve)).map((a) => a.id),
   };

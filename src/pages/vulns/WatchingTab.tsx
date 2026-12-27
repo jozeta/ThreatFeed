@@ -6,6 +6,7 @@ import {
 import { SectionTitle } from '../incidents/shared';
 import { CveButton, EpssValue } from './shared';
 import { useCveSignals } from '../../hooks/useCveSignals';
+import { kevRemovedMap, useKevRemoved } from '../../hooks/useKevRemoved';
 import { ExploitedFlag, TrendingBadge } from './signals';
 import { exploitedElsewhere } from '../../services/intelligence/exploited';
 import { Eye, Plus, StarOff } from 'lucide-react';
@@ -26,6 +27,8 @@ export const WatchingTab: React.FC<WatchingTabProps> = ({ watched, vulns, cveInt
   const [epss, setEpss] = useState<Map<string, number>>(new Map());
   const [draft, setDraft] = useState('');
   const signals = useCveSignals().data;
+  const kevRemovedData = useKevRemoved();
+  const removed = useMemo(() => kevRemovedMap(kevRemovedData), [kevRemovedData]);
 
   useEffect(() => {
     const reload = () => { loadWatchStore().then(setStore); };
@@ -36,9 +39,10 @@ export const WatchingTab: React.FC<WatchingTabProps> = ({ watched, vulns, cveInt
   useEffect(() => { fetchEpssScores(watched).then(setEpss); }, [watched]);
 
   const rows = useMemo(() => watched.map((cve) => {
-    const now: CveWatchState = buildWatchState(cve, vulns, cveIntel, articles, epss);
-    return { cve, now, changes: diffCveWatch(cve, store?.seen[cve], now) };
-  }), [watched, vulns, cveIntel, articles, epss, store]);
+    const before = store?.seen[cve];
+    const now: CveWatchState = buildWatchState(cve, vulns, cveIntel, articles, epss, before, new Set(removed.keys()));
+    return { cve, now, changes: diffCveWatch(cve, before, now, removed) };
+  }), [watched, vulns, cveIntel, articles, epss, store, removed]);
   const changed = rows.filter((r) => r.changes.length > 0).length;
   // Not in KEV but flagged as exploited by EUVD, VulnCheck KEV, a vendor or CISA SSVC
   const ssvcOf = (cve: string) => (vulns?.notable.find((r) => r.id === cve) ?? vulns?.watchable?.find((r) => r.id === cve))?.ssvc;

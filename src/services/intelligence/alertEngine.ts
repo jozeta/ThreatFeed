@@ -63,6 +63,8 @@ export interface CheckInput {
   victims?: LeakSiteVictim[] | null;
   /** Exploit-DB IDs per CVE (data/cve-signals.json), so Exploit-DB counts as a public exploit */
   exploitDb?: Record<string, number[]>;
+  /** Confirmed KEV removals (CVE → removedOn, data/kev-removed.json); missing means none confirmed, so none alert */
+  kevRemoved?: ReadonlyMap<string, string>;
 }
 
 export interface NpmInput {
@@ -210,17 +212,19 @@ function ruleHits(rule: AlertRule, lists: RuleLists, d: MatchData, vulnRuleCves:
   return hits;
 }
 
-/** Each change to a watched CVE becomes its own event ID, so it alerts once per KEV listing, EPSS jump or article */
+/** Each change to a watched CVE becomes its own event ID, so it alerts once per KEV listing or removal, EPSS jump or article */
 function watchEvents(input: CheckInput, vulns: VulnData, before: Record<string, CveWatchState>) {
   const events = new Map<string, WatchEvent[]>();
   const next: Record<string, CveWatchState> = {};
   const byId = new Map(input.articles.map(a => [a.id, a]));
+  const removedSet = new Set(input.kevRemoved?.keys());
   for (const cve of input.settings.watchedCves) {
-    const state = buildWatchState(cve, vulns, input.cveIntel, input.articles, input.epss);
     const prev = before[cve];
+    const state = buildWatchState(cve, vulns, input.cveIntel, input.articles, input.epss, prev, removedSet);
     const list: WatchEvent[] = [];
-    for (const change of diffCveWatch(cve, prev, state)) {
+    for (const change of diffCveWatch(cve, prev, state, input.kevRemoved)) {
       if (change.kind === 'kev') list.push({ id: `${cve}#kev`, text: change.text });
+      else if (change.kind === 'kev-removed') list.push({ id: `${cve}#kev-removed`, text: change.text });
       else if (change.kind === 'epss') list.push({ id: `${cve}#epss:${state.epss}`, text: change.text });
       else {
         const known = new Set(prev?.articleIds);

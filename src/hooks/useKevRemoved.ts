@@ -57,6 +57,11 @@ export function kevRemovedSet(data: KevRemovedData | null): ReadonlySet<string> 
   return new Set(data?.removed.map(e => e.cve));
 }
 
+/** The CVE IDs CISA has taken out of KEV, each with the date it was removed */
+export function kevRemovedMap(data: KevRemovedData | null): ReadonlyMap<string, string> {
+  return new Map(data?.removed.map(e => [e.cve, e.removedOn]));
+}
+
 /** For tests */
 export function resetKevRemovedCache() {
   request = null;

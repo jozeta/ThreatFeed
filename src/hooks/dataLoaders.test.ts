@@ -1,7 +1,7 @@
 import { act, createElement } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { kevRemovedSet, loadKevRemoved, resetKevRemovedCache, useKevRemoved } from './useKevRemoved';
+import { kevRemovedMap, kevRemovedSet, loadKevRemoved, resetKevRemovedCache, useKevRemoved } from './useKevRemoved';
 import { loadThreat, resetThreatCache, useThreat } from './useThreat';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -102,6 +102,13 @@ describe('kevRemovedSet', () => {
   it('holds the removed CVE IDs', () => {
     expect([...kevRemovedSet({ ...removed, version: 1 })]).toEqual(['CVE-2026-1001']);
     expect(kevRemovedSet(null).size).toBe(0);
+  });
+});
+
+describe('kevRemovedMap', () => {
+  it('maps each removed CVE to its removal date', () => {
+    expect(kevRemovedMap({ ...removed, version: 1 }).get('CVE-2026-1001')).toBe(removed.removed[0].removedOn);
+    expect(kevRemovedMap(null).size).toBe(0);
   });
 });
 

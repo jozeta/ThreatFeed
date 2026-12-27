@@ -7,6 +7,7 @@ import { getSettingsFromDB } from '../services/storage/indexeddb';
 import { loadAlertStore, saveAlertStore } from '../services/intelligence/alertStore';
 import { fetchEpssScores } from '../services/intelligence/cveWatch';
 import { loadCveSignals } from '../hooks/useCveSignals';
+import { kevRemovedMap, loadKevRemoved } from '../hooks/useKevRemoved';
 import { listenForNotificationClicks, notificationsSupported, notifyAlertMatches } from '../services/notifications';
 import { otherEcosystemEntries } from '../services/packages/entries';
 import type { OtherEcosystem } from '../services/packages/ecosystems';
@@ -108,6 +109,10 @@ export function AlertMonitor(): null {
       // Exploit-DB counts as a public exploit: fetched once the vulns data is in, again for each new snapshot
       // (undefined if it can't be loaded; the rules then just don't count it)
       const exploitDb = data ? await loadCveSignals(latest.current.snapshotGeneratedAt ?? undefined).then(sig => sig.exploitDb, () => undefined) : undefined;
+      // Confirmed KEV removals for watched CVEs; none when the file can't be loaded, so nothing reads as removed
+      const kevRemoved = data && watched.length > 0
+        ? await loadKevRemoved(latest.current.snapshotGeneratedAt ?? undefined).then(kevRemovedMap, () => undefined)
+        : undefined;
       const store = await loadAlertStore();
       const categories = new Map(feedList.map(f => [f.id, f.category]));
       const result = runAlertCheck({
@@ -120,6 +125,7 @@ export function AlertMonitor(): null {
         feedCategory: id => categories.get(id),
         victims: victimsForAlerts(incidentData),
         exploitDb,
+        kevRemoved,
         now: new Date(),
         permissionGranted: notificationsSupported() && Notification.permission === 'granted',
         // Matched once both files are in: malware arriving after the advisories would read as new reports
