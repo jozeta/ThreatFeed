@@ -247,13 +247,25 @@ function watchEvents(input: CheckInput, vulns: VulnData, before: Record<string, 
   return { events, next };
 }
 
+/** Whether a record of `id`, dated or not, was made after `at` */
+const recordedAfter = (handled: Record<string, string>, id: string, at: string) =>
+  Object.entries(handled).some(([key, t]) => (key === id || key.startsWith(`${id}:`)) && t > at);
+
 /**
- * Whether a recorded KEV listing has been followed by a recorded removal: the same listing seen again (CISA restoring
- * it with its old date) is then a new event.
+ * Whether a matching item has been handled before. A KEV listing is new again once a removal was recorded after it
+ * (CISA can restore it with its old date), and a removal once a listing was. Records from before these IDs carried a
+ * date stand for whichever listing or removal had happened when they were made.
  */
-function removedSince(handled: Record<string, string>, itemId: string, cve: string): boolean {
-  if (itemId !== `${cve}#kev` && !itemId.startsWith(`${cve}#kev:`)) return false;
-  return Object.entries(handled).some(([id, at]) => id.startsWith(`${cve}#kev-removed`) && at > handled[itemId]);
+function alreadyHandled(handled: Record<string, string>, itemId: string, cve: string): boolean {
+  const listing = `${cve}#kev`;
+  const removal = `${cve}#kev-removed`;
+  for (const [undated, opposite] of [[listing, removal], [removal, listing]]) {
+    if (itemId !== undated && !itemId.startsWith(`${undated}:`)) continue;
+    if (handled[itemId]) return !recordedAfter(handled, opposite, handled[itemId]);
+    const at = handled[undated];
+    return !!at && itemId.slice(undated.length + 1) <= at.slice(0, 10) && !recordedAfter(handled, opposite, at);
+  }
+  return !!handled[itemId];
 }
 
 /** The package entry of an npm key (`advisoryId|package[@version]`) */
@@ -446,7 +458,7 @@ export function runAlertCheck(input: CheckInput, store: AlertStore): CheckResult
     const handled = { ...prev?.handled };
     const quiet = new Set(prev?.quiet);
     for (const [itemId, hit] of hits) {
-      if (handled[itemId] && !removedSince(handled, itemId, hit.ref)) continue;
+      if (alreadyHandled(handled, itemId, hit.ref)) continue;
       handled[itemId] = stamp;
       quiet.delete(itemId);
       if (!expected.has(itemId)) {

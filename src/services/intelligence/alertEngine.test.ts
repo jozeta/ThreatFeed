@@ -7,6 +7,7 @@ import { affectingKeys, matchPackages } from '../npm/match';
 import { parsePackageEntry } from '../npm/semver';
 import { AlertRule, Article, ConditionGroup, KevEntry, NewsCondition, VulnCondition, VulnData } from '../../types';
 import { article } from '../../test/fixtures';
+import { diffCveWatch } from './cveWatch';
 import { createBuiltInRules, duplicateRule, migrateAlertRules } from './alertRules';
 
 // Built-ins start disabled except npm-packages; these tests exercise them enabled
@@ -270,6 +271,48 @@ describe('runAlertCheck', () => {
         const added = step(store, 1, listedOn('2026-11-05'));
         expect(ids(added.notify)).toEqual([`${CVE}#kev:2026-11-05`]);
         expect(ids(step(added.store, 2, vulnData([]), '2026-11-10').notify)).toEqual([`${CVE}#kev-removed:2026-11-10`]);
+      });
+    });
+
+    describe('records stored by 1.2.0', () => {
+      const epss = new Map([[CVE, 0.02]]);
+      const listed = vulnData([kev(CVE, 'Acme', 'Router', { dateAdded: '2026-10-20', cvss: 9 })]);
+      const kevCvss = rule('custom-kev', 'vulns', vulnsRoot({ field: 'kev' }, { field: 'cvss', min: 8 }));
+      const watchedKev = rule('custom-watched', 'vulns', vulnsRoot({ field: 'watched' }, { field: 'kev' }));
+      const rules = [watched, kevCvss, watchedKev];
+      const at = '2026-10-25T08:00:00.000Z';
+      const stored = (handled: Record<string, string>, inKev = true): AlertStore => ({
+        ...emptyAlertStore(new Date(at)),
+        watch: { [CVE]: { kev: inKev, ...(inKev ? { kevDateAdded: '2026-10-20' } : {}), epss: 0.02, articleIds: [] } },
+        rules: {
+          'watched-cves': { version: 'watched-cves', terms: [CVE], handled, enabled: true },
+          'custom-kev': { version: kevCvss.updatedAt, terms: [], handled: { [CVE]: at }, enabled: true },
+          'custom-watched': { version: watchedKev.updatedAt, terms: [], handled, enabled: true },
+        },
+      });
+      const check = (store: AlertStore, vulns = listed, removedOn?: string, hours = 0) =>
+        runAlertCheck(input({ rules, vulns, epss, now: later(hours * HOUR), kevRemoved: removedOn ? new Map([[CVE, removedOn]]) : new Map() }, settings), store);
+
+      it('raise nothing for an unchanged listing', () => {
+        const first = check(stored({ [`${CVE}#kev`]: at }));
+        expect(first.notify).toEqual([]);
+        expect(check(first.store, listed, undefined, 1).notify).toEqual([]);
+        expect(diffCveWatch(CVE, first.store.watch[CVE], first.store.watch[CVE])).toEqual([]);
+      });
+
+      // An unconfirmed absence expires the watch state (kev: false) without ending the listing
+      it('count an undated record as the listing that was current when it was made', () => {
+        expect(check(stored({ [`${CVE}#kev`]: at }, false)).notify).toEqual([]);
+      });
+
+      it('count an undated removal record as that removal', () => {
+        const store = stored({ [`${CVE}#kev`]: '2026-10-21T00:00:00.000Z', [`${CVE}#kev-removed`]: at });
+        expect(check(store, vulnData([]), '2026-10-25').notify).toEqual([]);
+      });
+
+      it('alert again after an undated removal, even with the old date', () => {
+        const store = stored({ [`${CVE}#kev`]: '2026-10-21T00:00:00.000Z', [`${CVE}#kev-removed`]: at }, false);
+        expect(ids(check(store).notify)).toContain(`${CVE}#kev:2026-10-20`);
       });
     });
 
