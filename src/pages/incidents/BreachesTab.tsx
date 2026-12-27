@@ -31,7 +31,7 @@ export const BreachesTab: React.FC<{ breaches: BreachRecord[] }> = ({ breaches }
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={() => setSort('added')} className={chipClass(sort === 'added')}>Newest</button>
         <button onClick={() => setSort('records')} className={chipClass(sort === 'records')}>Largest</button>
-        <select value={dataClass} onChange={(e) => setDataClass(e.target.value)} className={selectClass} aria-label="Filter by exposed data">
+        <select value={dataClass} onChange={(e) => setDataClass(e.target.value)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Filter by exposed data">
           <option value="">Any exposed data</option>
           {dataClasses.map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
         </select>

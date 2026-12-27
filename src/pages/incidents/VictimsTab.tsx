@@ -132,15 +132,15 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
             Publicly reported ({reported.size})
           </button>
         )}
-        <select value={group} onChange={(e) => setGroup(e.target.value)} className={selectClass} aria-label="Filter by group">
+        <select value={group} onChange={(e) => setGroup(e.target.value)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Filter by group">
           <option value="">All groups ({allGroups.length})</option>
           {allGroups.map(([g, n]) => <option key={g} value={g}>{groupDisplayName(g)} ({n})</option>)}
         </select>
-        <select value={country} onChange={(e) => setCountry(e.target.value)} className={selectClass} aria-label="Filter by country">
+        <select value={country} onChange={(e) => setCountry(e.target.value)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Filter by country">
           <option value="">All countries ({allCountries.length})</option>
           {allCountries.map(([c, n]) => <option key={c} value={c}>{countryName(c)} ({n})</option>)}
         </select>
-        <select value={sector} onChange={(e) => setSector(e.target.value)} className={selectClass} aria-label="Filter by sector">
+        <select value={sector} onChange={(e) => setSector(e.target.value)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Filter by sector">
           <option value="">All sectors ({allSectors.length})</option>
           {allSectors.map(([s, n]) => <option key={s} value={s}>{s} ({n})</option>)}
         </select>

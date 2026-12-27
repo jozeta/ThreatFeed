@@ -47,6 +47,7 @@ const { MyFeedPage } = await import('./MyFeedPage');
 const { RansomwarePage } = await import('./RansomwarePage');
 const { BreachesTab } = await import('./incidents/BreachesTab');
 const { PublicReportsTab } = await import('./incidents/PublicReportsTab');
+const { VictimsTab } = await import('./incidents/VictimsTab');
 const { GroupsTab } = await import('./incidents/GroupsTab');
 const { WatchingTab } = await import('./vulns/WatchingTab');
 const { KevTab } = await import('./vulns/KevTab');
@@ -85,6 +86,16 @@ const TOUCH_HEIGHT = ['min-h-[44px]', 'sm:[@media(pointer:fine)]:min-h-0'];
 const TOUCH_WRAP = ['max-sm:flex-wrap', '[@media(pointer:coarse)]:flex-wrap'];
 
 describe('44 px touch targets on the remaining small controls', () => {
+  it.each([
+    ['victims', () => <VictimsTab victims={[]} structured intel={null} />, 3],
+    ['groups', () => <GroupsTab victims={[]} intel={null} onOpenGroup={() => {}} />, 1],
+    ['breaches', () => <BreachesTab breaches={[]} />, 1],
+  ])('dropdowns on the %s tab', async (_name, element, count) => {
+    const selects = [...(await render(element())).querySelectorAll('select')];
+    expect(selects).toHaveLength(count);
+    for (const s of selects) has(s, ...TOUCH_HEIGHT);
+  });
+
   it('CWE chips', async () => {
     has((await render(<CweChip cwe="CWE-79" />)).querySelector('button'), 'tap-44');
   });
@@ -165,14 +176,19 @@ describe('newspaper thumbnail on touch screens', () => {
   });
 });
 
-describe('compact list on phones', () => {
-  it('puts time and badges under a full-width headline', async () => {
+describe('compact list on phones and small touch screens', () => {
+  /** Phones, and touch screens below 1024 px; a mouse from 640 px keeps one line */
+  const both = (c: string) => [`max-sm:${c}`, `max-lg:[@media(pointer:coarse)]:${c}`];
+
+  it('puts time, badges and source under a full-width headline', async () => {
     const host = await render(<ListArticle article={article} onOpen={() => {}} />);
     const headline = host.querySelector('h4')!.parentElement!;
-    has(headline, 'max-sm:order-1', 'max-sm:basis-[calc(100%-1.25rem)]');
-    has(headline.parentElement, 'max-sm:flex-wrap');
+    has(headline, ...both('order-1'), ...both('basis-[calc(100%-1.25rem)]'));
+    has(headline.parentElement, ...both('flex-wrap'), ...both('gap-y-1'));
     const time = host.querySelector('time')!;
-    has(time, 'max-sm:order-2', 'max-sm:ml-5', 'max-sm:w-auto');
-    has(time.nextElementSibling, 'max-sm:order-2');
+    has(time, ...both('order-2'), ...both('ml-5'), ...both('w-auto'));
+    has(time.nextElementSibling, ...both('order-2'));
+    // The source column shows from 768 px: it belongs on the meta line, not before the headline
+    has(headline.nextElementSibling, ...both('order-2'));
   });
 });

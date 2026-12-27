@@ -78,7 +78,7 @@ export const GroupsTab: React.FC<{ victims: LeakSiteVictim[]; intel: RansomwareI
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={selectClass} aria-label="Sort groups">
+        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Sort groups">
           {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
         <button onClick={() => setActiveOnly(!activeOnly)} className={chipClass(activeOnly)}>Active in the last 30 days</button>
