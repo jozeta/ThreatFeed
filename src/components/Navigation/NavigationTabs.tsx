@@ -117,9 +117,13 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
     if (!row || !tab) return;
     const view = row.getBoundingClientRect();
     const box = tab.getBoundingClientRect();
-    const fade = 32; // the edge fade's width
-    if (box.left < view.left) row.scrollLeft = Math.max(0, row.scrollLeft - (view.left - box.left) - fade);
-    else if (box.right > view.right) row.scrollLeft += box.right - view.right + fade;
+    // The edge fade is 2rem wide (index.css .fade-overflow-x) and covers the sides the row continues past (data-fade)
+    const fade = 2 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+    const faded = row.dataset.fade ?? '';
+    const start = view.left + (faded === 'start' || faded === 'both' ? fade : 0);
+    const end = view.right - (faded === 'end' || faded === 'both' ? fade : 0);
+    if (box.left < start) row.scrollLeft = Math.max(0, row.scrollLeft - (view.left - box.left) - fade);
+    else if (box.right > end) row.scrollLeft += box.right - view.right + fade;
   }, [activeTab, unreadCount, feedNewCount, bookmarkedCount, ink.listRef]); // the badges widen the tabs
   useOverflowFade(ink.listRef, `${activeTab} ${unreadCount} ${feedNewCount} ${bookmarkedCount}`);
   useEffect(() => {

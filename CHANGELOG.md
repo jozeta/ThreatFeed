@@ -19,7 +19,7 @@ The project has no tagged releases yet, so changes before 1.0.1 are grouped by d
 - The header no longer collapses on scroll while keyboard focus is inside it or the threat popover is open
 - Text on accent-coloured buttons and chips is black or white, whichever reads better on the chosen accent (white on Amber was 2.15:1)
 - Header tabs: the active tab scrolls into view and an edge fade shows there is more; the category dropdown is narrower on tablets
-- Phones: form fields use 16 px text (no zoom on focus), side panels are opaque with a dimmed page behind, the search placeholder fits, and compact list rows lose the extra empty space; small inline chips get a 44 px tap area without growing
+- Phones: form fields use 16 px text (no zoom on focus), side panels are opaque with a dimmed page behind, the search placeholder fits, and compact list rows lose the extra empty space; small inline chips get a 44 px tap area (on touch they are at least 44 px wide and their rows are taller, so no tap area lies over neighbouring text)
 - The KEV table fits tablets and shows a scroll cue; the Vulns tab shows no count while its data failed to load; actor and malware panels say when their data couldn't be loaded
 - The CVE timeline keeps its layout on touch screens; a watched rule with extra conditions (such as "in KEV") also alerts when a CVE is restored to KEV
 

@@ -97,6 +97,26 @@ describe('header navigation between 640 and 1024 px', () => {
     delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 
+  it('moves an active tab out from under the edge fade', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const lefts: Record<string, number> = { Newspaper: 0, Briefing: 200 };
+    let row: HTMLElement | null = null;
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const tab = lefts[this.getAttribute('title') ?? ''];
+      const left = tab === undefined ? 0 : tab - (row?.scrollLeft ?? 0);
+      const width = tab === undefined ? 300 : 80;
+      return { left, right: left + width, width, top: 0, bottom: 40, height: 40, x: left, y: 0, toJSON: () => ({}) };
+    });
+    const host = await render(<NavigationTabs activeTab="newspaper" onSelectTab={() => {}} />);
+    row = host.querySelector<HTMLElement>('.fade-overflow-x')!;
+    row.dataset.fade = 'end'; // the row continues past its right edge, so the last 2rem (32 px) is faded
+    await act(async () => root!.render(<NavigationTabs activeTab="briefing" onSelectTab={() => {}} />));
+    // Briefing spans 200–280 in a 300 px row: inside the row, but 12 px of it under the fade
+    expect(row.scrollLeft).toBe(12);
+    rect.mockRestore();
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
   it('marks the sides the tab row continues past, for the edge fade', async () => {
     const host = await render(<NavigationTabs activeTab="newspaper" onSelectTab={() => {}} />);
     const row = host.querySelector<HTMLElement>('.fade-overflow-x')!;
