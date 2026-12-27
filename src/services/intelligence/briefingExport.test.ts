@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBriefing, buildWeeklyBriefing, briefingToHtml, briefingToMarkdown, kevDueText } from './briefing';
+import { buildBriefing, buildWeeklyBriefing, briefingToHtml, briefingToMarkdown, kevDueText, withDevices } from './briefing';
 import type { VulnData } from '../../types';
 import { article } from '../../test/fixtures';
 
@@ -82,6 +82,19 @@ describe('KEV deadlines and devices', () => {
     expect(html).toContain('My devices');
     expect(html).toContain('&lt;b&gt;x&lt;/b&gt; · iOS 26.3');
     expect(html).not.toContain('<b>');
+  });
+
+  it('carries the KEV caveat into both exports only when KEV was not loaded', () => {
+    const devices = [{ id: 'd', label: 'Phone', tone: 'ok' as const, text: 'Phone · iOS 26.3 — up to date ✓' }];
+    const without = withDevices(build([]), devices, false);
+    expect(without.devicesKevMissing).toBe(true);
+    expect(briefingToMarkdown(without)).toContain('## My devices\n\n_KEV not loaded: exploited counts may be low_\n\n- Phone');
+    expect(briefingToHtml(without)).toMatch(/My devices<\/h2>\n<p[^>]*><em>KEV not loaded: exploited counts may be low<\/em><\/p>\n<ul/);
+    const loaded = withDevices(build([]), devices, true);
+    expect(loaded.devicesKevMissing).toBeUndefined();
+    expect(briefingToMarkdown(loaded) + briefingToHtml(loaded)).not.toContain('KEV not loaded');
+    const none = withDevices(build([]), [], false);
+    expect(briefingToMarkdown(none) + briefingToHtml(none)).not.toContain('KEV not loaded');
   });
 
   it('has neither section when there is nothing to show', () => {

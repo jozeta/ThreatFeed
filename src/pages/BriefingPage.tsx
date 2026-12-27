@@ -6,8 +6,8 @@ import { buildHash, useHashParam } from '../hooks/useHashRoute';
 import { useOpenTrending } from '../hooks/useOpenTrending';
 import { useSettings } from '../context/SettingsContext';
 import { EntityLink, EntityText } from '../components/EntityText';
-import { buildBriefing, buildWeeklyBriefing, briefingToMarkdown, briefingToHtml, Briefing, BriefingStory } from '../services/intelligence/briefing';
-import { deviceBriefingLines, DeviceTone } from '../services/deviceBriefing';
+import { buildBriefing, buildWeeklyBriefing, briefingToMarkdown, briefingToHtml, withDevices, Briefing, BriefingStory } from '../services/intelligence/briefing';
+import { deviceBriefingLines, DEVICES_KEV_CAVEAT, DeviceTone } from '../services/deviceBriefing';
 import { usePlatforms } from '../hooks/usePlatforms';
 import { downloadText } from '../services/intelligence/iocExport';
 import { SeverityBadge, CveChip } from '../components/Common/ThreatBadges';
@@ -82,7 +82,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
       : buildBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, Date.now(), incidents, vulns, { shownVulnVendors, hiddenVulnVendors }),
     [weekly, articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, incidents, vulns, shownVulnVendors, hiddenVulnVendors]
   );
-  const briefing: Briefing = { ...built, devices };
+  const briefing: Briefing = withDevices(built, devices, !!vulns);
 
   // The charts cover fixed windows (7 and 14 days), whatever the briefing window
   const nowMinute = Math.floor(Date.now() / 60_000) * 60_000;
@@ -297,7 +297,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
                 ? <Empty text={platformsError ? "Couldn't load platform data; device status unavailable." : 'Loading platform data…'} />
                 : (
                   <>
-                    {!vulns && <Empty text="KEV not loaded: exploited counts may be low" />}
+                    {!vulns && <Empty text={DEVICES_KEV_CAVEAT} />}
                     <ul className="divide-y divide-theme-border/60">
                       {devices.map((d) => <li key={d.id} className={`py-2 text-xs font-mono break-words ${DEVICE_TONE[d.tone]}`}>{d.text}</li>)}
                     </ul>

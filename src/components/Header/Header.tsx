@@ -27,6 +27,14 @@ import { ThreatStatus } from './ThreatBadge';
 // Roughly 10 cm of scrolling on a typical screen (96 CSS px per inch)
 const COLLAPSE_AFTER_PX = 380;
 
+function keyboardFocused(el: Element | null): boolean {
+  try {
+    return !!el?.matches(':focus-visible');
+  } catch {
+    return false; // a browser without the selector
+  }
+}
+
 interface HeaderProps {
   onOpenSettings: () => void;
   onOpenShortcuts: () => void;
@@ -99,8 +107,11 @@ export const Header: React.FC<HeaderProps> = ({
   useEffect(() => {
     // React skips the re-render when the value is unchanged, so this is cheap on every scroll event
     const onScroll = () => {
-      // A popover up there that holds focus (the threat level) keeps the masthead: collapsing would hide and inert it
-      const held = mastheadRef.current?.querySelector('[role="dialog"]')?.contains(document.activeElement);
+      // The open threat popover or keyboard focus up there keeps the masthead: collapsing would hide and inert it,
+      // dropping focus to <body>. Focus left behind by a mouse click doesn't.
+      const masthead = mastheadRef.current;
+      const held = !!masthead && (!!masthead.querySelector('[role="dialog"]')
+        || (masthead.contains(document.activeElement) && keyboardFocused(document.activeElement)));
       setCollapsed(!held && window.scrollY > COLLAPSE_AFTER_PX);
     };
     onScroll();
