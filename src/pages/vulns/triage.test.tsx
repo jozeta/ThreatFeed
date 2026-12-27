@@ -153,6 +153,23 @@ describe('TriageChip', () => {
     expect(host.textContent).toBe('Exploited here');
     expect(host.children).toHaveLength(1);
   });
+
+  it('shows the note as visible, truncated text that is part of the name', async () => {
+    const host = await render(<TriageChip triage={set('investigating', 'waiting for the vendor')} />);
+    expect(host.textContent).toBe('Triage: Investigating — note: waiting for the vendor');
+    const note = host.querySelector('[title="waiting for the vendor"].truncate')!;
+    expect(note.textContent).toContain('waiting for the vendor');
+    expect([...note.classList].some((c) => c.startsWith('max-w-'))).toBe(true);
+    expect(note.classList.contains('sr-only')).toBe(false);
+    // Only the lead-ins are for screen readers
+    expect([...host.querySelectorAll('.sr-only')].map((e) => e.textContent)).toEqual(['Triage: ', ' — note: ']);
+  });
+
+  it('renders nothing extra without a note', async () => {
+    const host = await render(<TriageChip triage={set('patched')} />);
+    expect(host.textContent).toBe('Patched');
+    expect(host.querySelectorAll('span')).toHaveLength(1);
+  });
 });
 
 describe('CvePanel triage', () => {
