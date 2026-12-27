@@ -37,6 +37,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const render = () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+  act(() => root!.render(<Header onOpenSettings={vi.fn()} onOpenShortcuts={vi.fn()} onToggleFilterDrawer={vi.fn()} isFilterOpen={false} activeTab="newspaper" onSelectTab={vi.fn()} />));
+  return { host, masthead: host.querySelector('header > div') as HTMLElement & { inert?: boolean } };
+};
+
+describe('Header scrolled with focus in the masthead', () => {
+  it('stays expanded and keeps focus on the threat badge, then collapses once focus has left', () => {
+    const { host, masthead } = render();
+    const badge = host.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!;
+    act(() => badge.focus());
+    scrollTo(1000);
+    expect(masthead.inert).toBe(false);
+    expect(document.activeElement).toBe(badge);
+    act(() => badge.blur());
+    scrollTo(1001);
+    expect(masthead.inert).toBe(true);
+  });
+});
+
 describe('Header scrolled with the threat popover in use', () => {
   it('stays expanded while the popover holds focus, and collapses once it is closed', () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
@@ -53,6 +76,7 @@ describe('Header scrolled with the threat popover in use', () => {
     expect(dialog()?.contains(document.activeElement)).toBe(true);
     act(() => badge.click());
     expect(dialog()).toBeNull();
+    act(() => badge.blur());
     scrollTo(1001);
     expect(masthead.inert).toBe(true);
   });

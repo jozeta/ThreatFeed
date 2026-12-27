@@ -99,8 +99,8 @@ export const Header: React.FC<HeaderProps> = ({
   useEffect(() => {
     // React skips the re-render when the value is unchanged, so this is cheap on every scroll event
     const onScroll = () => {
-      // A popover up there that holds focus (the threat level) keeps the masthead: collapsing would hide and inert it
-      const held = mastheadRef.current?.querySelector('[role="dialog"]')?.contains(document.activeElement);
+      // Focus up there keeps the masthead: collapsing would hide and inert it, dropping focus to <body>
+      const held = mastheadRef.current?.contains(document.activeElement);
       setCollapsed(!held && window.scrollY > COLLAPSE_AFTER_PX);
     };
     onScroll();
