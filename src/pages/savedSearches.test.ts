@@ -13,10 +13,12 @@ const art = (id: string, title: string): Article => ({
 const articles = [art('a', 'Ransomware hits hospital'), art('b', 'Weekly ransomware deal')];
 let settingsOver: Partial<UserSettings> = {};
 let stored: unknown = null;
+let extra: Article[] = [];
+const feeds = [{ id: 'gad', category: 'Gadgets' }];
 const updateFilter = vi.fn();
 
 vi.mock('../context/FeedContext', () => ({
-  useFeeds: () => ({ articles, feeds: [], toggleBookmark: vi.fn(), toggleRead: vi.fn() }),
+  useFeeds: () => ({ articles: [...articles, ...extra], feeds, toggleBookmark: vi.fn(), toggleRead: vi.fn() }),
 }));
 vi.mock('../context/FilterContext', async (importActual) => {
   const actual = await importActual<typeof import('../context/FilterContext')>();
@@ -49,6 +51,7 @@ const button = (host: HTMLElement, text: string) => [...host.querySelectorAll('b
 afterEach(() => {
   settingsOver = {};
   stored = null;
+  extra = [];
   updateFilter.mockReset();
   window.location.hash = '';
 });
@@ -72,6 +75,18 @@ describe('Saved searches in My Feed', () => {
     unmount();
   });
 
+  it.each([
+    ['a feed in a category hidden from the front page', { sourceId: 'gad' }, { frontPageHiddenCategories: ['Gadgets'] }],
+    ['a read story while read stories are hidden', { read: true }, { hideReadArticles: true }],
+  ])('leaves out %s', async (_name, article, settings) => {
+    extra = [{ ...art('x', 'Ransomware excluded story'), ...article }];
+    settingsOver = { savedSearches: ['ransomware'], frontPageHiddenCategories: [], hideReadArticles: false, ...settings };
+    const { host, unmount } = await render(createElement(SavedSearchSection, { onOpenArticle: vi.fn() }));
+    expect(host.textContent).toContain('2 new');
+    expect(host.textContent).not.toContain('Ransomware excluded story');
+    unmount();
+  });
+
   it('opens a search on the front page and marks it seen', async () => {
     settingsOver = { savedSearches: ['ransomware'] };
     const { host, unmount } = await render(createElement(SavedSearchSection, { onOpenArticle: vi.fn() }));
@@ -91,6 +106,8 @@ describe('Saved search chips', () => {
     settingsOver = { savedSearches: ['ransomware', 'nothing-matches'] };
     const { host, unmount } = await render(createElement(FilterBar, { isOpen: true, onClose: vi.fn() }));
     expect(button(host, 'nothing-matches')).toBeDefined();
+    expect(button(host, 'ransomware · 2').getAttribute('aria-label')).toBe('ransomware, 2 new');
+    expect(button(host, 'nothing-matches').hasAttribute('aria-label')).toBe(false);
     await act(async () => { button(host, 'ransomware · 2').click(); });
     expect(updateFilter).toHaveBeenCalledWith('searchQuery', 'ransomware');
     expect(button(host, 'ransomware')).toBeDefined();

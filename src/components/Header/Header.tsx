@@ -279,7 +279,7 @@ export const Header: React.FC<HeaderProps> = ({
                     onClick={() => updateSettings({
                       savedSearches: isSaved ? settings.savedSearches.filter((q) => q !== query) : [...settings.savedSearches, query],
                     })}
-                    title={isSaved ? 'Remove from saved searches' : 'Save this search (shown in the Filter panel)'}
+                    title={isSaved ? 'Remove from saved searches' : 'Save this search (shown in the Filter panel and in My Feed)'}
                     aria-label={isSaved ? 'Remove saved search' : 'Save search'}
                     className={isSaved ? 'text-theme-accent' : 'text-theme-text-muted hover:text-theme-text'}
                   >

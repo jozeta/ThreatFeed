@@ -53,6 +53,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
                   <span key={q} className="inline-flex items-center rounded border border-theme-border bg-theme-surface overflow-hidden">
                     <button
                       onClick={() => { updateFilter('searchQuery', q); updateFilter('sortBy', 'relevance'); saved.markSeen(q); }}
+                      aria-label={badge ? `${q}, ${badge} new` : undefined}
                       className={`px-2 py-0.5 hover:text-theme-accent ${filters.searchQuery === q ? 'text-theme-accent font-bold' : 'text-theme-text'}`}
                     >
                       {badge ? `${q} · ${badge}` : q}
