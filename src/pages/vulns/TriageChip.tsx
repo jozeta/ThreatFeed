@@ -4,7 +4,7 @@ import type { CveTriage, TriageStatus } from '../../types';
 
 const COLOURS: Record<TriageStatus, string> = {
   exploited: 'bg-rose-600 text-white',
-  investigating: 'bg-amber-500/15 text-amber-600 dark:text-amber-300',
+  investigating: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
   patched: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
   'not-affected': 'bg-theme-surface border border-theme-border text-theme-text-muted',
 };

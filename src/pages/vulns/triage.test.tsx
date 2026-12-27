@@ -94,6 +94,27 @@ describe('TriageControl', () => {
     expect(onChange).toHaveBeenCalledWith({ status: 'cleared', updatedAt: expect.stringMatching(ISO) });
   });
 
+  it('keeps focus on the status buttons after Clear removes itself', async () => {
+    const Stateful = () => {
+      const [triage, setTriage] = React.useState<CveTriage | undefined>(set('patched'));
+      return <TriageControl cve="CVE-2026-0001" triage={triage?.status === 'cleared' ? undefined : triage} onChange={setTriage} />;
+    };
+    const host = await render(<Stateful />);
+    const clear = button(host, 'Clear')!;
+    act(() => clear.focus());
+    act(() => clear.click());
+    expect(button(host, 'Clear')).toBeUndefined();
+    expect(document.activeElement).toBe(button(host, 'Patched'));
+  });
+
+  it('keeps the note field 44 px high and 16 px text on touch screens', async () => {
+    const host = await render(control(set('patched'), vi.fn()));
+    const classes = host.querySelector('input')!.className.split(' ');
+    expect(classes).toContain('min-h-[44px]');
+    expect(classes).not.toContain('sm:min-h-0');
+    expect(classes).toContain('text-base');
+  });
+
   it('keeps the note when the status changes', async () => {
     const onChange = vi.fn();
     const host = await render(control(set('investigating', 'checking'), onChange));
@@ -187,6 +208,17 @@ describe('KevTab triage', () => {
     expect(chip.getAttribute('aria-pressed')).toBe('true');
     await act(async () => chip.click());
     expect(host.textContent).toContain('CVE-2026-0001');
+  });
+});
+
+describe('KevTab flag toggles', () => {
+  it('say whether they are on', async () => {
+    window.location.hash = '#/vulns/kev?only=remote';
+    const host = await render(
+      <KevTab kev={[]} kevRemoved={null} hiddenVendorCount={0} news={new Map()} exploits={{}} cweNames={{}} stackKeywords={['acme']} onOpenCve={() => {}} />
+    );
+    const pressed = ['Public exploit', 'Remote · no login · no click', 'Automatable', 'My stack'].map((l) => button(host, l)!.getAttribute('aria-pressed'));
+    expect(pressed).toEqual(['false', 'true', 'false', 'false']);
   });
 });
 

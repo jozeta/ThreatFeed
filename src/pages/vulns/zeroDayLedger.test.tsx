@@ -86,6 +86,34 @@ describe('ZeroDayLedger while its data is missing', () => {
   });
 });
 
+describe('ZeroDayLedger for assistive technology', () => {
+  it('announces loading and failure through one status region that stays', () => {
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    const draw = (props: Partial<Parameters<typeof ZeroDayLedger>[0]>) =>
+      act(() => root.render(createElement(ZeroDayLedger, { kev, signals, apple, onOpenCve: vi.fn(), now, ...props })));
+    draw({ loading: true });
+    const status = host.querySelector('[role="status"]')!;
+    expect(status.textContent).toBe('Loading zero-day data…');
+    draw({});
+    expect(host.querySelector('[role="status"]')).toBe(status);
+    expect(status.textContent).toBe('');
+    draw({ failed: ['Apple releases'] });
+    expect(host.querySelector('[role="status"]')).toBe(status);
+    expect(status.textContent).toBe("Couldn't load Apple releases; counts are incomplete.");
+    expect(host.querySelectorAll('[role="status"]')).toHaveLength(1);
+    act(() => root.unmount());
+  });
+
+  it('names the table after its heading, with column headers', () => {
+    const { host, unmount } = render();
+    const id = host.querySelector('table')!.getAttribute('aria-labelledby')!;
+    expect(host.querySelector(`[id="${id}"]`)!.textContent).toBe('Zero-days per year');
+    expect([...host.querySelectorAll('thead th')].every((th) => th.getAttribute('scope') === 'col')).toBe(true);
+    unmount();
+  });
+});
+
 describe('the ledger on the Exploit tab', () => {
   const ready: Load = { data: signals, loading: false, error: null };
   const loading: Load = { data: null, loading: true, error: null };
