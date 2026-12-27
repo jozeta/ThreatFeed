@@ -533,7 +533,6 @@ export interface AlertRule {
 // npm vulnerability watch: the published npm-advisories.json and npm-malware.json
 export type { NpmRange, NpmAdvisory, NpmIndexRange, NpmIndexEntry, NpmAdvisoryData, NpmMalwareTuple, NpmMalwareData } from '../services/npm/advisories';
 
-/** A device saved for the "Is my device patched?" check (Vulnerabilities → My devices) */
 /** Per-CVE triage status the user sets; stored in settings, carried by backups and Gist sync (services/triage.ts) */
 export type TriageStatus = 'not-affected' | 'investigating' | 'patched' | 'exploited';
 
@@ -544,6 +543,7 @@ export interface CveTriage {
   updatedAt: string; // ISO time
 }
 
+/** A device saved for the "Is my device patched?" check (Vulnerabilities → My devices) */
 export interface MyDevice {
   id: string;
   platform: 'ios' | 'macos' | 'android';

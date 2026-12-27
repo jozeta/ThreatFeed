@@ -56,6 +56,6 @@ Only the latest version on the `main` branch receives security fixes.
 - **Poisoned or broken upstream data shown as fact:** sources are validated, removals need a sane catalog, the
   threat level is only published when its inputs are complete, and the deploy stops rather than losing history.
 - **Leaking a secret:** no secrets in the client; API keys live in Actions secrets; gitleaks and a pre-commit secret
-  scan run on every change; actions are pinned to commit SHAs.
+  scan run on every change; the Security workflow's actions are pinned to commit SHAs.
 - **Supply-chain compromise of a dependency:** lock file committed, Dependabot, npm audit and dependency review in
   the Security workflow, Semgrep on every push.
