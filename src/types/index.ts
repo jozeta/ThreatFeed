@@ -1,5 +1,3 @@
-import type { CveTriage } from '../services/triage';
-
 export interface Feed {
   id: string;
   name: string;
@@ -536,6 +534,16 @@ export interface AlertRule {
 export type { NpmRange, NpmAdvisory, NpmIndexRange, NpmIndexEntry, NpmAdvisoryData, NpmMalwareTuple, NpmMalwareData } from '../services/npm/advisories';
 
 /** A device saved for the "Is my device patched?" check (Vulnerabilities → My devices) */
+/** Per-CVE triage status the user sets; stored in settings, carried by backups and Gist sync (services/triage.ts) */
+export type TriageStatus = 'not-affected' | 'investigating' | 'patched' | 'exploited';
+
+/** One CVE's triage; `cleared` is a tombstone so a cleared status also clears on other devices */
+export interface CveTriage {
+  status: TriageStatus | 'cleared';
+  note?: string;
+  updatedAt: string; // ISO time
+}
+
 export interface MyDevice {
   id: string;
   platform: 'ios' | 'macos' | 'android';

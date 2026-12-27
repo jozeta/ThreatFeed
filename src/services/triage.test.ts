@@ -107,3 +107,31 @@ describe('activeTriage', () => {
 it('has the labels', () => {
   expect(TRIAGE_LABELS).toEqual({ 'not-affected': 'Not affected', investigating: 'Investigating', patched: 'Patched', exploited: 'Exploited here' });
 });
+
+describe('triage review fixes', () => {
+  it('merging two disjoint 5000-entry maps keeps the 5000 newest', () => {
+    const local: Record<string, CveTriage> = {};
+    const remote: Record<string, CveTriage> = {};
+    // even seconds ago → local, odd → remote; the newest 5000 are i = 0..4999 (both sides)
+    for (let i = 0; i < 10_000; i++) (i % 2 ? remote : local)[`CVE-2026-${10000 + i}`] = { status: 'patched', updatedAt: iso((i + 1) * 1000) };
+    const out = mergeCveTriage(local, remote);
+    expect(Object.keys(out)).toHaveLength(MAX_TRIAGE);
+    expect(out['CVE-2026-10000']).toBeDefined();
+    expect(out['CVE-2026-14999']).toBeDefined();
+    expect(out['CVE-2026-15000']).toBeUndefined();
+  });
+
+  it('stores updatedAt normalised to ISO and drops non-ISO strings', () => {
+    const long = `2026-12-01T00:00:00Z (${'x'.repeat(5000)})`;
+    const out = cleanCveTriage({
+      'CVE-2026-1000': { status: 'patched', updatedAt: '2026-12-26T10:00+02:00' },
+      'CVE-2026-1001': { status: 'patched', updatedAt: '2026' },
+      'CVE-2026-1002': { status: 'patched', updatedAt: long },
+      'CVE-2026-1003': { status: 'patched', updatedAt: 'Sat Dec 26 2026 10:00:00 GMT+0000 (Coordinated Universal Time)' },
+      'CVE-2026-1004': { status: 'patched', updatedAt: '2026-12-26T10:00:00.123456Z' },
+    }, NOW);
+    expect(Object.keys(out).sort()).toEqual(['CVE-2026-1000', 'CVE-2026-1004']);
+    expect(out['CVE-2026-1000'].updatedAt).toBe('2026-12-26T08:00:00.000Z');
+    expect(out['CVE-2026-1004'].updatedAt).toBe('2026-12-26T10:00:00.123Z');
+  });
+});
