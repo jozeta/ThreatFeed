@@ -1,6 +1,8 @@
 import { LeakSiteVictim, MsrcData, PublicAttack, StatsData, VulnData } from '../../types';
 import { containsTerm } from '../../utils/textMatch';
 import { localDayKey } from '../../utils/date';
+import { zeroDayLedger, ZeroDayPlatform } from '../intelligence/zeroDays';
+import type { AppleRelease, CveSignals } from '../../types/signals';
 
 /** The figures the TV dashboards show. Live data is unioned with the stats history so counts never drop when live data is shallower. */
 
@@ -237,6 +239,8 @@ export interface VulnExtras {
   kevDue: { cve: string; title: string; dueDate: string }[];
   /** CVEs published in the last 30 days with a Metasploit module / Nuclei template / GitHub PoC */
   exploitSources: { msf: number; nuclei: number; poc: number };
+  /** Exploited CVEs of the current local year per platform; empty until the signals and Apple releases are there */
+  zeroDaysThisYear: { platform: string; count: number }[];
 }
 export interface RansomExtras {
   topSectors: [string, number][];
@@ -293,7 +297,9 @@ const median = (xs: number[]) => {
   return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
 };
 
-export function vulnExtras(v: VulnData | null, msrc: MsrcData | null, stackKeywords: string[], watchedCves: string[], now: number): VulnExtras {
+const ZERO_DAY_PLATFORMS: [ZeroDayPlatform, string][] = [['apple', 'Apple'], ['android', 'Android'], ['chrome', 'Chrome'], ['microsoft', 'Microsoft']];
+
+export function vulnExtras(v: VulnData | null, msrc: MsrcData | null, stackKeywords: string[], watchedCves: string[], now: number, signals?: CveSignals | null, apple?: readonly AppleRelease[]): VulnExtras {
   const notable = v?.notable ?? [];
   const kev = v?.kev ?? [];
   const hasExploit = exploitTest(v);
@@ -441,6 +447,13 @@ export function vulnExtras(v: VulnData | null, msrc: MsrcData | null, stackKeywo
     if ((e.pocs ?? 0) > 0) exploitSources.poc++;
   }
 
+  let zeroDaysThisYear: VulnExtras['zeroDaysThisYear'] = [];
+  if (v && signals && apple) {
+    const year = localDayKey(now).slice(0, 4);
+    const row = zeroDayLedger({ kev, signals, apple }).years.find(y => y.year === year);
+    zeroDaysThisYear = ZERO_DAY_PLATFORMS.map(([id, platform]) => ({ platform, count: row?.[id] ?? 0 }));
+  }
+
   return {
     watchlist,
     topVendors: top(vendors),
@@ -453,6 +466,7 @@ export function vulnExtras(v: VulnData | null, msrc: MsrcData | null, stackKeywo
     topCwes,
     kevDue,
     exploitSources,
+    zeroDaysThisYear,
   };
 }
 

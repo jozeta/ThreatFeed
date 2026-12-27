@@ -1,5 +1,6 @@
 import { MsrcData, StatsData, VulnData } from '../../types';
 import type { NpmAdvisoryData } from '../../services/npm/advisories';
+import type { AppleRelease, CveSignals } from '../../types/signals';
 import { Star } from 'lucide-react';
 import { localDayKey } from '../../utils/date';
 import { vulnDashboard, vulnExtras } from '../../services/tv/dashboard';
@@ -15,6 +16,9 @@ export interface VulnCtx {
   stackKeywords: string[]; watchedCves: string[]; now: number;
   /** The npm advisories (data/npm-advisories.json), for the npm panels that join the Vulns pool */
   npm?: NpmAdvisoryData | null;
+  /** data/cve-signals.json and the Apple releases, for the zero-day panel */
+  signals?: CveSignals | null;
+  apple?: readonly AppleRelease[];
 }
 
 /** CVEs NVD published per CVSS band over its window (every new CVE: vulns.json's lists hold only CVSS 7+) */
@@ -34,7 +38,7 @@ const vulnData = memoLast((c: VulnCtx) => {
   const kev90 = kev.filter(k => k.dateAdded >= localDayKey(c.now - 90 * DAY));
   return {
     d: vulnDashboard(c.vulns, c.msrc, c.stats, c.now),
-    x: vulnExtras(c.vulns, c.msrc, c.stackKeywords, c.watchedCves, c.now),
+    x: vulnExtras(c.vulns, c.msrc, c.stackKeywords, c.watchedCves, c.now, c.signals, c.apple),
     c: {
       kevVendors: kevByVendor(kev, c.now, 90),
       cvssBands: cvssBandRows(c.vulns),
@@ -202,6 +206,9 @@ export function vulnPanels(ctx: VulnCtx, fresh: () => VulnCtx = () => ctx): Pane
         </>
       )}
     />
+  ));
+  add('zeroDays', true, x.zeroDaysThisYear.some(z => z.count > 0), ({ x }) => (
+    <HBarList label="Zero-days this year" data={x.zeroDaysThisYear.map(z => [z.platform, z.count] as [string, number])} color={KEV} />
   ));
   add('exploitSources', true, x.exploitSources.msf + x.exploitSources.nuclei + x.exploitSources.poc > 0, ({ x: { exploitSources: e } }) => (
     <HBarList
