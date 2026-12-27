@@ -210,7 +210,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
               placeholder="Folder name..."
-              className="px-2.5 py-1 text-xs font-mono bg-theme-surface border border-theme-accent rounded text-theme-text focus:outline-none"
+              className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-2.5 py-1 text-xs font-mono bg-theme-surface border border-theme-accent rounded text-theme-text focus:outline-none"
             />
             <button
               type="submit"
@@ -263,12 +263,12 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search saved articles, notes, or CVEs..."
-                className="w-full pl-9 pr-8 py-2 text-xs font-mono bg-theme-card border border-theme-border rounded-md text-theme-text focus:outline-none focus:border-theme-accent"
+                className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full pl-9 pr-8 py-2 text-xs font-mono bg-theme-card border border-theme-border rounded-md text-theme-text focus:outline-none focus:border-theme-accent"
               />
               {search && (
                 <button
                   onClick={() => setSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-theme-text-muted hover:text-theme-text"
+                  className="tap-44-hit absolute right-2.5 top-1/2 -translate-y-1/2 text-theme-text-muted hover:text-theme-text"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -367,7 +367,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
                           value={tempNoteText}
                           onChange={(e) => setTempNoteText(e.target.value)}
                           placeholder="Add incident response notes, IOC observations, or triage assessment..."
-                          className="w-full bg-theme-card border border-theme-accent rounded p-2 text-xs font-mono text-theme-text focus:outline-none"
+                          className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-card border border-theme-accent rounded p-2 text-xs font-mono text-theme-text focus:outline-none"
                         />
                         <div className="flex justify-end gap-2">
                           <button

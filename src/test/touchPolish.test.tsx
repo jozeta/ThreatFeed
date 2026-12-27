@@ -179,3 +179,112 @@ describe('truncated tag chips', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+const TOUCH_MIN = ['min-h-[44px]', 'sm:[@media(pointer:fine)]:min-h-0'];
+const { SettingsPage } = await import('../pages/SettingsPage');
+
+describe('Settings', () => {
+  it('every button is 44 px tall on touch: segmented choices included', async () => {
+    const host = await render(<SettingsPage />);
+    const buttons = [...host.querySelectorAll('button')];
+    expect(buttons.length).toBeGreaterThan(30);
+    const small = buttons.filter((b) => !/(^| )(tap-44|tap-44-hit|min-h-\[44px\])( |$)/.test(b.className));
+    expect(small.map((b) => b.outerHTML.slice(0, 120))).toEqual([]);
+  });
+
+  it('draws the selected swatch check mark in the on-accent colour', async () => {
+    const host = await render(<SettingsPage />);
+    const check = host.querySelector('button[title="Crimson"] svg')!;
+    expect(check.classList.contains('text-on-accent')).toBe(true);
+  });
+});
+
+describe('navigation on touch screens', () => {
+  it('header tabs and the phone bottom bar are 44 px tall', async () => {
+    const host = await render(<NavigationTabs activeTab="newspaper" onSelectTab={() => {}} />);
+    has(host.querySelectorAll('.fade-overflow-x > button'), ...TOUCH_MIN);
+    has(document.body.querySelectorAll('nav.fixed button'), 'min-h-[44px]');
+  });
+});
+
+describe('headlines and footnote links keep their look with a 44 px hit area', () => {
+  const sources = import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  const lines = Object.entries(sources)
+    .filter(([file]) => !file.includes('.test.'))
+    .flatMap(([file, text]) => text.split('\n').map((line) => ({ file, line: line.trim() })));
+  const untouched = (found: typeof lines) => found.filter((f) => !/tap-44/.test(f.line)).map((f) => `${f.file}: ${f.line.slice(0, 90)}`);
+
+  it('article headline buttons', () => {
+    const headlines = lines.filter((f) => /<button onClick=\{\(\) => onOpen(Article)?\(/.test(f.line) && f.line.includes('font-serif'));
+    expect(headlines.length).toBeGreaterThan(8);
+    expect(untouched(headlines)).toEqual([]);
+  });
+
+  it('Ransomware.live and cvemon links', () => {
+    const links = lines.filter((f) => /<a [^>]*href=(\{cvemonUrl|"https:\/\/(www\.ransomware\.live|cvemon)|\{a\.link\})/.test(f.line));
+    expect(links.length).toBeGreaterThan(3);
+    expect(untouched(links)).toEqual([]);
+  });
+
+  it('the Trending badge link', async () => {
+    const { TrendingBadge } = await import('../pages/vulns/signals');
+    const signals = { cvemon: { 'CVE-2026-0001': { rank: 1 } }, trending: [{ cve: 'CVE-2026-0001', rank: 1 }] };
+    const host = await render(<TrendingBadge cve="CVE-2026-0001" signals={signals as never} />);
+    has(host.querySelectorAll('a'), 'tap-44-hit');
+  });
+
+  it('feed URL links in Sources and Feed Health, whose text truncates inside them', async () => {
+    for (const page of [<SourcesPage onSelectFeed={() => {}} />, <FeedHealthPage onOpenSettings={() => {}} />]) {
+      const host = await render(page);
+      const link = host.querySelector('a[href="https://example.com/rss"]')!;
+      has([link], 'tap-44-hit');
+      expect(link.classList.contains('truncate')).toBe(false);
+      expect(link.querySelector('.truncate')).not.toBeNull();
+      act(() => root!.unmount());
+    }
+  });
+});
+
+describe('the last small controls from the touch sweep', () => {
+  const sources = import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+  it('keeps 44 px on wide touch screens too: the mouse alone drops it', () => {
+    const offenders = Object.entries(sources)
+      .filter(([file]) => !file.includes('.test.') && !file.includes('ReaderModal'))
+      .filter(([, text]) => /sm:min-h-0/.test(text))
+      .map(([file]) => file);
+    expect(offenders).toEqual([]);
+  });
+
+  it('icon buttons inside Settings chips stay small, with a 44 px hit area', async () => {
+    const host = await render(<SettingsPage />);
+    const icons = [...host.querySelectorAll('button[title^="Remove "][title$="from watchlist"], button[title^="Delete folder"]')];
+    has(icons, 'tap-44-hit');
+    for (const b of icons) expect(b.classList.contains('min-h-[44px]')).toBe(false);
+    has(host.querySelectorAll('button[title^="Section is"]'), 'tap-44');
+    for (const label of [...host.querySelectorAll('input[type="checkbox"]:not(.sr-only)')].map((i) => i.closest('label'))) {
+      if (label) has([label], 'min-h-[44px]');
+    }
+  });
+
+  it('header tabs are 44 px wide as well', async () => {
+    const host = await render(<NavigationTabs activeTab="newspaper" onSelectTab={() => {}} />);
+    has(host.querySelectorAll('.fade-overflow-x > button'), '[@media(pointer:coarse)]:min-w-[44px]');
+  });
+});
+
+describe('filter panel and reader', () => {
+  const sources = import.meta.glob(['../components/FilterBar/FilterBar.tsx', '../components/Reader/ReaderModal.tsx', '../pages/BookmarksPage.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+  it('gives every control a 44 px height or hit area on touch', () => {
+    const bare = Object.entries(sources).flatMap(([file, text]) =>
+      (text.match(/<(button|select|textarea|input|a)\b(?:=>|[^>])*>/g) ?? [])
+        .filter((tag) => !/tap-44|min-h-\[|type="(checkbox|file)"/.test(tag))
+        .map((tag) => `${file}: ${tag.replace(/\s+/g, ' ').slice(0, 110)}`));
+    expect(bare).toEqual([]);
+  });
+
+  it('removes an active filter with a real button, not a bare icon', () => {
+    expect(sources['../components/FilterBar/FilterBar.tsx']).not.toMatch(/<X [^>]*onClick/);
+  });
+});

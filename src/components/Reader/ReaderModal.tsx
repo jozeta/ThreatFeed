@@ -46,7 +46,7 @@ const IocWithLookups: React.FC<{ lookups: { label: string; url: string }[]; onNa
           href={l.url}
           {...(inApp ? { onClick: onNavigate } : { target: '_blank', rel: 'noopener noreferrer' })}
           title={`Look up on ${l.label}`}
-          className="px-1 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide text-theme-text-muted hover:text-theme-accent border border-theme-border hover:border-theme-accent/50 transition-colors"
+          className="tap-44-hit px-1 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide text-theme-text-muted hover:text-theme-accent border border-theme-border hover:border-theme-accent/50 transition-colors"
         >
           {l.label}
         </a>
@@ -291,7 +291,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                               setBookmarkFolder(article.id, f);
                               setShowFolderMenu(false);
                             }}
-                            className={`w-full text-left px-2 py-1 rounded flex items-center justify-between transition-colors ${
+                            className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full text-left px-2 py-1 rounded flex items-center justify-between transition-colors ${
                               (article.bookmarkFolder || 'General') === f
                                 ? 'bg-theme-accent text-on-accent font-bold'
                                 : 'text-theme-text hover:bg-theme-card'
@@ -308,7 +308,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                           value={newFolderInput}
                           onChange={(e) => setNewFolderInput(e.target.value)}
                           placeholder="New folder..."
-                          className="px-2 py-1 bg-theme-card border border-theme-border rounded text-[11px] text-theme-text focus:outline-none flex-grow"
+                          className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-2 py-1 bg-theme-card border border-theme-border rounded text-[11px] text-theme-text focus:outline-none flex-grow"
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                               e.preventDefault();
@@ -336,7 +336,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                               setShowFolderMenu(false);
                             }
                           }}
-                          className="p-1 rounded bg-theme-accent text-on-accent font-bold"
+                          className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 p-1 rounded bg-theme-accent text-on-accent font-bold"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
@@ -445,7 +445,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               href={article.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full sm:w-auto px-5 py-2.5 rounded font-mono text-xs font-bold uppercase tracking-wider bg-theme-accent text-on-accent hover:bg-theme-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm"
+              className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full sm:w-auto px-5 py-2.5 rounded font-mono text-xs font-bold uppercase tracking-wider bg-theme-accent text-on-accent hover:bg-theme-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm"
             >
               <span>Read Original Article</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -455,7 +455,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                 href={`https://translate.google.com/translate?sl=sv&tl=en&u=${encodeURIComponent(article.url)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-auto px-4 py-2.5 rounded font-mono text-xs font-bold uppercase tracking-wider bg-theme-surface border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center justify-center gap-2"
+                className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full sm:w-auto px-4 py-2.5 rounded font-mono text-xs font-bold uppercase tracking-wider bg-theme-surface border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center justify-center gap-2"
               >
                 <span>Translate to English</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -476,7 +476,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={handleCopyAllIOCs}
-                    className="px-2.5 py-1 rounded bg-theme-surface hover:bg-theme-card border border-theme-border text-theme-text text-[11px] flex items-center gap-1.5 transition-colors font-mono"
+                    className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-2.5 py-1 rounded bg-theme-surface hover:bg-theme-card border border-theme-border text-theme-text text-[11px] flex items-center gap-1.5 transition-colors font-mono"
                   >
                     {copiedIOCs ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copiedIOCs ? 'Copied All IOCs' : 'Copy All IOCs'}</span>
@@ -484,14 +484,14 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                   <button
                     onClick={() => downloadText(`${iocFileStem}.csv`, iocsToCsv(extractedIOCs, article), 'text/csv')}
                     title="Download indicators as CSV"
-                    className="px-2.5 py-1 rounded bg-theme-surface hover:bg-theme-card border border-theme-border text-theme-text text-[11px] transition-colors font-mono"
+                    className="[@media(pointer:coarse)]:min-w-[44px] max-sm:min-w-[44px] min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-2.5 py-1 rounded bg-theme-surface hover:bg-theme-card border border-theme-border text-theme-text text-[11px] transition-colors font-mono"
                   >
                     CSV
                   </button>
                   <button
                     onClick={() => downloadText(`${iocFileStem}.stix.json`, iocsToStix(extractedIOCs, article), 'application/json')}
                     title="Download a STIX 2.1 bundle for import into a SIEM / threat intel platform"
-                    className="px-2.5 py-1 rounded bg-theme-surface hover:bg-theme-card border border-theme-border text-theme-text text-[11px] transition-colors font-mono"
+                    className="[@media(pointer:coarse)]:min-w-[44px] max-sm:min-w-[44px] min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-2.5 py-1 rounded bg-theme-surface hover:bg-theme-card border border-theme-border text-theme-text text-[11px] transition-colors font-mono"
                   >
                     STIX
                   </button>
@@ -512,7 +512,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         title={`Inspect ${ioc.value} on MITRE ATT&CK`}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/25 transition-colors"
+                        className="tap-44-hit inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/25 transition-colors"
                       >
                         <span>ATT&CK: {ioc.value}</span>
                         <ExternalLink className="w-2.5 h-2.5 opacity-60" />
@@ -526,7 +526,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                           navigator.clipboard.writeText(ioc.value);
                         }}
                         title={`Click to copy ${ioc.type}: ${ioc.value}`}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-theme-surface hover:bg-theme-card text-theme-text-muted hover:text-theme-text border border-theme-border transition-colors"
+                        className="tap-44-hit inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-theme-surface hover:bg-theme-card text-theme-text-muted hover:text-theme-text border border-theme-border transition-colors"
                       >
                         <span className="opacity-60">{ioc.type === 'ipv4' ? 'IP:' : 'HASH:'}</span>
                         <span>{ioc.value.length > 20 ? `${ioc.value.slice(0, 10)}...${ioc.value.slice(-6)}` : ioc.value}</span>
@@ -592,18 +592,18 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                     onChange={(e) => setNewTagInput(e.target.value)}
                     placeholder="tag name..."
                     autoFocus
-                    className="font-mono text-xs px-2 py-0.5 bg-theme-card border border-theme-accent rounded text-theme-text focus:outline-none w-28"
+                    className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 font-mono text-xs px-2 py-0.5 bg-theme-card border border-theme-accent rounded text-theme-text focus:outline-none w-28"
                   />
                   <button
                     type="submit"
-                    className="font-mono text-xs px-2 py-0.5 bg-theme-accent text-on-accent rounded font-bold"
+                    className="tap-44-hit font-mono text-xs px-2 py-0.5 bg-theme-accent text-on-accent rounded font-bold"
                   >
                     Add
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowAddTag(false)}
-                    className="text-theme-text-muted hover:text-theme-text text-xs px-1"
+                    className="tap-44-hit text-theme-text-muted hover:text-theme-text text-xs px-1"
                   >
                     ×
                   </button>
@@ -611,7 +611,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               ) : (
                 <button
                   onClick={() => setShowAddTag(true)}
-                  className="font-mono text-xs px-2 py-0.5 rounded border border-dashed border-theme-border hover:border-theme-accent text-theme-text-muted hover:text-theme-accent transition-colors flex items-center gap-1"
+                  className="tap-44-hit font-mono text-xs px-2 py-0.5 rounded border border-dashed border-theme-border hover:border-theme-accent text-theme-text-muted hover:text-theme-accent transition-colors flex items-center gap-1"
                 >
                   <Plus className="w-3 h-3" />
                   <span>Add tag</span>
@@ -630,7 +630,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               {!isEditingNotes && (
                 <button
                   onClick={() => setIsEditingNotes(true)}
-                  className="text-xs font-mono text-theme-accent hover:underline flex items-center gap-1"
+                  className="tap-44-hit text-xs font-mono text-theme-accent hover:underline flex items-center gap-1"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{article.bookmarkNotes ? 'Edit Notes' : 'Add Note'}</span>
@@ -645,7 +645,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                   onChange={(e) => setNotesInput(e.target.value)}
                   placeholder="Record private investigation notes, triage findings, or internal CVE context..."
                   rows={3}
-                  className="w-full p-2.5 rounded bg-theme-card border border-theme-border focus:border-theme-accent text-xs font-mono text-theme-text focus:outline-none"
+                  className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full p-2.5 rounded bg-theme-card border border-theme-border focus:border-theme-accent text-xs font-mono text-theme-text focus:outline-none"
                 />
                 <div className="flex items-center justify-end gap-2">
                   <button
@@ -653,7 +653,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                       setNotesInput(article.bookmarkNotes || '');
                       setIsEditingNotes(false);
                     }}
-                    className="px-3 py-1 rounded text-xs font-mono text-theme-text-muted hover:text-theme-text"
+                    className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-1 rounded text-xs font-mono text-theme-text-muted hover:text-theme-text"
                   >
                     Cancel
                   </button>
@@ -662,7 +662,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                       setBookmarkNotes(article.id, notesInput.trim());
                       setIsEditingNotes(false);
                     }}
-                    className="px-3 py-1 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold"
+                    className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-1 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold"
                   >
                     Save Notes
                   </button>
@@ -689,7 +689,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
             href={article.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-theme-accent hover:underline flex items-center gap-1 font-semibold"
+            className="tap-44-hit text-theme-accent hover:underline flex items-center gap-1 font-semibold"
           >
             <span>{article.sourceName}</span>
             <ExternalLink className="w-3 h-3" />

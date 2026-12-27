@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import { TV_INTERVAL_STEPS } from '../services/tv/tvSettings';
 import { ArticleSpacing, BorderStyle, ContainerWidth, FontFamily, ImageBehavior, LayoutMode, ProxyMode, ThemeMode, TvAnimationSpeed, TvTileSize, TvTransition } from '../types';
+import { onAccentColor } from '../services/theme/accentText';
 
 const ACCENT_PRESETS = [
   { name: 'Crimson', color: '#e11d48' },
@@ -184,7 +185,7 @@ export const SettingsPage: React.FC = () => {
 
         <button
           onClick={resetSettings}
-          className="self-start sm:self-auto px-3 py-1.5 rounded bg-theme-card border border-theme-border hover:border-theme-accent text-theme-text font-mono text-xs flex items-center gap-1.5 transition-colors"
+          className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 self-start sm:self-auto px-3 py-1.5 rounded bg-theme-card border border-theme-border hover:border-theme-accent text-theme-text font-mono text-xs flex items-center gap-1.5 transition-colors"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset Appearance</span>
@@ -268,7 +269,7 @@ export const SettingsPage: React.FC = () => {
               <button
                 key={f.id}
                 onClick={() => updateSettings({ fontFamily: f.id })}
-                className={`p-3.5 rounded-lg border text-left transition-all ${
+                className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 p-3.5 rounded-lg border text-left transition-all ${
                   settings.fontFamily === f.id
                     ? 'border-theme-accent bg-theme-accent-subtle text-theme-text font-bold shadow-sm'
                     : 'border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text'
@@ -300,7 +301,7 @@ export const SettingsPage: React.FC = () => {
                 <button
                   key={scale.id}
                   onClick={() => updateSettings({ headlineScale: scale.id as any })}
-                  className={`py-2 px-2 text-center rounded border font-mono text-xs uppercase transition-colors ${
+                  className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 py-2 px-2 text-center rounded border font-mono text-xs uppercase transition-colors ${
                     settings.headlineScale === scale.id
                       ? 'border-theme-accent bg-theme-accent-subtle text-theme-accent font-bold'
                       : 'border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text'
@@ -321,7 +322,7 @@ export const SettingsPage: React.FC = () => {
                 <button
                   key={size}
                   onClick={() => updateSettings({ fontSize: size })}
-                  className={`py-2 px-1 text-center rounded border font-mono text-xs uppercase transition-colors ${
+                  className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 py-2 px-1 text-center rounded border font-mono text-xs uppercase transition-colors ${
                     settings.fontSize === size
                       ? 'border-theme-accent bg-theme-accent-subtle text-theme-accent font-bold'
                       : 'border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text'
@@ -356,7 +357,7 @@ export const SettingsPage: React.FC = () => {
               <button
                 key={w.id}
                 onClick={() => updateSettings({ containerWidth: w.id })}
-                className={`p-3 rounded-lg border text-left transition-all ${
+                className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 p-3 rounded-lg border text-left transition-all ${
                   settings.containerWidth === w.id
                     ? 'border-theme-accent bg-theme-accent-subtle text-theme-text font-bold shadow-sm'
                     : 'border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text'
@@ -380,7 +381,7 @@ export const SettingsPage: React.FC = () => {
                 <button
                   key={spacing}
                   onClick={() => updateSettings({ spacing })}
-                  className={`py-2 px-2 text-center rounded border font-mono text-xs uppercase transition-colors ${
+                  className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 py-2 px-2 text-center rounded border font-mono text-xs uppercase transition-colors ${
                     settings.spacing === spacing
                       ? 'border-theme-accent bg-theme-accent-subtle text-theme-accent font-bold'
                       : 'border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text'
@@ -405,7 +406,7 @@ export const SettingsPage: React.FC = () => {
                 <button
                   key={b.id}
                   onClick={() => updateSettings({ borderStyle: b.id })}
-                  className={`py-2 px-1 text-center rounded border font-mono text-xs uppercase transition-colors ${
+                  className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 py-2 px-1 text-center rounded border font-mono text-xs uppercase transition-colors ${
                     settings.borderStyle === b.id
                       ? 'border-theme-accent bg-theme-accent-subtle text-theme-accent font-bold'
                       : 'border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text'
@@ -492,7 +493,7 @@ export const SettingsPage: React.FC = () => {
               <button
                 key={item.id}
                 onClick={() => updateSettings({ theme: item.id })}
-                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-mono transition-all ${
+                className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-mono transition-all ${
                   settings.theme === item.id
                     ? 'border-theme-accent bg-theme-accent-subtle text-theme-accent font-bold shadow-sm'
                     : 'border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text'
@@ -523,7 +524,7 @@ export const SettingsPage: React.FC = () => {
                 }}
               >
                 {settings.accentColor.toLowerCase() === p.color.toLowerCase() && (
-                  <Check className="w-4 h-4 text-white stroke-[3]" />
+                  <Check className="w-4 h-4 text-on-accent stroke-[3]" style={{ color: onAccentColor(p.color) ?? undefined }} />
                 )}
               </button>
             ))}
@@ -545,7 +546,7 @@ export const SettingsPage: React.FC = () => {
         </div>
 
         {/* Reduced motion */}
-        <label className="flex items-start gap-3 cursor-pointer">
+        <label className="flex items-start gap-3 cursor-pointer min-h-[44px]">
           <input
             type="checkbox"
             checked={Boolean(settings.reducedMotion)}
@@ -599,7 +600,7 @@ export const SettingsPage: React.FC = () => {
                 type="button"
                 aria-pressed={settings.tvTileSize === t}
                 onClick={() => updateSettings({ tvTileSize: t })}
-                className={`px-3 py-1.5 rounded text-xs font-mono capitalize transition-colors ${
+                className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-1.5 rounded text-xs font-mono capitalize transition-colors ${
                   settings.tvTileSize === t ? 'bg-theme-accent-subtle text-theme-accent font-bold' : 'text-theme-text-muted hover:text-theme-text'
                 }`}
               >
@@ -619,7 +620,7 @@ export const SettingsPage: React.FC = () => {
                 type="button"
                 aria-pressed={settings.tvTransition === t}
                 onClick={() => updateSettings({ tvTransition: t })}
-                className={`px-3 py-1.5 rounded text-xs font-mono capitalize transition-colors ${
+                className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-1.5 rounded text-xs font-mono capitalize transition-colors ${
                   settings.tvTransition === t ? 'bg-theme-accent-subtle text-theme-accent font-bold' : 'text-theme-text-muted hover:text-theme-text'
                 }`}
               >
@@ -639,7 +640,7 @@ export const SettingsPage: React.FC = () => {
                 type="button"
                 aria-pressed={settings.tvAnimationSpeed === t}
                 onClick={() => updateSettings({ tvAnimationSpeed: t })}
-                className={`px-3 py-1.5 rounded text-xs font-mono capitalize transition-colors ${
+                className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-1.5 rounded text-xs font-mono capitalize transition-colors ${
                   settings.tvAnimationSpeed === t ? 'bg-theme-accent-subtle text-theme-accent font-bold' : 'text-theme-text-muted hover:text-theme-text'
                 }`}
               >
@@ -658,7 +659,7 @@ export const SettingsPage: React.FC = () => {
             aria-checked={settings.tvQrCodes}
             aria-label="QR codes on tiles"
             onClick={() => updateSettings({ tvQrCodes: !settings.tvQrCodes })}
-            className={`px-3 py-1.5 rounded text-xs font-mono border border-theme-border transition-colors ${
+            className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-1.5 rounded text-xs font-mono border border-theme-border transition-colors ${
               settings.tvQrCodes ? 'bg-theme-accent-subtle text-theme-accent font-bold' : 'bg-theme-card text-theme-text-muted hover:text-theme-text'
             }`}
           >
@@ -817,7 +818,7 @@ export const SettingsPage: React.FC = () => {
                   key={opt.val}
                   type="button"
                   onClick={() => updateSettings({ maxArticlesPerFeed: opt.val })}
-                  className={`py-2 px-1 text-center rounded border font-mono text-xs transition-colors flex flex-col items-center justify-center ${
+                  className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 py-2 px-1 text-center rounded border font-mono text-xs transition-colors flex flex-col items-center justify-center ${
                     (settings.maxArticlesPerFeed ?? 25) === opt.val
                       ? 'border-theme-accent bg-theme-accent-subtle text-theme-accent font-bold shadow-sm'
                       : 'border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text'
@@ -854,7 +855,7 @@ export const SettingsPage: React.FC = () => {
                   key={opt.val}
                   type="button"
                   onClick={() => updateSettings({ maxArticleAgeDays: opt.val })}
-                  className={`py-2 px-1 text-center rounded border font-mono text-xs transition-colors flex flex-col items-center justify-center ${
+                  className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 py-2 px-1 text-center rounded border font-mono text-xs transition-colors flex flex-col items-center justify-center ${
                     (settings.maxArticleAgeDays ?? 30) === opt.val
                       ? 'border-theme-accent bg-theme-accent-subtle text-theme-accent font-bold shadow-sm'
                       : 'border-theme-border bg-theme-card text-theme-text-muted hover:text-theme-text'
@@ -900,7 +901,7 @@ export const SettingsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleRemoveKeyword(kw)}
-                  className="hover:text-rose-500 rounded p-0.5"
+                  className="tap-44-hit hover:text-rose-500 rounded p-0.5"
                   title={`Remove ${kw} from watchlist`}
                 >
                   <X className="w-3 h-3" />
@@ -927,7 +928,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="submit"
             disabled={!newKeyword.trim()}
-            className="px-3 py-2 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity"
+            className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-2 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add</span>
@@ -950,7 +951,7 @@ export const SettingsPage: React.FC = () => {
                   disabled={missing.length === 0}
                   onClick={() => handleAddPresetKeywords(missing)}
                   title={preset.keywords.join(', ')}
-                  className="px-2.5 py-1 rounded bg-theme-card hover:bg-theme-surface border border-theme-border text-theme-text transition-colors disabled:opacity-50 disabled:cursor-default"
+                  className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-2.5 py-1 rounded bg-theme-card hover:bg-theme-surface border border-theme-border text-theme-text transition-colors disabled:opacity-50 disabled:cursor-default"
                 >
                   {missing.length === 0 ? '✓' : '+'} {preset.label} ({preset.keywords.length})
                 </button>
@@ -994,7 +995,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => updateSettings({ clusteringEnabled: !settings.clusteringEnabled })}
-            className={`px-4 py-2 rounded-lg font-mono text-xs font-bold transition-all ${
+            className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-4 py-2 rounded-lg font-mono text-xs font-bold transition-all ${
               settings.clusteringEnabled
                 ? 'bg-theme-accent text-on-accent shadow-sm'
                 : 'bg-theme-surface text-theme-text-muted border border-theme-border hover:text-theme-text'
@@ -1021,7 +1022,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => updateSettings({ sectionsEnabled: !(settings.sectionsEnabled !== false) })}
-            className={`px-4 py-2 rounded-lg font-mono text-xs font-bold transition-all ${
+            className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-4 py-2 rounded-lg font-mono text-xs font-bold transition-all ${
               settings.sectionsEnabled !== false
                 ? 'bg-theme-accent text-on-accent shadow-sm'
                 : 'bg-theme-surface text-theme-text-muted border border-theme-border hover:text-theme-text'
@@ -1040,7 +1041,7 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => updateSettings({ newspaperSections: [...DEFAULT_NEWSPAPER_SECTIONS] })}
-              className="text-xs font-mono text-theme-accent hover:underline"
+              className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 text-xs font-mono text-theme-accent hover:underline"
             >
               Reset to Default Order
             </button>
@@ -1099,7 +1100,7 @@ export const SettingsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleToggleSection(sec.id)}
-                    className={`p-2 rounded-lg transition-colors flex-shrink-0 ${
+                    className={`tap-44 p-2 rounded-lg transition-colors flex-shrink-0 ${
                       sec.enabled
                         ? 'text-theme-accent bg-theme-accent/10 hover:bg-theme-accent/20'
                         : 'text-theme-text-muted bg-theme-surface hover:text-theme-text'
@@ -1143,7 +1144,7 @@ export const SettingsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleRemoveFolder(folder)}
-                    className="hover:text-rose-500 rounded p-0.5 ml-1"
+                    className="tap-44-hit hover:text-rose-500 rounded p-0.5 ml-1"
                     title={`Delete folder "${folder}"`}
                   >
                     <X className="w-3 h-3" />
@@ -1166,7 +1167,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="submit"
             disabled={!newFolder.trim()}
-            className="px-3 py-2 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity"
+            className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-2 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Create Folder</span>
@@ -1191,7 +1192,7 @@ export const SettingsPage: React.FC = () => {
         <div className="flex flex-wrap gap-3 font-mono text-xs">
           <button
             onClick={handleExportJSON}
-            className="px-4 py-2.5 rounded bg-theme-card border border-theme-border hover:border-theme-accent text-theme-text transition-colors flex items-center gap-2"
+            className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-4 py-2.5 rounded bg-theme-card border border-theme-border hover:border-theme-accent text-theme-text transition-colors flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
             <span>Export Full Backup (JSON)</span>
@@ -1205,7 +1206,7 @@ export const SettingsPage: React.FC = () => {
 
           <button
             onClick={handlePrint}
-            className="px-4 py-2.5 rounded bg-theme-card border border-theme-border hover:border-theme-accent text-theme-text transition-colors flex items-center gap-2"
+            className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-4 py-2.5 rounded bg-theme-card border border-theme-border hover:border-theme-accent text-theme-text transition-colors flex items-center gap-2"
           >
             <Printer className="w-4 h-4" />
             <span>Print Newspaper Edition</span>

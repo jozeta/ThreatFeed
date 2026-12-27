@@ -50,7 +50,7 @@ export const VulnVendorSettings: React.FC = () => {
         <>
           <label className="flex items-center gap-1.5 max-w-md bg-theme-card border border-theme-border rounded px-3 py-2 text-xs">
             <Search className="w-3.5 h-3.5 text-theme-text-muted" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a vendor…" className="flex-grow bg-transparent font-mono text-theme-text focus:outline-none" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a vendor…" className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 flex-grow bg-transparent font-mono text-theme-text focus:outline-none" />
           </label>
 
           <div className="space-y-3">
@@ -62,7 +62,7 @@ export const VulnVendorSettings: React.FC = () => {
                 <span key={v} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-500/30">
                   <span>{v}</span>
                   <span className="font-normal opacity-70">{n}</span>
-                  <button type="button" onClick={() => hide(v)} className="hover:text-theme-text rounded p-0.5" title={`Hide ${v} on the Vulns page`} aria-label={`Hide ${v}`}>
+                  <button type="button" onClick={() => hide(v)} className="tap-44-hit hover:text-theme-text rounded p-0.5" title={`Hide ${v} on the Vulns page`} aria-label={`Hide ${v}`}>
                     <X className="w-3 h-3" />
                   </button>
                 </span>
@@ -76,7 +76,7 @@ export const VulnVendorSettings: React.FC = () => {
               type="button"
               onClick={() => setShowHidden(!showHidden)}
               aria-expanded={showHidden}
-              className="w-full flex items-center justify-between px-3 py-2.5 text-xs font-mono uppercase tracking-wider text-theme-text-muted hover:text-theme-text"
+              className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full flex items-center justify-between px-3 py-2.5 text-xs font-mono uppercase tracking-wider text-theme-text-muted hover:text-theme-text"
             >
               <span>Other vendors ({others.length})</span>
               <ChevronDown className={`w-4 h-4 transition-transform ${showHidden ? 'rotate-180' : ''}`} />
@@ -88,7 +88,7 @@ export const VulnVendorSettings: React.FC = () => {
                     <span key={v} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono bg-theme-card text-theme-text-muted border border-theme-border">
                       <span>{v}</span>
                       <span className="opacity-70">{n}</span>
-                      <button type="button" onClick={() => restore(v)} className="hover:text-theme-accent rounded p-0.5" title={`Show ${v} on the Vulns page`} aria-label={`Show ${v}`}>
+                      <button type="button" onClick={() => restore(v)} className="tap-44-hit hover:text-theme-accent rounded p-0.5" title={`Show ${v} on the Vulns page`} aria-label={`Show ${v}`}>
                         <Plus className="w-3 h-3" />
                       </button>
                     </span>
@@ -97,12 +97,12 @@ export const VulnVendorSettings: React.FC = () => {
                 </div>
                 <div className="flex flex-wrap gap-4">
                   {(settings.shownVulnVendors || settings.hiddenVulnVendors.length > 0) && (
-                    <button type="button" onClick={showAll} className="text-xs font-mono text-theme-accent hover:underline">
+                    <button type="button" onClick={showAll} className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 text-xs font-mono text-theme-accent hover:underline">
                       Show all vendors
                     </button>
                   )}
                   {(!settings.shownVulnVendors || settings.shownVulnVendors.length !== DEFAULT_SHOWN_VENDORS.length || settings.shownVulnVendors.some((v) => !DEFAULT_SHOWN_VENDORS.includes(v))) && (
-                    <button type="button" onClick={useCurated} className="text-xs font-mono text-theme-accent hover:underline">
+                    <button type="button" onClick={useCurated} className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 text-xs font-mono text-theme-accent hover:underline">
                       Use the curated list
                     </button>
                   )}

@@ -75,7 +75,7 @@ export const ConditionGroupBuilder: React.FC<ConditionGroupBuilderProps> = ({ ki
           <option value="any">any</option>
         </select>
         <span>of the following</span>
-        {onRemove && <button type="button" aria-label="Remove group" className={`${smallButton} ml-auto`} onClick={onRemove}>✕</button>}
+        {onRemove && <button type="button" aria-label="Remove group" className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 ${smallButton} ml-auto`} onClick={onRemove}>✕</button>}
       </div>
       {group.items.length === 0 && <p className="text-xs font-serif text-rose-500">This group is empty. Add a condition.</p>}
       {group.items.map((item, i) => isFormGroup(item)

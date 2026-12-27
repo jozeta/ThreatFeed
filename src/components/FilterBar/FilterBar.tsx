@@ -72,7 +72,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
           )}
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 text-theme-text-muted hover:text-theme-text p-1"
+            className="tap-44-hit absolute top-4 right-4 text-theme-text-muted hover:text-theme-text p-1"
             title="Close filter panel"
           >
             <X className="w-4 h-4" />
@@ -88,7 +88,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
             {hasActiveFilters && (
               <button
                 onClick={resetFilters}
-                className="text-xs font-mono text-rose-500 hover:underline flex items-center gap-1"
+                className="tap-44-hit text-xs font-mono text-rose-500 hover:underline flex items-center gap-1"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Reset All Filters</span>
@@ -114,7 +114,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
               <select
                 value={filters.severityFilter || 'all'}
                 onChange={(e) => updateFilter('severityFilter', e.target.value as ThreatSeverity | 'all')}
-                className="w-full bg-theme-surface border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
+                className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-surface border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
               >
                 <option value="all">All Severities</option>
                 <option value="critical">Critical Threats Only</option>
@@ -132,7 +132,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
               <select
                 value={filters.selectedSourceId || ''}
                 onChange={(e) => updateFilter('selectedSourceId', e.target.value || null)}
-                className="w-full bg-theme-surface border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
+                className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-surface border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
               >
                 <option value="">All Sources ({feeds.length})</option>
                 {feeds.map((feed) => (
@@ -153,7 +153,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
                   <button
                     key={status}
                     onClick={() => updateFilter('readStatus', status)}
-                    className={`py-1 rounded uppercase tracking-wider transition-colors ${
+                    className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 py-1 rounded uppercase tracking-wider transition-colors ${
                       filters.readStatus === status
                         ? 'bg-theme-accent text-on-accent font-bold'
                         : 'text-theme-text-muted hover:text-theme-text'
@@ -174,7 +174,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
               <select
                 value={filters.dateRange}
                 onChange={(e) => updateFilter('dateRange', e.target.value as any)}
-                className="w-full bg-theme-surface border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
+                className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-surface border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
               >
                 <option value="all">All Time</option>
                 <option value="today">Today (Past 24 Hours)</option>
@@ -192,7 +192,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
               <select
                 value={filters.sortBy}
                 onChange={(e) => updateFilter('sortBy', e.target.value as any)}
-                className="w-full bg-theme-surface border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
+                className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-surface border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
               >
                 <option value="newest">Newest First (Publication Time)</option>
                 <option value="relevance" disabled={!filters.searchQuery.trim()}>Search Relevance (when searching)</option>
@@ -216,7 +216,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
                   <button
                     key={tag}
                     onClick={() => updateFilter('selectedTag', isActive ? null : tag)}
-                    className={`font-mono text-xs px-2.5 py-1 rounded transition-colors ${
+                    className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 font-mono text-xs px-2.5 py-1 rounded transition-colors ${
                       isActive
                         ? 'bg-theme-accent text-on-accent font-bold'
                         : 'bg-theme-surface text-theme-text-muted border border-theme-border hover:border-theme-accent hover:text-theme-text'
@@ -242,7 +242,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
             <span className="inline-flex items-center gap-1 bg-amber-500/20 text-amber-600 dark:text-amber-300 px-2 py-0.5 rounded border border-amber-500/40 font-bold">
               <Target className="w-3 h-3 text-amber-500" />
               Watchlist Matches Only
-              <X className="w-3 h-3 cursor-pointer hover:text-rose-500 ml-1" onClick={() => updateFilter('watchlistOnly', false)} />
+              <button type="button" aria-label="Remove filter" onClick={() => updateFilter('watchlistOnly', false)} className="tap-44-hit cursor-pointer hover:text-rose-500 ml-1"><X className="w-3 h-3" /></button>
             </span>
           )}
 
@@ -250,62 +250,62 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
             <span className="inline-flex items-center gap-1 bg-rose-500/15 text-rose-500 px-2 py-0.5 rounded border border-rose-500/30 font-bold">
               <ShieldAlert className="w-3 h-3" />
               Min Severity: {filters.severityFilter.toUpperCase()}
-              <X className="w-3 h-3 cursor-pointer hover:text-rose-600 ml-1" onClick={() => updateFilter('severityFilter', 'all')} />
+              <button type="button" aria-label="Remove filter" onClick={() => updateFilter('severityFilter', 'all')} className="tap-44-hit cursor-pointer hover:text-rose-600 ml-1"><X className="w-3 h-3" /></button>
             </span>
           )}
 
           {filters.searchQuery && (
             <span className="inline-flex items-center gap-1 bg-theme-surface px-2 py-0.5 rounded border border-theme-border text-theme-text">
               Query: "{filters.searchQuery}"
-              <X className="w-3 h-3 cursor-pointer hover:text-theme-accent" onClick={() => updateFilter('searchQuery', '')} />
+              <button type="button" aria-label="Remove filter" onClick={() => updateFilter('searchQuery', '')} className="tap-44-hit cursor-pointer hover:text-theme-accent"><X className="w-3 h-3" /></button>
             </span>
           )}
 
           {filters.selectedCategory && (
             <span className="inline-flex items-center gap-1 bg-theme-surface px-2 py-0.5 rounded border border-theme-border text-theme-text">
               Category: {filters.selectedCategory}
-              <X className="w-3 h-3 cursor-pointer hover:text-theme-accent" onClick={() => updateFilter('selectedCategory', null)} />
+              <button type="button" aria-label="Remove filter" onClick={() => updateFilter('selectedCategory', null)} className="tap-44-hit cursor-pointer hover:text-theme-accent"><X className="w-3 h-3" /></button>
             </span>
           )}
 
           {filters.selectedSourceId && (
             <span className="inline-flex items-center gap-1 bg-theme-surface px-2 py-0.5 rounded border border-theme-border text-theme-text">
               Source: {feeds.find(f => f.id === filters.selectedSourceId)?.name || filters.selectedSourceId}
-              <X className="w-3 h-3 cursor-pointer hover:text-theme-accent" onClick={() => updateFilter('selectedSourceId', null)} />
+              <button type="button" aria-label="Remove filter" onClick={() => updateFilter('selectedSourceId', null)} className="tap-44-hit cursor-pointer hover:text-theme-accent"><X className="w-3 h-3" /></button>
             </span>
           )}
 
           {filters.selectedTag && (
             <span className="inline-flex items-center gap-1 bg-theme-surface px-2 py-0.5 rounded border border-theme-border text-theme-text">
               Tag: #{filters.selectedTag}
-              <X className="w-3 h-3 cursor-pointer hover:text-theme-accent" onClick={() => updateFilter('selectedTag', null)} />
+              <button type="button" aria-label="Remove filter" onClick={() => updateFilter('selectedTag', null)} className="tap-44-hit cursor-pointer hover:text-theme-accent"><X className="w-3 h-3" /></button>
             </span>
           )}
 
           {filters.readStatus !== 'all' && (
             <span className="inline-flex items-center gap-1 bg-theme-surface px-2 py-0.5 rounded border border-theme-border text-theme-text">
               Status: {filters.readStatus}
-              <X className="w-3 h-3 cursor-pointer hover:text-theme-accent" onClick={() => updateFilter('readStatus', 'all')} />
+              <button type="button" aria-label="Remove filter" onClick={() => updateFilter('readStatus', 'all')} className="tap-44-hit cursor-pointer hover:text-theme-accent"><X className="w-3 h-3" /></button>
             </span>
           )}
 
           {filters.dateRange !== 'all' && (
             <span className="inline-flex items-center gap-1 bg-theme-surface px-2 py-0.5 rounded border border-theme-border text-theme-text">
               Date: {filters.dateRange}
-              <X className="w-3 h-3 cursor-pointer hover:text-theme-accent" onClick={() => updateFilter('dateRange', 'all')} />
+              <button type="button" aria-label="Remove filter" onClick={() => updateFilter('dateRange', 'all')} className="tap-44-hit cursor-pointer hover:text-theme-accent"><X className="w-3 h-3" /></button>
             </span>
           )}
 
           {filters.sortBy === 'severity' && (
             <span className="inline-flex items-center gap-1 bg-theme-surface px-2 py-0.5 rounded border border-theme-border text-theme-text">
               Sorted by: Severity Score
-              <X className="w-3 h-3 cursor-pointer hover:text-theme-accent" onClick={() => updateFilter('sortBy', 'newest')} />
+              <button type="button" aria-label="Remove filter" onClick={() => updateFilter('sortBy', 'newest')} className="tap-44-hit cursor-pointer hover:text-theme-accent"><X className="w-3 h-3" /></button>
             </span>
           )}
 
           <button
             onClick={resetFilters}
-            className="text-theme-accent hover:underline font-bold ml-auto"
+            className="tap-44-hit text-theme-accent hover:underline font-bold ml-auto"
           >
             Clear All
           </button>

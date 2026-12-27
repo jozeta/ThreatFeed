@@ -52,7 +52,7 @@ export const VulnNewsTab: React.FC<{ articles: Article[]; feeds: Feed[]; kevIds:
             <li key={s.id} className="py-2.5">
               <div className="flex items-start gap-2">
                 <SeverityBadge severity={p.severity} score={p.severityScore} />
-                <button onClick={() => onOpenArticle(p, shown.map((x) => x.primaryArticle))} className="text-left font-serif font-bold text-sm text-theme-text hover:text-theme-accent leading-snug">{p.title}</button>
+                <button onClick={() => onOpenArticle(p, shown.map((x) => x.primaryArticle))} className="tap-44-hit text-left font-serif font-bold text-sm text-theme-text hover:text-theme-accent leading-snug">{p.title}</button>
               </div>
               <p className="text-[11px] font-mono text-theme-text-muted mt-0.5 pl-1">
                 {p.sourceName}{s.clusterSize > 1 && <span className="text-theme-accent"> +{s.clusterSize - 1} sources</span>} · {formatRelativeTime(p.publishedAt)}

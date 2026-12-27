@@ -18,7 +18,7 @@ export const VulnsUnavailable: React.FC<{ state: Exclude<VulnsState, 'ready'>; o
   return (
     <div className="flex flex-wrap items-center gap-3">
       <p className="text-sm font-serif text-theme-text-muted">The vulnerability data couldn't be loaded. Check the connection and try again.</p>
-      <button onClick={onRetry} className="press px-3 py-2 rounded border border-theme-border bg-theme-card text-xs font-mono font-bold text-theme-text hover:border-theme-accent min-h-[44px] sm:min-h-0 sm:py-1.5">
+      <button onClick={onRetry} className="press px-3 py-2 rounded border border-theme-border bg-theme-card text-xs font-mono font-bold text-theme-text hover:border-theme-accent min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 sm:[@media(pointer:fine)]:py-1.5">
         Retry
       </button>
     </div>

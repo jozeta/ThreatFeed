@@ -233,7 +233,7 @@ export const NpmAdvisoryPanel: React.FC<NpmAdvisoryPanelProps> = ({ id, found, l
           <ul>
             {news.slice(0, 15).map((n) => (
               <li key={n.id} className="lift -mx-2 px-2 py-1 rounded">
-                <button onClick={() => onOpenArticle(n, news.slice(0, 15))} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{n.title}</button>
+                <button onClick={() => onOpenArticle(n, news.slice(0, 15))} className="tap-44-hit text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{n.title}</button>
                 <p className="text-[11px] font-mono text-theme-text-muted">{n.sourceName} · {formatRelativeTime(n.publishedAt)}</p>
               </li>
             ))}

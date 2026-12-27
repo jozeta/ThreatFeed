@@ -43,7 +43,7 @@ export const ApplePatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet
           {options.map((o) => <option key={o} value={o}>{o === 'iOS' && !options.includes('iPadOS') ? 'iOS and iPadOS' : o}</option>)}
         </select>
         <button onClick={() => setOnly(exploitedOnly ? '' : 'exploited')} className={chipClass(exploitedOnly)}>Exploited only</button>
-        <button onClick={onOpenDevices} className="text-xs font-mono text-theme-accent hover:underline min-h-[44px] sm:min-h-0">Is my device patched?</button>
+        <button onClick={onOpenDevices} className="text-xs font-mono text-theme-accent hover:underline min-h-[44px] sm:[@media(pointer:fine)]:min-h-0">Is my device patched?</button>
       </div>
 
       <StatCards stats={[

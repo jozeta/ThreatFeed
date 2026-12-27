@@ -134,7 +134,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
       <li key={s.cluster.id} className="py-2.5 flex flex-col gap-1">
         <div className="flex items-start gap-2">
           <SeverityBadge severity={p.severity} score={p.severityScore} />
-          <button onClick={() => onOpenArticle(p, section.map((x) => x.cluster.primaryArticle))} className="text-left font-serif font-bold text-theme-text hover:text-theme-accent transition-colors leading-snug">
+          <button onClick={() => onOpenArticle(p, section.map((x) => x.cluster.primaryArticle))} className="tap-44-hit text-left font-serif font-bold text-theme-text hover:text-theme-accent transition-colors leading-snug">
             {p.title}
           </button>
         </div>

@@ -13,8 +13,8 @@ import { SeverityPill } from './shared';
 
 const OS_NAME: Record<'ios' | 'macos', 'iOS' | 'macOS'> = { ios: 'iOS', macos: 'macOS' };
 const SHOWN_CVES = 30;
-const inputClass = 'bg-theme-card border border-theme-border rounded px-2 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent min-h-[44px] sm:min-h-0 sm:py-1.5';
-const buttonClass = 'press px-3 py-2 rounded border text-xs font-mono font-bold min-h-[44px] sm:min-h-0 sm:py-1.5';
+const inputClass = 'bg-theme-card border border-theme-border rounded px-2 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 sm:[@media(pointer:fine)]:py-1.5';
+const buttonClass = 'press px-3 py-2 rounded border text-xs font-mono font-bold min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 sm:[@media(pointer:fine)]:py-1.5';
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
 
@@ -190,7 +190,7 @@ export const MyDevicesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<st
 
       <form className="p-4 rounded-lg bg-theme-surface border border-theme-border" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="flex flex-wrap items-center gap-2">
-          <select value={platform} onChange={(e) => setPlatform(e.target.value as DevicePlatform)} className={`${selectClass} min-h-[44px] sm:min-h-0`} aria-label="Platform">
+          <select value={platform} onChange={(e) => setPlatform(e.target.value as DevicePlatform)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Platform">
             <option value="ios">iPhone / iPad (iOS, iPadOS)</option>
             <option value="macos">Mac (macOS)</option>
             <option value="android">Android</option>

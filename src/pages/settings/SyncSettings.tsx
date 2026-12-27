@@ -40,7 +40,7 @@ export const SyncSettings: React.FC = () => {
     setStatus({ kind: 'idle' });
   };
 
-  const input = 'w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent';
+  const input = 'min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent';
 
   return (
     <section className="bg-theme-surface p-6 rounded-xl border border-theme-border space-y-5">
@@ -66,10 +66,10 @@ export const SyncSettings: React.FC = () => {
             On another device, connect with a token and this gist ID to share the same data: <span className="font-mono text-theme-text">{config.gistId}</span>
           </p>
           <div className="flex gap-2">
-            <button onClick={() => runSync(config)} disabled={status.kind === 'working'} className="px-3 py-2 rounded bg-theme-accent text-on-accent font-bold disabled:opacity-50">
+            <button onClick={() => runSync(config)} disabled={status.kind === 'working'} className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-2 rounded bg-theme-accent text-on-accent font-bold disabled:opacity-50">
               Sync now
             </button>
-            <button onClick={disconnect} className="px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-rose-500">
+            <button onClick={disconnect} className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-rose-500">
               Disconnect
             </button>
           </div>
@@ -83,7 +83,7 @@ export const SyncSettings: React.FC = () => {
           </p>
           <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder="GitHub token (gist scope)" className={input} />
           <input type="text" value={gistId} onChange={(e) => setGistId(e.target.value)} placeholder="Existing gist ID (optional, from your other device)" className={input} />
-          <button type="submit" disabled={!token.trim() || status.kind === 'working'} className="px-3 py-2 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold disabled:opacity-50">
+          <button type="submit" disabled={!token.trim() || status.kind === 'working'} className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-2 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold disabled:opacity-50">
             Connect & sync
           </button>
         </form>

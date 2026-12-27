@@ -76,7 +76,7 @@ export const VulnRow: React.FC<{ row: AlertRow; vulns: VulnData | null; onOpen: 
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onOpen(); }}
-          className="font-mono font-bold text-sm text-theme-accent hover:underline min-h-[44px] sm:min-h-0 text-left"
+          className="font-mono font-bold text-sm text-theme-accent hover:underline min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 text-left"
         >
           {row.ref}
         </button>
@@ -246,14 +246,14 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
           <button
             onClick={() => void feed.markSeen(sub)}
             disabled={feed.newCount[sub] === 0}
-            className="px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent disabled:opacity-50 disabled:hover:border-theme-border transition-colors font-mono text-xs flex items-center gap-1.5"
+            className="tap-44 gap-1 px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent disabled:opacity-50 disabled:hover:border-theme-border transition-colors font-mono text-xs flex items-center gap-1.5"
           >
             <CheckCheck className="w-3.5 h-3.5" />
             <span>Mark all seen</span>
           </button>
           <a
             href={buildHash('settings', 'alert-rules')}
-            className="px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors font-mono text-xs flex items-center gap-1.5"
+            className="tap-44 gap-1 px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors font-mono text-xs flex items-center gap-1.5"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>Manage rules</span>
@@ -270,7 +270,7 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
             role="tab"
             aria-selected={sub === t.id}
             onClick={() => navigate('feed', t.id)}
-            className={`flex items-center gap-1.5 px-3 py-2 -mb-px border-b-2 border-transparent text-xs font-mono font-bold uppercase tracking-wider whitespace-nowrap transition-colors press ${
+            className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 flex items-center gap-1.5 px-3 py-2 -mb-px border-b-2 border-transparent text-xs font-mono font-bold uppercase tracking-wider whitespace-nowrap transition-colors press ${
               sub === t.id ? 'text-theme-text' : 'text-theme-text-muted hover:text-theme-text'
             }`}
           >

@@ -83,7 +83,7 @@ export const TrendingBadge: React.FC<{ cve: string; signals: CveSignals | null }
       target="_blank"
       rel="noopener noreferrer"
       title={`Trending #${rank} among the CVEs most discussed online, via Intruder cvemon`}
-      className={`${tag} border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 inline-flex items-center gap-0.5 hover:underline`}
+      className={`tap-44-hit ${tag} border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 inline-flex items-center gap-0.5 hover:underline`}
     >
       <TrendingUp className="w-2.5 h-2.5" aria-hidden="true" /> Trending
     </a>

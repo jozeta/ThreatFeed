@@ -57,7 +57,7 @@ const ArticleList: React.FC<{ articles: Article[]; onOpen: OpenArticle }> = ({ a
   <ul>
     {articles.map((a) => (
       <li key={a.id} className="lift -mx-2 px-2 py-1 rounded">
-        <button onClick={() => onOpen(a, articles)} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
+        <button onClick={() => onOpen(a, articles)} className="tap-44-hit text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
         <p className="text-[11px] font-mono text-theme-text-muted">{a.sourceName} · {formatRelativeTime(a.publishedAt)}</p>
       </li>
     ))}

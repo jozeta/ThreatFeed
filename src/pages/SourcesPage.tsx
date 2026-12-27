@@ -330,9 +330,9 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                             href={feed.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-mono text-[11px] text-theme-text-muted hover:underline flex items-center gap-1 truncate max-w-xs mt-0.5"
+                            className="font-mono text-[11px] text-theme-text-muted hover:underline tap-44-hit flex items-center gap-1 min-w-0 max-w-xs mt-0.5"
                           >
-                            <span className="truncate">{feed.url}</span>
+                            <span className="min-w-0 truncate">{feed.url}</span>
                             <ExternalLink className="w-2.5 h-2.5 flex-shrink-0" />
                           </a>
                         </div>

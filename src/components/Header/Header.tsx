@@ -168,7 +168,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={onOpenShortcuts}
             title="Keyboard shortcuts (?)"
-            className="hover:text-theme-text p-1.5 rounded hover:bg-theme-card transition-colors hidden sm:flex items-center gap-1"
+            className="[@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] justify-center hover:text-theme-text p-1.5 rounded hover:bg-theme-card transition-colors hidden sm:flex items-center gap-1"
           >
             <Keyboard className="w-3.5 h-3.5" />
             <span>KEYS</span>

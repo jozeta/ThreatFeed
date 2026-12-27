@@ -746,9 +746,9 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="font-mono text-[11px] text-theme-text-muted hover:underline hover:text-theme-text inline-flex items-center gap-1 truncate max-w-md mt-0.5"
+                          className="font-mono text-[11px] text-theme-text-muted hover:underline hover:text-theme-text tap-44-hit inline-flex items-center gap-1 min-w-0 max-w-full md:max-w-md mt-0.5"
                         >
-                          <span className="truncate">{feed.url}</span>
+                          <span className="min-w-0 truncate">{feed.url}</span>
                           <ExternalLink className="w-2.5 h-2.5 flex-shrink-0" />
                         </a>
                       </div>
@@ -929,7 +929,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                                     href={article.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="font-serif font-semibold text-xs sm:text-sm text-theme-text hover:text-theme-accent hover:underline flex items-start gap-1.5 leading-snug"
+                                    className="tap-44-hit font-serif font-semibold text-xs sm:text-sm text-theme-text hover:text-theme-accent hover:underline flex items-start gap-1.5 leading-snug"
                                   >
                                     <span className="text-theme-text-muted font-mono text-[11px] flex-shrink-0 mt-0.5">
                                       {idx + 1}.
@@ -992,9 +992,9 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                     href={debugFeed.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono text-xs text-theme-text-muted hover:underline flex items-center gap-1 mt-0.5 truncate max-w-md"
+                    className="font-mono text-xs text-theme-text-muted hover:underline tap-44-hit flex items-center gap-1 mt-0.5 min-w-0 max-w-md"
                   >
-                    <span>{debugFeed.url}</span>
+                    <span className="min-w-0 truncate">{debugFeed.url}</span>
                     <ExternalLink className="w-3 h-3 flex-shrink-0" />
                   </a>
                 </div>

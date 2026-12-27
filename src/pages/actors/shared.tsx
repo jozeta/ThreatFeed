@@ -72,7 +72,7 @@ export const Coverage: React.FC<{ articles: Article[]; onOpenArticle: OpenArticl
       <ul>
         {articles.slice(0, 12).map((a) => (
           <li key={a.id} className="lift -mx-2 px-2 py-1 rounded">
-            <button onClick={() => onOpenArticle(a, articles.slice(0, 12))} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
+            <button onClick={() => onOpenArticle(a, articles.slice(0, 12))} className="tap-44-hit text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
             <p className="text-[11px] font-mono text-theme-text-muted">{a.sourceName} · {formatRelativeTime(a.publishedAt)}</p>
           </li>
         ))}

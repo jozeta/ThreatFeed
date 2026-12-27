@@ -266,7 +266,7 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
 
       <p className="text-[11px] font-serif text-theme-text-muted">
         {structured
-          ? <>Leak-site data from <a href="https://www.ransomware.live" target="_blank" rel="noopener noreferrer" className="underline">Ransomware.live</a>, refreshed with the site snapshot. Links go to Ransomware.live, never to the leak sites themselves.</>
+          ? <>Leak-site data from <a href="https://www.ransomware.live" target="_blank" rel="noopener noreferrer" className="tap-44-hit underline">Ransomware.live</a>, refreshed with the site snapshot. Links go to Ransomware.live, never to the leak sites themselves.</>
           : 'Showing victims parsed from the Ransomware.live RSS feed (country and sector are best-effort). The full dataset arrives with the server snapshot.'}
       </p>
 

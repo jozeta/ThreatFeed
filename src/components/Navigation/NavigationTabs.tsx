@@ -154,7 +154,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
                   title={tab.label}
                   aria-label={tab.badge !== undefined ? `${tab.label} (${tab.badge})` : tab.label}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`press px-3 py-2.5 font-mono text-xs font-semibold tracking-wider uppercase transition-colors relative flex items-center gap-1.5 border-b-2 whitespace-nowrap flex-shrink-0 ${
+                  className={`press min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 [@media(pointer:coarse)]:min-w-[44px] [@media(pointer:coarse)]:justify-center px-3 py-2.5 font-mono text-xs font-semibold tracking-wider uppercase transition-colors relative flex items-center gap-1.5 border-b-2 whitespace-nowrap flex-shrink-0 ${
                     isActive
                       ? 'border-transparent text-theme-accent'
                       : 'border-transparent text-theme-text-muted hover:text-theme-text hover:border-theme-border'
@@ -322,7 +322,7 @@ const MobileNavButton: React.FC<{
   <button
     onClick={onClick}
     aria-expanded={ariaExpanded}
-    className={`press flex flex-col items-center justify-center p-1 relative flex-1 min-w-0 ${active ? 'text-theme-accent' : 'text-theme-text-muted'}`}
+    className={`press min-h-[44px] flex flex-col items-center justify-center p-1 relative flex-1 min-w-0 ${active ? 'text-theme-accent' : 'text-theme-text-muted'}`}
   >
     <div className="relative">
       {icon}

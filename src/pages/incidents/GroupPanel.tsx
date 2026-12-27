@@ -128,7 +128,7 @@ export const GroupPanel: React.FC<GroupPanelProps> = ({ group, victims, profile,
           <ul>
             {news.map((a) => (
               <li key={a.id} className="lift -mx-2 px-2 py-1 rounded">
-                <button onClick={() => onOpenArticle(a, news)} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
+                <button onClick={() => onOpenArticle(a, news)} className="tap-44-hit text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
                 <p className="text-[11px] font-mono text-theme-text-muted">{a.sourceName} · {formatRelativeTime(a.publishedAt)}</p>
               </li>
             ))}
