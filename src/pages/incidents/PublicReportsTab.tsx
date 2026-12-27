@@ -108,7 +108,7 @@ export const PublicReportsTab: React.FC<{ attacks: PublicAttack[] }> = ({ attack
                     Source ({new URL(a.sourceUrl).hostname.replace(/^www\./, '')}) <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
-                {a.link && <a href={a.link} target="_blank" rel="noopener noreferrer" className="tap-44-hit text-theme-text-muted hover:underline inline-flex items-center gap-1">Ransomware.live <ExternalLink className="tap-44-hit w-3 h-3" /></a>}
+                {a.link && <a href={a.link} target="_blank" rel="noopener noreferrer" className="tap-44 text-theme-text-muted hover:underline inline-flex items-center gap-1">Ransomware.live <ExternalLink className="w-3 h-3" /></a>}
               </div>
             </li>
           ))}
@@ -117,7 +117,7 @@ export const PublicReportsTab: React.FC<{ attacks: PublicAttack[] }> = ({ attack
         </ul>
       </div>
       <p className="text-[11px] font-serif text-theme-text-muted">
-        Attacks reported in the press or in official breach notifications, collected by <a href="https://www.ransomware.live" target="_blank" rel="noopener noreferrer" className="tap-44-hit underline">Ransomware.live</a>.
+        Attacks reported in the press or in official breach notifications, collected by <a href="https://www.ransomware.live" target="_blank" rel="noopener noreferrer" className="tap-44 underline">Ransomware.live</a>.
         Leak-site victims that match one get a "reported" badge on the victims tab.
       </p>
     </div>

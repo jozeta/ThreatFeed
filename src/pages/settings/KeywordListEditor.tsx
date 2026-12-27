@@ -30,7 +30,7 @@ export const KeywordListEditor: React.FC<KeywordListEditorProps> = ({ label, key
         {keywords.map((kw) => (
           <span key={kw} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-bold border ${chipClassName}`}>
             <span>{kw}</span>
-            <button type="button" onClick={() => onChange(keywords.filter((k) => k !== kw))} className="tap-44-hit hover:text-rose-500 rounded p-0.5" title={`Remove ${kw}`}>
+            <button type="button" onClick={() => onChange(keywords.filter((k) => k !== kw))} className="tap-44 hover:text-rose-500 rounded p-0.5" title={`Remove ${kw}`}>
               <X className="w-3 h-3" />
             </button>
           </span>

@@ -62,7 +62,7 @@ export const VulnVendorSettings: React.FC = () => {
                 <span key={v} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-500/30">
                   <span>{v}</span>
                   <span className="font-normal opacity-70">{n}</span>
-                  <button type="button" onClick={() => hide(v)} className="tap-44-hit hover:text-theme-text rounded p-0.5" title={`Hide ${v} on the Vulns page`} aria-label={`Hide ${v}`}>
+                  <button type="button" onClick={() => hide(v)} className="tap-44 hover:text-theme-text rounded p-0.5" title={`Hide ${v} on the Vulns page`} aria-label={`Hide ${v}`}>
                     <X className="w-3 h-3" />
                   </button>
                 </span>
@@ -88,7 +88,7 @@ export const VulnVendorSettings: React.FC = () => {
                     <span key={v} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono bg-theme-card text-theme-text-muted border border-theme-border">
                       <span>{v}</span>
                       <span className="opacity-70">{n}</span>
-                      <button type="button" onClick={() => restore(v)} className="tap-44-hit hover:text-theme-accent rounded p-0.5" title={`Show ${v} on the Vulns page`} aria-label={`Show ${v}`}>
+                      <button type="button" onClick={() => restore(v)} className="tap-44 hover:text-theme-accent rounded p-0.5" title={`Show ${v} on the Vulns page`} aria-label={`Show ${v}`}>
                         <Plus className="w-3 h-3" />
                       </button>
                     </span>

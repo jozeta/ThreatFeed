@@ -65,7 +65,7 @@ export const CREDITS = {
 export const Credits: React.FC<{ items: (keyof typeof CREDITS)[]; updated?: string }> = ({ items, updated }) => (
   <p className="pt-4 border-t border-theme-border text-[11px] font-mono text-theme-text-muted flex flex-wrap gap-x-3 gap-y-1">
     {items.map((k) => (
-      <a key={k} href={CREDITS[k].href} target="_blank" rel="noopener noreferrer" className="tap-44-hit hover:text-theme-accent hover:underline">{CREDITS[k].text}</a>
+      <a key={k} href={CREDITS[k].href} target="_blank" rel="noopener noreferrer" className="tap-44 hover:text-theme-accent hover:underline">{CREDITS[k].text}</a>
     ))}
     {updated && <span>· fetched {formatRelativeTime(updated)}</span>}
   </p>

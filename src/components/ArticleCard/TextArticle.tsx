@@ -83,7 +83,7 @@ export const TextArticle: React.FC<TextArticleProps> = ({
       )}
 
       {!compact && <div className="mt-auto flex items-center justify-between gap-2 max-sm:flex-wrap [@media(pointer:coarse)]:flex-wrap">
-        <div className="flex items-center gap-1 overflow-hidden [@media(pointer:coarse)]:py-3.5 [@media(pointer:coarse)]:-my-3.5">
+        <div className="flex items-center gap-1 overflow-hidden">
           {article.tags.slice(0, 2).map((tag) => (
             <TagChip
               key={tag}

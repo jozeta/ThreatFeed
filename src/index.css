@@ -74,6 +74,9 @@
   margin-bottom: 1.5rem !important;
   gap: 1rem !important;
 }
+.spacing-mode-compact .list-row {
+  padding-block: 0.375rem;
+}
 .spacing-mode-compact article:not(.tv-tile, .list-row) {
   padding-bottom: 0.75rem !important;
   margin-bottom: 0.75rem !important;
@@ -83,6 +86,9 @@
   margin-bottom: 2.75rem !important;
   gap: 2rem !important;
 }
+.spacing-mode-comfortable .list-row {
+  padding-block: 0.75rem;
+}
 .spacing-mode-comfortable article:not(.tv-tile, .list-row) {
   padding-bottom: 1.25rem !important;
   margin-bottom: 1.25rem !important;
@@ -91,6 +97,9 @@
 .spacing-mode-spacious .newspaper-row {
   margin-bottom: 4rem !important;
   gap: 2.75rem !important;
+}
+.spacing-mode-spacious .list-row {
+  padding-block: 1.25rem;
 }
 .spacing-mode-spacious article:not(.tv-tile, .list-row) {
   padding-bottom: 2rem !important;
@@ -170,18 +179,26 @@ body {
       align-items: center;
       justify-content: center;
     }
-    /* Chips and links that would look wrong grown to 44 px: the look stays, an unseen box around it takes the tap */
+    /* Text-like controls (headlines, links with their own layout): 44 px tall, laid out as before */
+    .tap-44-tall {
+      min-height: 44px;
+    }
+    /* Chips that would look wrong grown to 44 px: the look stays, and an unseen box takes the tap. The box is the
+       chip plus the margin it reserves for it (18 + 2 x 14 = 46, 2 less with a border), so it can't lie over the text
+       or control next to the chip, whatever row the chip is in */
     :where(.tap-44-hit) {
       position: relative;
+      display: inline-block;
+    }
+    .tap-44-hit {
+      min-width: 44px;
+      min-height: 18px;
+      margin-block: 14px;
     }
     .tap-44-hit::after {
       content: '';
       position: absolute;
-      top: 50%;
-      left: 50%;
-      width: max(100%, 44px);
-      height: max(100%, 44px);
-      transform: translate(-50%, -50%);
+      inset: -14px 0;
     }
   }
 }
@@ -193,11 +210,7 @@ body {
   }
 }
 
-/* A scrolling row that fades out on the side it continues past (data-fade from useOverflowFade); the padding keeps
-   a tab scrolled into view clear of the fade */
-.fade-overflow-x {
-  scroll-padding-inline: 2rem;
-}
+/* A scrolling row that fades out on the side it continues past (data-fade from useOverflowFade) */
 .fade-overflow-x[data-fade='end'] {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);

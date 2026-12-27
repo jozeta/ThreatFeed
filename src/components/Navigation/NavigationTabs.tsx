@@ -109,9 +109,17 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
   const moreBadge = mobileMore.reduce((sum, t) => sum + (t.badge ?? 0), 0);
   const [moreOpen, setMoreOpen] = useState(false);
   const ink = useTabInk(activeTab);
-  // The row can be narrower than its tabs: keep the active one in view
+  // The row can be narrower than its tabs: keep the active one in view. Only the row scrolls (scrollIntoView would
+  // move the page too, when a count changes while it is scrolled), and only when the tab is out of view
   useEffect(() => {
-    ink.listRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
+    const row = ink.listRef.current;
+    const tab = row?.querySelector('[aria-current="page"]');
+    if (!row || !tab) return;
+    const view = row.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
+    const fade = 32; // the edge fade's width
+    if (box.left < view.left) row.scrollLeft = Math.max(0, row.scrollLeft - (view.left - box.left) - fade);
+    else if (box.right > view.right) row.scrollLeft += box.right - view.right + fade;
   }, [activeTab, unreadCount, feedNewCount, bookmarkedCount, ink.listRef]); // the badges widen the tabs
   useOverflowFade(ink.listRef, `${activeTab} ${unreadCount} ${feedNewCount} ${bookmarkedCount}`);
   useEffect(() => {

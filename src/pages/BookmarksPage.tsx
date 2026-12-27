@@ -263,12 +263,12 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search saved articles, notes, or CVEs..."
-                className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full pl-9 pr-8 py-2 text-xs font-mono bg-theme-card border border-theme-border rounded-md text-theme-text focus:outline-none focus:border-theme-accent"
+                className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full pl-9 pr-8 max-sm:pr-14 [@media(pointer:coarse)]:pr-14 py-2 text-xs font-mono bg-theme-card border border-theme-border rounded-md text-theme-text focus:outline-none focus:border-theme-accent"
               />
               {search && (
                 <button
                   onClick={() => setSearch('')}
-                  className="tap-44-hit absolute right-2.5 top-1/2 -translate-y-1/2 text-theme-text-muted hover:text-theme-text"
+                  className="tap-44 absolute right-2.5 top-1/2 -translate-y-1/2 text-theme-text-muted hover:text-theme-text"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>

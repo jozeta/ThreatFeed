@@ -109,7 +109,7 @@ export const ThumbnailArticle: React.FC<ThumbnailArticleProps> = ({
       <div className="flex flex-col flex-grow min-w-0 justify-between">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-            <div className="flex flex-wrap items-center gap-1.5 truncate [@media(pointer:coarse)]:py-3 [@media(pointer:coarse)]:-mt-3 [@media(pointer:coarse)]:-mb-3">
+            <div className="flex flex-wrap items-center gap-1.5 truncate">
               <SeverityBadge severity={article.severity} />
               <StackBadge article={article} />
               {watchlistMatch.matched && (
@@ -149,7 +149,7 @@ export const ThumbnailArticle: React.FC<ThumbnailArticleProps> = ({
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1 border-t border-theme-border/40 max-sm:flex-wrap [@media(pointer:coarse)]:flex-wrap">
-          <div className="flex items-center gap-1 overflow-hidden [@media(pointer:coarse)]:py-3.5 [@media(pointer:coarse)]:-my-3.5">
+          <div className="flex items-center gap-1 overflow-hidden">
             {article.tags.slice(0, 3).map((tag) => (
               <TagChip
                 key={tag}

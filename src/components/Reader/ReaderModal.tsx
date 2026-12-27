@@ -596,14 +596,14 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                   />
                   <button
                     type="submit"
-                    className="tap-44-hit font-mono text-xs px-2 py-0.5 bg-theme-accent text-on-accent rounded font-bold"
+                    className="tap-44 font-mono text-xs px-2 py-0.5 bg-theme-accent text-on-accent rounded font-bold"
                   >
                     Add
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowAddTag(false)}
-                    className="tap-44-hit text-theme-text-muted hover:text-theme-text text-xs px-1"
+                    className="tap-44 text-theme-text-muted hover:text-theme-text text-xs px-1"
                   >
                     ×
                   </button>
@@ -630,7 +630,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               {!isEditingNotes && (
                 <button
                   onClick={() => setIsEditingNotes(true)}
-                  className="tap-44-hit text-xs font-mono text-theme-accent hover:underline flex items-center gap-1"
+                  className="tap-44 !justify-start text-xs font-mono text-theme-accent hover:underline flex items-center gap-1"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{article.bookmarkNotes ? 'Edit Notes' : 'Add Note'}</span>
@@ -689,7 +689,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
             href={article.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="tap-44-hit text-theme-accent hover:underline flex items-center gap-1 font-semibold"
+            className="tap-44 text-theme-accent hover:underline flex items-center gap-1 font-semibold"
           >
             <span>{article.sourceName}</span>
             <ExternalLink className="w-3 h-3" />

@@ -77,14 +77,14 @@ export const GroupIntelSection: React.FC<{ intel?: GroupIntel }> = ({ intel }) =
           <div className="space-y-1">
             {intel.ttps.map((t) => (
               <details key={`${t.id}-${t.name}`} className="group rounded border border-theme-border/60">
-                <summary className="tap-44 !flex !justify-between cursor-pointer px-2 py-1.5 text-xs font-mono text-theme-text flex items-center justify-between">
+                <summary className="tap-44-tall cursor-pointer px-2 py-1.5 text-xs font-mono text-theme-text flex items-center justify-between">
                   <span>{t.name} {t.id && <span className="text-theme-text-muted">{t.id}</span>}</span>
                   <span className="text-theme-text-muted">{t.techniques.length}</span>
                 </summary>
                 <ul className="px-2 pb-2 space-y-1.5">
                   {t.techniques.map((x) => (
                     <li key={x.id + x.name} className="text-xs">
-                      <a href={`https://attack.mitre.org/techniques/${x.id.replace('.', '/')}/`} target="_blank" rel="noopener noreferrer" className="tap-44-hit font-mono text-theme-accent hover:underline">{x.id}</a>{' '}
+                      <a href={`https://attack.mitre.org/techniques/${x.id.replace('.', '/')}/`} target="_blank" rel="noopener noreferrer" className="tap-44 font-mono text-theme-accent hover:underline">{x.id}</a>{' '}
                       <span className="font-mono text-theme-text">{x.name}</span>
                       {x.details && <p className="font-serif text-theme-text-muted leading-snug">{x.details}</p>}
                     </li>
@@ -122,7 +122,7 @@ export const GroupIntelSection: React.FC<{ intel?: GroupIntel }> = ({ intel }) =
           {intel.attack.software.length > 0 && <p className="text-xs font-mono text-theme-text-muted mt-1">Software: {intel.attack.software.join(', ')}</p>}
           {intel.attack.techniques.length > 0 && (
             <details className="mt-2">
-              <summary className="tap-44 !flex !justify-start cursor-pointer text-xs font-mono text-theme-text">{intel.attack.techniques.length} techniques in ATT&CK</summary>
+              <summary className="max-sm:py-3.5 [@media(pointer:coarse)]:py-3.5 cursor-pointer text-xs font-mono text-theme-text">{intel.attack.techniques.length} techniques in ATT&CK</summary>
               <ul className="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 text-[11px] font-mono">
                 {intel.attack.techniques.map((t) => (
                   <li key={t.id}><span className="text-theme-accent">{t.id}</span> <span className="text-theme-text">{t.name}</span></li>

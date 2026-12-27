@@ -71,16 +71,29 @@ const TOUCH_HEIGHT = ['min-h-[44px]', 'sm:[@media(pointer:fine)]:min-h-0'];
 const buttonsWith = (host: Element, text: RegExp) => [...host.querySelectorAll('button')].filter((b) => text.test(b.textContent!));
 
 describe('header navigation between 640 and 1024 px', () => {
-  it('scrolls the active tab into view, again when the tab changes', async () => {
-    const scrolled: string[] = [];
-    Element.prototype.scrollIntoView = function (this: Element, options?: boolean | ScrollIntoViewOptions) {
-      expect(options).toEqual({ inline: 'nearest', block: 'nearest' });
-      scrolled.push(this.getAttribute('title') ?? '');
-    };
-    await render(<NavigationTabs activeTab="vulnerabilities" onSelectTab={() => {}} />);
-    expect(scrolled).toEqual(['Vulns']);
-    await act(async () => root!.render(<NavigationTabs activeTab="bookmarks" onSelectTab={() => {}} />));
-    expect(scrolled).toEqual(['Vulns', 'Saved']);
+  it('scrolls only the tab row, and only when the active tab is out of view', async () => {
+    const intoView = vi.fn();
+    Element.prototype.scrollIntoView = intoView; // would scroll the window too
+    const lefts: Record<string, number> = { Newspaper: 0, Vulns: 420, Saved: 500 };
+    let row: HTMLElement | null = null;
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const tab = lefts[this.getAttribute('title') ?? ''];
+      const left = tab === undefined ? 0 : tab - (row?.scrollLeft ?? 0);
+      const width = tab === undefined ? 300 : 80;
+      return { left, right: left + width, width, top: 0, bottom: 40, height: 40, x: left, y: 0, toJSON: () => ({}) };
+    });
+    const host = await render(<NavigationTabs activeTab="newspaper" onSelectTab={() => {}} />);
+    row = host.querySelector<HTMLElement>('.fade-overflow-x')!;
+    const show = (tab: 'newspaper' | 'vulnerabilities' | 'bookmarks') => act(async () => root!.render(<NavigationTabs activeTab={tab} onSelectTab={() => {}} />));
+    expect(row.scrollLeft).toBe(0);
+    await show('vulnerabilities'); // 420–500 in a 300 px row
+    expect(row.scrollLeft).toBe(232); // 200 past the edge, plus the fade's 32
+    await show('bookmarks');
+    expect(row.scrollLeft).toBe(312);
+    await show('newspaper');
+    expect(row.scrollLeft).toBe(0);
+    expect(intoView).not.toHaveBeenCalled();
+    rect.mockRestore();
     delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 
@@ -124,7 +137,8 @@ describe('44 px touch targets', () => {
     </>);
     const small = [...host.querySelectorAll('button')].filter((b) => b.textContent !== 'Add');
     expect(small).toHaveLength(4);
-    has(small, 'tap-44-hit');
+    has(small.slice(0, 3), 'tap-44-hit');
+    has(small.slice(3), 'tap-44'); // a remove button is a real box: an unseen one would reach the next row's chip
   });
 
   it('a truncated tag chip clips its label, not its hit area', async () => {
@@ -132,6 +146,13 @@ describe('44 px touch targets', () => {
     const chip = host.querySelector('.tag-chip')!;
     expect(chip.classList.contains('truncate')).toBe(false);
     has([chip.firstElementChild!], 'truncate');
+  });
+
+  it('nothing around the list category chip clips its hit area', async () => {
+    const host = await render(<ListArticle article={article} onOpen={() => {}} />);
+    for (let el = host.querySelector('.tag-chip')!.parentElement!; el.tagName !== 'ARTICLE'; el = el.parentElement!) {
+      expect(el.className).not.toMatch(/(^| )(truncate|overflow-hidden)( |$)/);
+    }
   });
 
   it('Sources page actions', async () => {
@@ -237,7 +258,7 @@ describe('headlines and footnote links keep their look with a 44 px hit area', (
     for (const page of [<SourcesPage onSelectFeed={() => {}} />, <FeedHealthPage onOpenSettings={() => {}} />]) {
       const host = await render(page);
       const link = host.querySelector('a[href="https://example.com/rss"]')!;
-      has([link], 'tap-44-hit');
+      has([link], 'tap-44-tall');
       expect(link.classList.contains('truncate')).toBe(false);
       expect(link.querySelector('.truncate')).not.toBeNull();
       act(() => root!.unmount());
@@ -256,11 +277,10 @@ describe('the last small controls from the touch sweep', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('icon buttons inside Settings chips stay small, with a 44 px hit area', async () => {
+  it('icon buttons inside Settings chips are real 44 px boxes', async () => {
     const host = await render(<SettingsPage />);
     const icons = [...host.querySelectorAll('button[title^="Remove "][title$="from watchlist"], button[title^="Delete folder"]')];
-    has(icons, 'tap-44-hit');
-    for (const b of icons) expect(b.classList.contains('min-h-[44px]')).toBe(false);
+    has(icons, 'tap-44');
     has(host.querySelectorAll('button[title^="Section is"]'), 'tap-44');
     for (const label of [...host.querySelectorAll('input[type="checkbox"]:not(.sr-only)')].map((i) => i.closest('label'))) {
       if (label) has([label], 'min-h-[44px]');
@@ -286,5 +306,39 @@ describe('filter panel and reader', () => {
 
   it('removes an active filter with a real button, not a bare icon', () => {
     expect(sources['../components/FilterBar/FilterBar.tsx']).not.toMatch(/<X [^>]*onClick/);
+  });
+});
+
+describe('an unseen hit box never reaches past its own place', () => {
+  const sources = import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  const app = Object.entries(sources).filter(([file]) => !file.includes('.test.'));
+  const lines = app.flatMap(([file, text]) => text.split('\n').map((line) => `${file}: ${line.trim()}`));
+
+  it('is used only on chips, which reserve room for it: never on text or on a positioned button', () => {
+    const offenders = lines.filter((l) => l.includes('tap-44-hit') && (!/rounded|\$\{tag\}|tag-chip/.test(l) || /\babsolute\b|font-serif|underline/.test(l.replace('hover:underline', ''))));
+    expect(offenders).toEqual([]);
+  });
+
+  it('chip rows need no padding tricks', () => {
+    expect(lines.filter((l) => /pointer:coarse\)\]:-m[ytb]-/.test(l))).toEqual([]);
+  });
+
+  it('puts tap-44 on controls, never on the icon inside one', () => {
+    const icons = app.flatMap(([file, text]) => (text.match(/<(Copy|Check|X|Plus|Trash2|ExternalLink|Star|Folder|Bell|BellOff|RefreshCw)\b[^>]*\btap-44[^>]*>/g) ?? []).map((m) => `${file}: ${m}`));
+    expect(icons).toEqual([]);
+  });
+
+  it('leaves the disclosure marker of a summary alone', () => {
+    const forced = lines.filter((l) => /<summary [^>]*(tap-44(?![-\w])|!flex|!block)/.test(l));
+    expect(forced).toEqual([]);
+  });
+
+  it('keeps a mouse-desktop ellipsis: a truncating span inside a button is a block', () => {
+    expect(lines.filter((l) => /<button .*><span className="truncate">/.test(l))).toEqual([]);
+  });
+
+  it('the saved search field keeps its text clear of the 44 px clear button', () => {
+    const page = sources['../pages/BookmarksPage.tsx'];
+    expect(page).toMatch(/\[@media\(pointer:coarse\)\]:pr-14/);
   });
 });

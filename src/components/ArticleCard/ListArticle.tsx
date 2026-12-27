@@ -76,7 +76,7 @@ export const ListArticle: React.FC<ListArticleProps> = ({
         </div>
 
         {/* Source & Category */}
-        <div className="hidden md:flex items-center gap-2 text-xs font-mono text-theme-text-muted flex-shrink-0 max-w-[200px] truncate max-lg:order-2">
+        <div className="hidden md:flex items-center gap-2 text-xs font-mono text-theme-text-muted flex-shrink-0 max-w-[200px] min-w-0 whitespace-nowrap max-lg:order-2">
           <span className="text-theme-accent truncate">{article.sourceName}</span>
           <span className="text-theme-border">·</span>
           {article.categories[0]

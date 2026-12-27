@@ -97,7 +97,7 @@ export const FeatureArticle: React.FC<FeatureArticleProps> = ({
         )}
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex flex-wrap items-center gap-1 overflow-hidden [@media(pointer:coarse)]:py-3.5 [@media(pointer:coarse)]:-my-3.5">
+          <div className="flex flex-wrap items-center gap-1 overflow-hidden">
             {article.tags.slice(0, 2).map((tag) => (
               <TagChip
                 key={tag}

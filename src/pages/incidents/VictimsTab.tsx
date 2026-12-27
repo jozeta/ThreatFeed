@@ -203,7 +203,7 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
               <ul className="space-y-1 text-xs font-mono">
                 {newGroups.slice(0, 8).map((g) => (
                   <li key={g.key} className="flex items-center gap-2">
-                    <button onClick={() => setOpenGroup(g.key)} className="tap-44 !justify-start min-w-0 text-rose-500 font-bold hover:underline"><span className="truncate">{groupDisplayName(g.name)}</span></button>
+                    <button onClick={() => setOpenGroup(g.key)} className="tap-44 !justify-start min-w-0 truncate text-rose-500 font-bold hover:underline"><span className="block truncate">{groupDisplayName(g.name)}</span></button>
                     <span className="text-theme-text-muted ml-auto whitespace-nowrap">since {g.firstSeen}</span>
                   </li>
                 ))}
@@ -216,7 +216,7 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
               <ul className="space-y-1 text-xs font-mono">
                 {quietGroups.slice(0, 8).map((g) => (
                   <li key={g.key} className="flex items-center gap-2">
-                    <button onClick={() => setOpenGroup(g.key)} className="tap-44 !justify-start min-w-0 text-theme-text hover:underline"><span className="truncate">{groupDisplayName(g.key)}</span></button>
+                    <button onClick={() => setOpenGroup(g.key)} className="tap-44 !justify-start min-w-0 truncate text-theme-text hover:underline"><span className="block truncate">{groupDisplayName(g.key)}</span></button>
                     <span className="text-theme-text-muted ml-auto whitespace-nowrap">{g.count} earlier, none in 30d</span>
                   </li>
                 ))}
@@ -266,7 +266,7 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
 
       <p className="text-[11px] font-serif text-theme-text-muted">
         {structured
-          ? <>Leak-site data from <a href="https://www.ransomware.live" target="_blank" rel="noopener noreferrer" className="tap-44-hit underline">Ransomware.live</a>, refreshed with the site snapshot. Links go to Ransomware.live, never to the leak sites themselves.</>
+          ? <>Leak-site data from <a href="https://www.ransomware.live" target="_blank" rel="noopener noreferrer" className="tap-44 underline">Ransomware.live</a>, refreshed with the site snapshot. Links go to Ransomware.live, never to the leak sites themselves.</>
           : 'Showing victims parsed from the Ransomware.live RSS feed (country and sector are best-effort). The full dataset arrives with the server snapshot.'}
       </p>
 

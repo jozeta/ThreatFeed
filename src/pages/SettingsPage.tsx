@@ -901,7 +901,7 @@ export const SettingsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleRemoveKeyword(kw)}
-                  className="tap-44-hit hover:text-rose-500 rounded p-0.5"
+                  className="tap-44 hover:text-rose-500 rounded p-0.5"
                   title={`Remove ${kw} from watchlist`}
                 >
                   <X className="w-3 h-3" />
@@ -1144,7 +1144,7 @@ export const SettingsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleRemoveFolder(folder)}
-                    className="tap-44-hit hover:text-rose-500 rounded p-0.5 ml-1"
+                    className="tap-44 hover:text-rose-500 rounded p-0.5 ml-1"
                     title={`Delete folder "${folder}"`}
                   >
                     <X className="w-3 h-3" />
