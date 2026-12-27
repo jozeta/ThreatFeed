@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import type { KevEntry, KevRemovedData } from '../../types';
 import { localDayKey } from '../../utils/date';
-import { CveButton } from './shared';
 
 interface KevChangeStripProps {
   kev: readonly KevEntry[];
@@ -30,12 +29,16 @@ export const KevChangeStrip: React.FC<KevChangeStripProps> = ({ kev, removed, no
         ) : <><strong>−0</strong> removed</>}
       </p>
       {open && gone.length > 0 && (
-        <ul className="mt-2 space-y-1">
+        <ul className="mt-2">
           {gone.map((e) => (
-            <li key={e.cve} className="flex flex-wrap items-baseline gap-x-2">
-              <CveButton cve={e.cve} onOpen={onOpenCve} />
-              <span>{e.vendor} {e.product}</span>
-              <span className="text-theme-text-muted">removed {e.removedOn}</span>
+            <li key={e.cve}>
+              <button onClick={() => onOpenCve(e.cve)} className="tap-44 w-full flex flex-wrap items-center justify-start gap-x-1 py-0.5 text-left hover:underline">
+                <span className="font-bold text-theme-accent whitespace-nowrap">{e.cve}</span>
+                {' · '}
+                <span>{e.vendor} {e.product}</span>
+                {' · '}
+                <span className="text-theme-text-muted">removed {e.removedOn}</span>
+              </button>
             </li>
           ))}
         </ul>

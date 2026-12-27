@@ -34,7 +34,7 @@ interface CvePanelProps {
 /** Everything the app knows about one CVE: KEV entry, CVSS, EPSS, advisories and news coverage. */
 export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, signals = null, platforms = null, msrc = null, kevRemoved = null, news, watched, onToggleWatch, onOpenArticle, onClose }) => {
   const kev = vulns?.kev.find((k) => k.cve === cve);
-  const removedFromKev = kev ? undefined : kevRemoved?.removed.find((r) => r.cve === cve);
+  const removedFromKev = !vulns || kev ? undefined : kevRemoved?.removed.find((r) => r.cve === cve);
   const nvd = vulns?.notable.find((r) => r.id === cve);
   const advisories = vulns?.advisories.filter((a) => a.cve === cve) ?? [];
   const epss = kev?.epss ?? nvd?.epss ?? vulns?.epssTop.find((e) => e.cve === cve)?.epss;

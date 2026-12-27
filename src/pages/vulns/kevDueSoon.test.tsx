@@ -2,6 +2,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { localDayKey } from '../../utils/date';
 import type { KevEntry, KevRemovedData, VulnData } from '../../types';
 
 vi.mock('../../services/intelligence/cvss', async (actual) => ({ ...(await actual<object>()), fetchCveDescription: vi.fn(async () => null) }));
@@ -15,6 +16,7 @@ vi.mock('../../context/SettingsContext', async (importActual) => {
 const { KevDueSoon } = await import('./KevDueSoon');
 const { KevChangeStrip } = await import('./KevChangeStrip');
 const { CvePanel } = await import('./CvePanel');
+const { KevTab } = await import('./KevTab');
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -79,7 +81,10 @@ describe('KevChangeStrip', () => {
     expect(host.textContent).toContain('CVE-2026-0001');
     expect(host.textContent).toContain('removed 2026-12-21');
     expect(host.textContent).not.toContain('CVE-2026-0002');
-    act(() => [...host.querySelectorAll('button')].find((b) => b.textContent === 'CVE-2026-0001')!.click());
+    const row = [...host.querySelectorAll('button')].find((b) => b.textContent!.startsWith('CVE-2026-0001'))!;
+    expect(row.textContent).toBe('CVE-2026-0001 · Acme Widget · removed 2026-12-21');
+    expect(row.classList.contains('tap-44')).toBe(true);
+    act(() => row.click());
     expect(onOpen).toHaveBeenCalledWith('CVE-2026-0001');
   });
 
@@ -95,14 +100,39 @@ describe('CvePanel', () => {
     <CvePanel cve="CVE-2026-0002" vulns={vulns} kevRemoved={removed} news={[]} watched={false} onToggleWatch={() => {}} onOpenArticle={() => {}} onClose={() => {}} />
   );
 
+  const loaded = (kev: KevEntry[]) => ({ kev, notable: [], advisories: [], epssTop: [] }) as unknown as VulnData;
+
   it('notes when a CVE was removed from KEV', async () => {
-    await render(panel(null));
+    await render(panel(loaded([])));
     expect(document.body.textContent).toContain('Removed from KEV on 2026-12-20');
   });
 
+  it('says nothing about removal until the catalog has loaded', async () => {
+    await render(panel(null));
+    expect(document.body.textContent).not.toContain('Removed from KEV');
+  });
+
   it('shows the KEV facts, not the note, while the CVE is in the catalog', async () => {
-    await render(panel({ kev: [{ ...entry('CVE-2026-0002', '2027-01-01') }], notable: [], advisories: [], epssTop: [] } as unknown as VulnData));
+    await render(panel(loaded([entry('CVE-2026-0002', '2027-01-01')])));
     expect(document.body.textContent).toContain('Added to KEV');
     expect(document.body.textContent).not.toContain('Removed from KEV');
+  });
+});
+
+describe('KevTab removed list', () => {
+  afterEach(() => { window.location.hash = ''; });
+
+  it.each(['kevVendor=Acme', 'q=acme'])('applies the %s filter to removed entries', async (filter) => {
+    window.location.hash = `#/vulns/kev?${filter}`;
+    const today = localDayKey(Date.now());
+    const gone = (cve: string, vendor: string) => ({ cve, vendor, product: 'Widget', name: 'gone', dateAdded: today, removedOn: today });
+    const host = await render(
+      <KevTab kev={[]} kevRemoved={{ version: 1, generatedAt: '', removed: [gone('CVE-2026-0001', 'Acme'), gone('CVE-2026-0002', 'Globex')] }}
+        hiddenVendorCount={0} news={new Map()} exploits={{}} cweNames={{}} stackKeywords={[]} onOpenCve={() => {}} />
+    );
+    const toggle = [...host.querySelectorAll('button')].find((b) => b.textContent === '−1 removed')!;
+    act(() => toggle.click());
+    expect(host.textContent).toContain('CVE-2026-0001');
+    expect(host.textContent).not.toContain('CVE-2026-0002');
   });
 });
