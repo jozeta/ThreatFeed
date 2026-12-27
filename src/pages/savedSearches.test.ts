@@ -87,6 +87,30 @@ describe('Saved searches in My Feed', () => {
     unmount();
   });
 
+  it('shows each match with its whole title above the source line', async () => {
+    settingsOver = { savedSearches: ['ransomware'], mutedKeywords: ['deal'] };
+    const { host, unmount } = await render(createElement(SavedSearchSection, { onOpenArticle: vi.fn() }));
+    const row = host.querySelector('article')!;
+    const title = row.querySelector('h3')!;
+    expect(title.textContent).toBe('Ransomware hits hospital');
+    expect(title.classList.contains('truncate')).toBe(false);
+    expect(row.classList.contains('flex-col')).toBe(true);
+    expect(row.classList.contains('lg:flex-row')).toBe(true);
+    expect(row.textContent).toContain('Source');
+    expect(row.className).toContain('border-theme-border');
+    expect(row.className).not.toContain('border-theme-border/60');
+    unmount();
+  });
+
+  it('forgets the opened times of searches that are no longer saved', async () => {
+    settingsOver = { savedSearches: ['ransomware'] };
+    stored = { removed: '2026-01-01T00:00:00.000Z' };
+    const { host, unmount } = await render(createElement(SavedSearchSection, { onOpenArticle: vi.fn() }));
+    await act(async () => { button(host, 'ransomware').click(); });
+    expect(Object.keys(stored as object)).toEqual(['ransomware']);
+    unmount();
+  });
+
   it('opens a search on the front page and marks it seen', async () => {
     settingsOver = { savedSearches: ['ransomware'] };
     const { host, unmount } = await render(createElement(SavedSearchSection, { onOpenArticle: vi.fn() }));

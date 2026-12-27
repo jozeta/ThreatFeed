@@ -54,14 +54,14 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
                     <button
                       onClick={() => { updateFilter('searchQuery', q); updateFilter('sortBy', 'relevance'); saved.markSeen(q); }}
                       aria-label={badge ? `${q}, ${badge} new` : undefined}
-                      className={`px-2 py-0.5 hover:text-theme-accent ${filters.searchQuery === q ? 'text-theme-accent font-bold' : 'text-theme-text'}`}
+                      className={`tap-44 px-2 py-0.5 hover:text-theme-accent ${filters.searchQuery === q ? 'text-theme-accent font-bold' : 'text-theme-text'}`}
                     >
                       {badge ? `${q} · ${badge}` : q}
                     </button>
                     <button
                       onClick={() => updateSettings({ savedSearches: settings.savedSearches.filter((s) => s !== q) })}
                       title={`Remove saved search "${q}"`}
-                      className="px-1 py-0.5 text-theme-text-muted hover:text-rose-500 border-l border-theme-border"
+                      className="tap-44 px-1 py-0.5 text-theme-text-muted hover:text-rose-500 border-l border-theme-border"
                     >
                       <X className="w-3 h-3" />
                     </button>

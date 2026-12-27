@@ -15,6 +15,7 @@ type Seen = Record<string, string>;
 export function useSavedSearchSeen(): { seen: Seen; loaded: boolean; markSeen: (q: string) => void } {
   const [seen, setSeen] = useState<Seen>({});
   const [loaded, setLoaded] = useState(false);
+  const { settings: { savedSearches } } = useSettings();
 
   useEffect(() => {
     let active = true;
@@ -29,9 +30,11 @@ export function useSavedSearchSeen(): { seen: Seen; loaded: boolean; markSeen: (
   const markSeen = useCallback((q: string) => {
     const at = new Date().toISOString();
     setSeen((current) => ({ ...current, [q]: at }));
-    updateStoredValue<Seen>(KEY, (stored) => ({ ...stored, [q]: at }))
+    // Times of searches that have since been removed are dropped here
+    const kept = (stored: Seen | null) => Object.entries(stored ?? {}).filter(([k]) => savedSearches.includes(k));
+    updateStoredValue<Seen>(KEY, (stored) => ({ ...Object.fromEntries(kept(stored)), [q]: at }))
       .catch((err) => console.error('Failed to save when a search was opened:', err));
-  }, []);
+  }, [savedSearches]);
 
   return { seen, loaded, markSeen };
 }
