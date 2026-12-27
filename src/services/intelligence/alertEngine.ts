@@ -499,6 +499,7 @@ const pct = (p: number) => `${(p * 100).toFixed(p >= 0.1 ? 0 : 1)}%`;
 function eventText(itemId: string, articles: Article[]): string {
   const [, event = ''] = itemId.split('#');
   if (event === 'kev') return 'added to CISA KEV';
+  if (event === 'kev-removed') return 'removed from CISA KEV';
   if (event.startsWith('epss:')) {
     const score = Number(event.slice(5));
     return Number.isNaN(score) ? 'EPSS jump' : `EPSS rose to ${pct(score)}`;

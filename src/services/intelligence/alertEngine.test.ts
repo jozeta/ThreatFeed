@@ -212,6 +212,8 @@ describe('runAlertCheck', () => {
       const gone = runAlertCheck(input({ rules: [watched], vulns: vulnData([]), kevRemoved: removed, epss: new Map([[CVE, 0.02]]), now: later(2 * HOUR) }, settings), missing.store);
       expect(ids(gone.notify)).toEqual([`${CVE}#kev-removed`]);
       expect(gone.notify[0].title).toBe(`${CVE}: removed from CISA KEV on 2026-12-20`);
+      const row = feedMatches(input({ rules: [watched], vulns: vulnData([]) }, settings), gone.store).find(m => m.itemId === `${CVE}#kev-removed`);
+      expect(row!.title).toBe(`${CVE}: removed from CISA KEV`);
       const repeat = runAlertCheck(input({ rules: [watched], vulns: vulnData([]), kevRemoved: removed, epss: new Map([[CVE, 0.02]]), now: later(3 * HOUR) }, settings), gone.store);
       expect(repeat.notify).toEqual([]);
     });
