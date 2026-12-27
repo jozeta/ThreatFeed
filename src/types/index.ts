@@ -539,3 +539,18 @@ export interface MyDevice {
   label: string; // the user's name for it, e.g. "Pixel 9" (also matched against end-of-support data)
   version: string; // Apple: OS version, e.g. "26.7.2" or "26.3.1 (a)"; Android: security patch level YYYY-MM-DD
 }
+
+/** A platform the zero-day ledger counts */
+export type ZeroDayPlatform = 'apple' | 'android' | 'chrome' | 'microsoft';
+
+export type ThreatLevelId = 'green' | 'yellow' | 'orange' | 'red';
+
+/** data/threat.json, computed by the snapshot job */
+export interface ThreatData {
+  version: 1;
+  generatedAt: string;
+  level: ThreatLevelId;
+  kev7d: number;
+  zeroDays7d: number;
+  recentZeroDays: { cve: string; platform: ZeroDayPlatform; date: string }[];
+}
