@@ -172,6 +172,11 @@ body {
   }
 }
 
+/* Phones: the icon buttons and the threat badge fill the status bar, so the edition name makes way once the badge is there */
+@media (max-width: 639px) {
+  .status-bar:has(.threat-badge) .status-edition { display: none; }
+}
+
 /* Subtle animations */
 @keyframes fadeIn {
   from {

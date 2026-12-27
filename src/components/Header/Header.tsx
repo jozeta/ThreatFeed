@@ -22,6 +22,7 @@ import { ActiveNavTab } from '../../types';
 import { NavigationTabs } from '../Navigation/NavigationTabs';
 import { ViewControls } from './ViewControls';
 import { NewSinceVisit } from './NewSinceVisit';
+import { ThreatStatus } from './ThreatBadge';
 
 // Roughly 10 cm of scrolling on a typical screen (96 CSS px per inch)
 const COLLAPSE_AFTER_PX = 380;
@@ -119,9 +120,9 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Editorial Top Status Bar */}
       <div className="border-b border-theme-border/50">
-        <div className="main-content-container mx-auto px-4 sm:px-6 lg:px-8 py-1.5 text-[11px] font-mono text-theme-text-muted flex items-center justify-between">
+        <div className="status-bar main-content-container relative mx-auto px-4 sm:px-6 lg:px-8 py-1.5 text-[11px] font-mono text-theme-text-muted flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="font-semibold tracking-wider text-theme-accent uppercase">
+            <span className="status-edition font-semibold tracking-wider text-theme-accent uppercase">
               DEFENSE EDITION
             </span>
             <span className="hidden sm:inline text-theme-border">|</span>
@@ -157,6 +158,9 @@ export const Header: React.FC<HeaderProps> = ({
             <Keyboard className="w-3.5 h-3.5" />
             <span>KEYS</span>
           </button>
+
+          {/* Threat level, with the numbers behind it */}
+          <ThreatStatus collapsed={collapsed} />
 
           {/* Refresh button (icon only) */}
           <button

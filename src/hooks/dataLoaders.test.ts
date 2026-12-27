@@ -137,12 +137,14 @@ describe('loadThreat', () => {
 describe('useThreat', () => {
   it('waits for an idle moment before fetching', async () => {
     let idle: (() => void) | undefined;
-    vi.stubGlobal('requestIdleCallback', (cb: () => void) => { idle = cb; return 7; });
+    const requestIdle = vi.fn((cb: () => void) => { idle = cb; return 7; });
+    vi.stubGlobal('requestIdleCallback', requestIdle);
     vi.stubGlobal('cancelIdleCallback', vi.fn());
     const fetchMock = respond(threat);
     vi.stubGlobal('fetch', fetchMock);
     const { result } = renderHook(() => useThreat());
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(requestIdle).toHaveBeenCalledWith(expect.any(Function), { timeout: 2000 }); // a busy page can't put it off for good
     act(() => idle?.());
     await waitFor(() => expect(result.current).toEqual(threat));
   });

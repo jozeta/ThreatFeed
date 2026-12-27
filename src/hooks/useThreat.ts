@@ -39,7 +39,7 @@ export function useThreat(): ThreatData | null {
       void loadThreat(snapshotGeneratedAt ?? undefined).then(d => { if (active) setData(d); });
     };
     const idle = typeof window.requestIdleCallback === 'function';
-    const handle = idle ? window.requestIdleCallback(load) : window.setTimeout(load, 0);
+    const handle = idle ? window.requestIdleCallback(load, { timeout: 2000 }) : window.setTimeout(load, 0);
     return () => {
       active = false;
       if (idle) window.cancelIdleCallback(handle);
