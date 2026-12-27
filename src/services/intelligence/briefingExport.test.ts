@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildBriefing, briefingToHtml, briefingToMarkdown } from './briefing';
+import { buildBriefing, buildWeeklyBriefing, briefingToHtml, briefingToMarkdown } from './briefing';
+import type { VulnData } from '../../types';
 import { article } from '../../test/fixtures';
 
 describe('briefingToHtml', () => {
@@ -28,5 +29,46 @@ describe('briefingToHtml', () => {
     const html = briefingToHtml(build({ url: 'javascript:alert(1)' }));
     expect(html).not.toContain('javascript:');
     expect(html).toContain('Article a');
+  });
+});
+
+describe('KEV deadlines and devices', () => {
+  const now = new Date(2026, 11, 27, 12).getTime();
+  const kev = (cve: string, dueDate: string) => ({ cve, vendor: 'V', product: 'P', name: 'N', dateAdded: '2026-12-20', dueDate, ransomware: false, cwes: [] });
+  const vulns = (entries: ReturnType<typeof kev>[]): VulnData => ({ updatedAt: '', kev: entries, nvd: null, notable: [], advisories: [], epssTop: [] });
+  const build = (entries: ReturnType<typeof kev>[]) => buildBriefing([], {}, [], [], 24, now, null, vulns(entries));
+
+  it('counts KEV entries due within a week or overdue, soonest first', () => {
+    expect(build([kev('CVE-2026-1', '2026-12-28')]).kevDue).toEqual({ count: 1, cves: ['CVE-2026-1'] });
+    const b = build([kev('CVE-2026-4', '2027-01-03'), kev('CVE-2026-3', '2026-12-28'), kev('CVE-2026-2', '2026-12-27'), kev('CVE-2026-1', '2026-12-26'), kev('CVE-2026-5', '2027-01-20')]);
+    expect(b.kevDue).toEqual({ count: 4, cves: ['CVE-2026-1', 'CVE-2026-2', 'CVE-2026-3'] });
+    expect(buildWeeklyBriefing([], {}, [], [], now, null, vulns([kev('CVE-2026-1', '2026-12-28')])).kevDue?.count).toBe(1);
+  });
+
+  it('leaves kevDue out when nothing is due or there is no vulnerability data', () => {
+    expect(build([kev('CVE-2026-5', '2027-01-20')]).kevDue).toBeUndefined();
+    expect(buildBriefing([], {}, [], [], 24, now).kevDue).toBeUndefined();
+  });
+
+  it('exports the due line and the devices, escaped in HTML', () => {
+    const b = {
+      ...build([kev('CVE-2026-1', '2026-12-28')]),
+      devices: [{ id: 'd', label: '<b>x</b>', tone: 'ok' as const, text: '<b>x</b> · iOS 26.3 — up to date ✓' }],
+    };
+    const md = briefingToMarkdown(b);
+    expect(md).toContain('Due this week');
+    expect(md).toContain('CVE-2026-1');
+    expect(md).toContain('## My devices');
+    expect(md).toContain('<b>x</b> · iOS 26.3 — up to date ✓');
+    const html = briefingToHtml(b);
+    expect(html).toContain('Due this week');
+    expect(html).toContain('My devices');
+    expect(html).toContain('&lt;b&gt;x&lt;/b&gt; · iOS 26.3');
+    expect(html).not.toContain('<b>');
+  });
+
+  it('has neither section when there is nothing to show', () => {
+    const b = { ...build([]), devices: [] };
+    expect(briefingToMarkdown(b) + briefingToHtml(b)).not.toMatch(/Due this week|My devices/);
   });
 });
