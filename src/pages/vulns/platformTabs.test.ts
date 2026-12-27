@@ -92,3 +92,11 @@ describe('platform tabs (render)', () => {
     expect(renderToStaticMarkup(h(DeviceResult, { platform: 'android', label: 'Pixel 9', version: '2026-11', data, kevIds: kev, onOpenCve: noop }))).not.toContain('not loaded');
   });
 });
+
+describe('DeviceResult without release data', () => {
+  it('does not call the version unsupported when there are no releases for the OS', () => {
+    const html = renderToStaticMarkup(h(DeviceResult, { platform: 'ios', label: '', version: '27.2', data: { ...data, apple: [] }, kevIds: new Set<string>(), onOpenCve: () => {} }));
+    expect(html).toContain('No release data for iOS');
+    expect(html).not.toContain('no longer gets security updates');
+  });
+});

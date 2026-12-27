@@ -5,6 +5,7 @@ import { mergeFeeds } from './feedSync';
 import { exportAllThreatFeedData, getStoredValue, importThreatFeedData, saveStoredValue } from '../storage/indexeddb';
 import { isStateExpired, sanitizeArticleState, withSanitizedStateFields } from '../storage/articleState';
 import { sanitizeStoredArticle } from '../rss/sanitizer';
+import { cleanCveTriage, mergeCveTriage } from '../triage';
 
 /**
  * Cross-device sync through a private GitHub Gist. The token lives in its own IndexedDB record,
@@ -42,7 +43,7 @@ export function mergeAlertRules(local: AlertRule[], remote: AlertRule[], syncLog
 
 /**
  * Merges two devices' data: per-article state takes whichever side changed it last; feeds and
- * bookmarked articles are unioned (local wins on conflicts); settings stay local (disabled categories too) except keyword
+ * bookmarked articles are unioned (local wins on conflicts); CVE triage takes the newest entry per CVE; settings stay local (disabled categories too) except keyword
  * lists, saved searches, folders and alert rules, which are unioned minus what the merged sync log says was deleted
  * (the latest add/remove across both devices wins; data from before the log existed merges as a plain union).
  */
@@ -71,7 +72,9 @@ export function mergeSyncData(local: SyncData, remote: Partial<SyncData>): SyncD
   }
 
   // The OSV lookup sends package names to a third party: it is a per-device opt-in and never arrives through sync
-  let settings = local.settings || (remote.settings ? { ...remote.settings, npmOsvLookup: false } : null);
+  let settings = local.settings || (remote.settings
+    ? { ...remote.settings, npmOsvLookup: false, cveTriage: cleanCveTriage(remote.settings.cveTriage, now.getTime()) }
+    : null);
   if (local.settings && remote.settings) {
     const syncLog = mergeSyncLogs(cleanSyncLog(local.settings.syncLog, now), cleanSyncLog(remote.settings.syncLog, now), now);
     const list = (key: SyncedList) =>
@@ -88,6 +91,8 @@ export function mergeSyncData(local: SyncData, remote: Partial<SyncData>): SyncD
       typosquatDismissed: list('typosquatDismissed'),
       alertRules: mergeAlertRules(local.settings.alertRules, remote.settings.alertRules, syncLog),
       alertGapHours: local.settings.alertGapHours,
+      // Triage: newest per CVE wins, a tie goes to remote; a remote without the field leaves the local map
+      cveTriage: mergeCveTriage(cleanCveTriage(local.settings.cveTriage, now.getTime()), cleanCveTriage(remote.settings.cveTriage, now.getTime())),
       syncLog,
     };
   }

@@ -245,3 +245,38 @@ describe('gistPayload', () => {
   });
 });
 
+
+describe('mergeSyncData cveTriage', () => {
+  it('merges triage per CVE, newest wins, and cleans hostile remote entries', () => {
+    const recent = new Date(Date.now() - 3_600_000).toISOString();
+    const older = new Date(Date.now() - 86_400_000).toISOString();
+    const local = data({ settings: { cveTriage: { 'CVE-2026-1000': { status: 'patched', updatedAt: recent }, 'CVE-2026-1001': { status: 'investigating', updatedAt: older } } } });
+    const remote = data({ settings: JSON.parse(`{ "cveTriage": {
+      "CVE-2026-1000": { "status": "investigating", "updatedAt": "${older}" },
+      "CVE-2026-1001": { "status": "not-affected", "updatedAt": "${recent}" },
+      "CVE-2026-1002": { "status": "exploited", "updatedAt": "${recent}" },
+      "CVE-2026-1003": { "status": "pwned", "updatedAt": "${recent}" },
+      "__proto__": { "status": "patched", "updatedAt": "${recent}" }
+    } }`) });
+    const merged = mergeSyncData(local as any, remote) as any;
+    expect(merged.settings.cveTriage).toEqual({
+      'CVE-2026-1000': { status: 'patched', updatedAt: recent },
+      'CVE-2026-1001': { status: 'not-affected', updatedAt: recent },
+      'CVE-2026-1002': { status: 'exploited', updatedAt: recent },
+    });
+  });
+
+  it('a remote without cveTriage leaves the local map; triage stays in the Gist payload', () => {
+    const at = new Date(Date.now() - 3_600_000).toISOString();
+    const local = data({ settings: { cveTriage: { 'CVE-2026-1000': { status: 'patched', updatedAt: at } } } });
+    const merged = mergeSyncData(local as any, data({ settings: {} })) as any;
+    expect(merged.settings.cveTriage).toEqual({ 'CVE-2026-1000': { status: 'patched', updatedAt: at } });
+    expect((gistPayload(merged) as any).settings.cveTriage).toEqual(merged.settings.cveTriage);
+  });
+
+  it('a remote-only settings object (no local settings) has its triage cleaned', () => {
+    const at = new Date(Date.now() - 3_600_000).toISOString();
+    const merged = mergeSyncData(data({}) as any, data({ settings: { cveTriage: { 'CVE-2026-1000': { status: 'pwned', updatedAt: at }, 'CVE-2026-1001': { status: 'patched', updatedAt: at } } } })) as any;
+    expect(merged.settings.cveTriage).toEqual({ 'CVE-2026-1001': { status: 'patched', updatedAt: at } });
+  });
+});

@@ -4,6 +4,7 @@ import {
 import { buildVulnItems, builtInTerms, matchesNews, matchesVictim, matchesVuln, resolveRoot, EvalContext, VulnItem } from './alertRules';
 import { groupDisplayName } from '../../utils/countries';
 import { buildWatchState, diffCveWatch, CveWatchState } from './cveWatch';
+import { localDayKey } from '../../utils/date';
 import type { NpmAdvisoryData, NpmMalwareData } from '../npm/advisories';
 import { matchPackages, resultKey, type AdvisoriesByEcosystem, type WatchedEntry } from '../npm/match';
 import { formatPackageEntry, parsePackageEntry, type PackageEntry } from '../npm/semver';
@@ -63,6 +64,8 @@ export interface CheckInput {
   victims?: LeakSiteVictim[] | null;
   /** Exploit-DB IDs per CVE (data/cve-signals.json), so Exploit-DB counts as a public exploit */
   exploitDb?: Record<string, number[]>;
+  /** Confirmed KEV removals (CVE → removedOn, data/kev-removed.json); missing means none confirmed, so none alert */
+  kevRemoved?: ReadonlyMap<string, string>;
 }
 
 export interface NpmInput {
@@ -210,17 +213,19 @@ function ruleHits(rule: AlertRule, lists: RuleLists, d: MatchData, vulnRuleCves:
   return hits;
 }
 
-/** Each change to a watched CVE becomes its own event ID, so it alerts once per KEV listing, EPSS jump or article */
+/** Each change to a watched CVE becomes its own event ID, so it alerts once per KEV listing or removal, EPSS jump or article */
 function watchEvents(input: CheckInput, vulns: VulnData, before: Record<string, CveWatchState>) {
   const events = new Map<string, WatchEvent[]>();
   const next: Record<string, CveWatchState> = {};
   const byId = new Map(input.articles.map(a => [a.id, a]));
+  const removedSet = new Set(input.kevRemoved?.keys());
   for (const cve of input.settings.watchedCves) {
-    const state = buildWatchState(cve, vulns, input.cveIntel, input.articles, input.epss);
     const prev = before[cve];
+    const state = buildWatchState(cve, vulns, input.cveIntel, input.articles, input.epss, prev, removedSet, localDayKey(input.now));
     const list: WatchEvent[] = [];
-    for (const change of diffCveWatch(cve, prev, state)) {
+    for (const change of diffCveWatch(cve, prev, state, input.kevRemoved)) {
       if (change.kind === 'kev') list.push({ id: `${cve}#kev`, text: change.text });
+      else if (change.kind === 'kev-removed') list.push({ id: `${cve}#kev-removed`, text: change.text });
       else if (change.kind === 'epss') list.push({ id: `${cve}#epss:${state.epss}`, text: change.text });
       else {
         const known = new Set(prev?.articleIds);
@@ -495,6 +500,7 @@ const pct = (p: number) => `${(p * 100).toFixed(p >= 0.1 ? 0 : 1)}%`;
 function eventText(itemId: string, articles: Article[]): string {
   const [, event = ''] = itemId.split('#');
   if (event === 'kev') return 'added to CISA KEV';
+  if (event === 'kev-removed') return 'removed from CISA KEV';
   if (event.startsWith('epss:')) {
     const score = Number(event.slice(5));
     return Number.isNaN(score) ? 'EPSS jump' : `EPSS rose to ${pct(score)}`;

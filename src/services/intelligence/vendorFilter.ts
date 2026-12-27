@@ -7,7 +7,7 @@ export const DEFAULT_SHOWN_VENDORS: string[] = [
   'Samsung', 'Broadcom', 'Check Point', 'Veeam',
 ];
 
-type VendorFilterSettings = Pick<UserSettings, 'shownVulnVendors' | 'hiddenVulnVendors'>;
+export type VendorFilterSettings = Pick<UserSettings, 'shownVulnVendors' | 'hiddenVulnVendors'>;
 
 /** With an allow-list only its vendors show; with null (legacy mode) every vendor shows except the hidden ones */
 export function vendorVisible(vendor: string, s: VendorFilterSettings): boolean {

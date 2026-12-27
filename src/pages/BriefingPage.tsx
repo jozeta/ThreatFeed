@@ -6,7 +6,9 @@ import { buildHash, useHashParam } from '../hooks/useHashRoute';
 import { useOpenTrending } from '../hooks/useOpenTrending';
 import { useSettings } from '../context/SettingsContext';
 import { EntityLink, EntityText } from '../components/EntityText';
-import { buildBriefing, buildWeeklyBriefing, briefingToMarkdown, briefingToHtml, BriefingStory } from '../services/intelligence/briefing';
+import { buildBriefing, buildWeeklyBriefing, briefingToMarkdown, briefingToHtml, Briefing, BriefingStory } from '../services/intelligence/briefing';
+import { deviceBriefingLines, DeviceTone } from '../services/deviceBriefing';
+import { usePlatforms } from '../hooks/usePlatforms';
 import { downloadText } from '../services/intelligence/iocExport';
 import { SeverityBadge, CveChip } from '../components/Common/ThreatBadges';
 import { Sparkline } from '../components/Common/Sparkline';
@@ -17,7 +19,7 @@ import { RankedBars } from '../components/charts/RankedBars';
 import { StackedBars } from '../components/charts/StackedBars';
 import { sliceTotal } from '../components/charts/chartData';
 import { storiesByCategory, storiesPerDayBySeverity, topVendorsThisWeek } from '../services/charts/figures';
-import { ClipboardList, Copy, Check, Download, FileText, ShieldAlert, Target, Layers, Skull, TrendingUp, Server, Database, Newspaper } from 'lucide-react';
+import { ClipboardList, Copy, Check, Download, FileText, ShieldAlert, Target, Layers, Skull, TrendingUp, Server, Database, Newspaper, CalendarClock, MonitorSmartphone } from 'lucide-react';
 
 interface BriefingPageProps {
   onOpenArticle: OpenArticle;
@@ -47,6 +49,13 @@ const Section: React.FC<{ icon: React.ReactNode; title: string; count?: number; 
   </section>
 );
 
+const DEVICE_TONE: Record<DeviceTone, string> = {
+  urgent: 'text-rose-700 dark:text-rose-400 font-bold',
+  behind: 'text-amber-700 dark:text-amber-400',
+  ok: 'text-emerald-700 dark:text-emerald-400',
+  unknown: 'text-theme-text-muted',
+};
+
 const Empty: React.FC<{ text: string }> = ({ text }) => <p className="text-xs font-serif italic text-theme-text-muted">{text}</p>;
 
 export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSearch }) => {
@@ -60,12 +69,20 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
   const [copied, setCopied] = useState(false);
   const [copiedRich, setCopiedRich] = useState(false);
 
-  const briefing = useMemo(
-    () => weekly
-      ? buildWeeklyBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, Date.now(), incidents, vulns)
-      : buildBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, Date.now(), incidents, vulns),
-    [weekly, articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, incidents, vulns]
+  const { data: platforms, error: platformsError } = usePlatforms();
+  const devices = useMemo(
+    () => deviceBriefingLines(settings.myDevices, platforms, new Set((vulns?.kev ?? []).map((k) => k.cve))),
+    [settings.myDevices, platforms, vulns]
   );
+
+  const { shownVulnVendors, hiddenVulnVendors } = settings;
+  const built = useMemo(
+    () => weekly
+      ? buildWeeklyBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, Date.now(), incidents, vulns, { shownVulnVendors, hiddenVulnVendors })
+      : buildBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, Date.now(), incidents, vulns, { shownVulnVendors, hiddenVulnVendors }),
+    [weekly, articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, incidents, vulns, shownVulnVendors, hiddenVulnVendors]
+  );
+  const briefing: Briefing = { ...built, devices };
 
   // The charts cover fixed windows (7 and 14 days), whatever the briefing window
   const nowMinute = Math.floor(Date.now() / 60_000) * 60_000;
@@ -259,6 +276,33 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
                       ))}
                     </ul>
                   )}
+          </Section>
+
+          {briefing.kevDue && (
+            <Section icon={<CalendarClock className="w-4 h-4 text-rose-500" />} title="Overdue and due this week" count={briefing.kevDue.count}>
+              <p className="text-xs font-serif text-theme-text">CISA's deadline for these KEV entries is within 7 days or has passed{briefing.kevDue.scoped ? ' (shown vendors; others are hidden in Settings → Vulnerability Vendor Filter)' : ''}:</p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono">
+                {briefing.kevDue.cves.map((cve) => (
+                  <a key={cve} href={buildHash('vulnerabilities', 'kev', new URLSearchParams({ cve }))} className="tap-44 font-bold text-accent-readable hover:underline">{cve}</a>
+                ))}
+                {briefing.kevDue.count > briefing.kevDue.cves.length && <span className="text-theme-text-muted">+{briefing.kevDue.count - briefing.kevDue.cves.length} more</span>}
+              </p>
+            </Section>
+          )}
+
+          <Section icon={<MonitorSmartphone className="w-4 h-4 text-theme-accent" />} title="My devices" count={settings.myDevices.length}>
+            {settings.myDevices.length === 0
+              ? <Empty text="No saved devices. Add them under Vulnerabilities → My devices to see whether they are behind on security updates." />
+              : !platforms
+                ? <Empty text={platformsError ? "Couldn't load platform data; device status unavailable." : 'Loading platform data…'} />
+                : (
+                  <>
+                    {!vulns && <Empty text="KEV not loaded: exploited counts may be low" />}
+                    <ul className="divide-y divide-theme-border/60">
+                      {devices.map((d) => <li key={d.id} className={`py-2 text-xs font-mono break-words ${DEVICE_TONE[d.tone]}`}>{d.text}</li>)}
+                    </ul>
+                  </>
+                )}
           </Section>
         </div>
 

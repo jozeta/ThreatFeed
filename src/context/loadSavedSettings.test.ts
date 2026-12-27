@@ -56,3 +56,17 @@ describe('loadSavedSettings: myDevices', () => {
     expect(loadSavedSettings(save({ watchedCves: 'CVE-2026-1234' })).watchedCves).toEqual([]);
   });
 });
+
+describe('loadSavedSettings: cveTriage', () => {
+  it('a garbage cveTriage loads as {}, a missing one too', () => {
+    expect(loadSavedSettings(save({ cveTriage: 'garbage' })).cveTriage).toEqual({});
+    const saved = save({});
+    delete (saved as unknown as Record<string, unknown>).cveTriage;
+    expect(loadSavedSettings(saved).cveTriage).toEqual({});
+  });
+  it('keeps valid entries and drops invalid ones', () => {
+    const at = new Date(Date.now() - 3_600_000).toISOString();
+    expect(loadSavedSettings(save({ cveTriage: { 'cve-2026-1000': { status: 'patched', updatedAt: at }, X: { status: 'patched', updatedAt: at } } })).cveTriage)
+      .toEqual({ 'CVE-2026-1000': { status: 'patched', updatedAt: at } });
+  });
+});

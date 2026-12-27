@@ -7,6 +7,10 @@ import { stackMatches } from './stack';
 import { computeTrending, TrendingEntity } from './trending';
 import { ransomwareVictims } from './ransomware';
 import { safeHttpUrl } from '../rss/sanitizer';
+import { VendorFilterSettings, vendorVisible } from './vendorFilter';
+import { kevDeadlines } from './kevDeadlines';
+import { localDayKey } from '../../utils/date';
+import type { DeviceLine } from '../deviceBriefing';
 
 export interface BriefingStory {
   cluster: StoryCluster;
@@ -41,6 +45,10 @@ export interface Briefing {
     cves: (CveRecord & { terms: string[] })[]; // critical CVEs published in the window
     advisories: (OssAdvisory & { terms: string[] })[]; // GitHub advisories published in the window
   };
+  // KEV entries due within a week or recently overdue, the first ids soonest first (needs vulns.json)
+  /** scoped: the vendor filter hid at least one due entry, so the count covers the shown vendors only */
+  kevDue?: { count: number; cves: string[]; scoped?: true };
+  devices?: DeviceLine[]; // the saved devices; added by the Briefing page only, as they are private
 }
 
 /** Stack keywords found (whole word) in a piece of text */
@@ -57,7 +65,8 @@ export function buildBriefing(
   windowHours = 24,
   now = Date.now(),
   incidents: IncidentData | null = null, // structured leak-site victims + HIBP breaches from the snapshot
-  vulns: VulnData | null = null // KEV catalog, critical NVD CVEs, GitHub advisories
+  vulns: VulnData | null = null, // KEV catalog, critical NVD CVEs, GitHub advisories
+  vendors?: VendorFilterSettings // for the deadlines: vendors hidden in Settings are left out, as on the KEV tab
 ): Briefing {
   const since = now - windowHours * HOUR_MS;
   const inWindow = articles.filter(a => new Date(a.publishedAt).getTime() >= since);
@@ -118,7 +127,12 @@ export function buildBriefing(
     .sort((a, b) => b.sources - a.sources || rank(b) - rank(a) || time(b) - time(a))
     .slice(0, 15);
 
+  const allDeadlines = kevDeadlines(vulns?.kev ?? [], localDayKey(now));
+  const due = [...allDeadlines.overdue, ...allDeadlines.thisWeek].filter(d => !vendors || vendorVisible(d.entry.vendor, vendors));
+  const dueScoped = due.length < allDeadlines.overdue.length + allDeadlines.thisWeek.length;
+
   return {
+    ...(due.length ? { kevDue: { count: due.length, cves: due.slice(0, 3).map(d => d.entry.cve), ...(dueScoped ? { scoped: true as const } : {}) } } : {}),
     generatedAt: new Date(now).toISOString(),
     span: 'day',
     windowHours,
@@ -144,13 +158,18 @@ export function buildWeeklyBriefing(
   stackKeywords: string[],
   now = Date.now(),
   incidents: IncidentData | null = null,
-  vulns: VulnData | null = null
+  vulns: VulnData | null = null,
+  vendors?: VendorFilterSettings
 ): Briefing {
-  return { ...buildBriefing(articles, cveIntel, watchlistKeywords, stackKeywords, 7 * 24, now, incidents, vulns), span: 'week' };
+  return { ...buildBriefing(articles, cveIntel, watchlistKeywords, stackKeywords, 7 * 24, now, incidents, vulns, vendors), span: 'week' };
 }
 
 const briefingTitle = (b: Briefing) => `ThreatFeed ${b.span === 'week' ? 'Weekly' : 'Daily'} Briefing`;
 const kevLine = (k: KevCatalogEntry) => `${k.vendor} ${k.product}: ${k.name}`;
+
+/** "4 CISA KEV CVEs due within 7 days or overdue: CVE-…, CVE-…, CVE-… +1 more" */
+export const kevDueText = ({ count, cves, scoped }: NonNullable<Briefing['kevDue']>) =>
+  `${count} CISA KEV CVE${count === 1 ? '' : 's'}${scoped ? ' (shown vendors)' : ''} due within 7 days or overdue: ${cves.join(', ')}${count > cves.length ? ` +${count - cves.length} more` : ''}`;
 
 const link = (a: Article) => (a.url ? `[${a.title}](${a.url})` : a.title);
 const sources = (s: BriefingStory) =>
@@ -169,6 +188,9 @@ export function briefingToMarkdown(b: Briefing): string {
     }
     out.push('');
   };
+
+  if (b.kevDue) out.push(`**Overdue and due this week:** ${kevDueText(b.kevDue)}`, '');
+  if (b.devices?.length) out.push('## My devices', '', ...b.devices.map(d => `- ${d.text}`), '');
 
   if (b.span === 'week') storyList('Most-Covered Stories', b.corroborated);
   storyList('Critical & High Severity', b.topStories, s => (s.cluster.primaryArticle.cves?.length ? ` · ${s.cluster.primaryArticle.cves.slice(0, 3).join(', ')}` : ''));
@@ -244,6 +266,8 @@ export function briefingToHtml(b: Briefing): string {
 
   const date = new Date(b.generatedAt).toUTCString();
   const body: string[] = [
+    b.kevDue ? `<p><strong>Overdue and due this week:</strong> ${e(kevDueText(b.kevDue))}</p>` : '',
+    section('My devices', (b.devices ?? []).map(d => e(d.text))),
     b.span === 'week' ? section('Most-Covered Stories', stories(b.corroborated)) : '',
     section('Critical & High Severity', stories(b.topStories, s => (s.cluster.primaryArticle.cves?.length ? ` · ${e(s.cluster.primaryArticle.cves.slice(0, 3).join(', '))}` : ''))),
     b.span === 'week' ? section('Added to CISA KEV This Week', b.kevAdded.map(k =>

@@ -200,6 +200,38 @@ describe('runAlertCheck', () => {
       expect(repeat.notify).toEqual([]);
     });
 
+    it('lets an unconfirmed KEV absence expire after 14 days, without an alert', () => {
+      const base = { ...emptyAlertStore(NOW), watch: { [CVE]: { kev: true, kevDateAdded: '2026-10-30', articleIds: [] } } };
+      const check = (store: AlertStore, days: number) =>
+        runAlertCheck(input({ rules: [watched], vulns: vulnData([]), now: later(days * DAY) }, settings), store);
+      const first = check(base, 0);
+      expect(first.store.watch[CVE]).toMatchObject({ kev: true, kevGoneSince: '2026-10-30' });
+      const day13 = check(first.store, 13);
+      expect(day13.store.watch[CVE].kev).toBe(true);
+      const day14 = check(day13.store, 14);
+      expect(day14.store.watch[CVE].kev).toBe(false);
+      expect(day14.store.watch[CVE].kevGoneSince).toBeUndefined();
+      expect(day14.store.rules['watched-cves'].handled).toEqual({});
+    });
+
+    it('alerts once when a watched CVE is confirmed removed from KEV, never before', () => {
+      const listed = vulnData([kev(CVE, 'Acme', 'Router', { dateAdded: '2026-10-30' })]);
+      const base = { ...emptyAlertStore(NOW), watch: { [CVE]: { kev: true, kevDateAdded: '2026-10-30', epss: 0.02, articleIds: [] } } };
+      const { store } = runAlertCheck(input({ rules: [watched], vulns: listed, epss: new Map([[CVE, 0.02]]) }, settings), base);
+      // Gone from vulns.json, removals not loaded: no event, the baseline keeps it in KEV
+      const missing = runAlertCheck(input({ rules: [watched], vulns: vulnData([]), epss: new Map([[CVE, 0.02]]), now: later(HOUR) }, settings), store);
+      expect(missing.notify).toEqual([]);
+      expect(missing.store.watch[CVE].kev).toBe(true);
+      const removed = new Map([[CVE, '2026-12-20']]);
+      const gone = runAlertCheck(input({ rules: [watched], vulns: vulnData([]), kevRemoved: removed, epss: new Map([[CVE, 0.02]]), now: later(2 * HOUR) }, settings), missing.store);
+      expect(ids(gone.notify)).toEqual([`${CVE}#kev-removed`]);
+      expect(gone.notify[0].title).toBe(`${CVE}: removed from CISA KEV on 2026-12-20`);
+      const row = feedMatches(input({ rules: [watched], vulns: vulnData([]) }, settings), gone.store).find(m => m.itemId === `${CVE}#kev-removed`);
+      expect(row!.title).toBe(`${CVE}: removed from CISA KEV`);
+      const repeat = runAlertCheck(input({ rules: [watched], vulns: vulnData([]), kevRemoved: removed, epss: new Map([[CVE, 0.02]]), now: later(3 * HOUR) }, settings), gone.store);
+      expect(repeat.notify).toEqual([]);
+    });
+
     it('gives each new article its own event', () => {
       const store = start();
       const articles = [fresh('n1', 'Story one', { cves: [CVE] }), fresh('n2', 'Story two', { cves: [CVE] })];

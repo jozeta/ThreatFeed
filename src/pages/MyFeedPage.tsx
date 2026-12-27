@@ -2,12 +2,17 @@ import React, { useCallback, useMemo } from 'react';
 import { Article, LeakSiteVictim, VulnData, OpenArticle } from '../types';
 import { useFeeds } from '../context/FeedContext';
 import { useSettings } from '../context/SettingsContext';
+import { useFilter } from '../context/FilterContext';
+import { useSavedSearches } from '../hooks/useSavedSearchSeen';
+import { badgeCount } from '../services/savedSearchCounts';
 import { useTabInk } from '../hooks/useTabInk';
 import { useVulns } from '../hooks/useVulns';
 import { AlertRow, useAlertFeed } from '../hooks/useAlertFeed';
 import { buildHash, openPanel, useHashParam, useHashRoute } from '../hooks/useHashRoute';
 import { usePagedCount } from '../hooks/usePagedCount';
 import { ListArticle } from '../components/ArticleCard/ListArticle';
+import { ArticleActions } from '../components/Common/ArticleActions';
+import { SeverityBadge } from '../components/Common/ThreatBadges';
 import { NewspaperView } from '../components/Newspaper/NewspaperView';
 import { ListThumbnailView } from '../components/Layouts/ListThumbnailView';
 import { EmptyState } from '../components/Common/EmptyState';
@@ -119,6 +124,68 @@ const VictimRow: React.FC<{ row: AlertRow; victim?: LeakSiteVictim }> = ({ row, 
   );
 };
 
+/** A saved search's match: the whole title, on a line of its own until there is room beside the source and actions */
+const SavedMatch: React.FC<{ article: Article; onOpen: () => void }> = ({ article, onOpen }) => (
+  <article
+    onClick={onOpen}
+    className={`lift-flat group cursor-pointer flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-3 px-4 py-3 border-b border-theme-border hover:bg-theme-surface/80 ${article.read ? 'opacity-80' : 'font-medium'}`}
+  >
+    <h3 className="min-w-0 lg:flex-grow break-words font-serif text-sm sm:text-base text-theme-text group-hover:text-theme-accent transition-colors">{article.title}</h3>
+    <div className="flex items-center justify-between gap-3 lg:flex-shrink-0">
+      <div className="flex items-center gap-2 min-w-0 font-mono text-xs text-theme-text-muted">
+        {!article.read && <span className="w-2 h-2 rounded-full bg-theme-accent flex-shrink-0" />}
+        <time className="flex-shrink-0">{formatRelativeTime(article.publishedAt)}</time>
+        <SeverityBadge severity={article.severity} score={article.severityScore} />
+        <span className="truncate">{article.sourceName}</span>
+      </div>
+      <div className="flex-shrink-0">
+        <ArticleActions article={article} compact onOpenReader={onOpen} />
+      </div>
+    </div>
+  </article>
+);
+
+/** Each saved search with what is new in it and its newest matches; nothing without saved searches */
+export const SavedSearchSection: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArticle }) => {
+  const { settings } = useSettings();
+  const { updateFilter } = useFilter();
+  const [, navigate] = useHashRoute();
+  const { results, markSeen } = useSavedSearches();
+  if (settings.savedSearches.length === 0) return null;
+
+  // As a search from the Briefing does: the front page, most relevant first
+  const openSearch = (q: string) => {
+    markSeen(q);
+    updateFilter('searchQuery', q);
+    updateFilter('sortBy', 'relevance');
+    navigate('newspaper');
+  };
+
+  return (
+    <section aria-labelledby="saved-searches-heading" className="mt-6">
+      <h2 id="saved-searches-heading" className="font-mono text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-2">Saved searches</h2>
+      <div className="rounded-lg border border-theme-border bg-theme-card overflow-hidden">
+        {settings.savedSearches.map((q) => {
+          const newest = results[q]?.newest;
+          const badge = badgeCount(results[q]?.newCount ?? 0);
+          return (
+            <div key={q}>
+              <div className="flex items-center gap-2 px-4 py-2 border-b border-theme-border bg-theme-surface/50">
+                <button type="button" onClick={() => openSearch(q)} className="tap-44 font-mono text-sm font-bold text-theme-accent hover:underline text-left break-all">
+                  {q}
+                </button>
+                {badge && <span className="px-1.5 rounded-full bg-theme-accent text-white text-[10px] font-mono font-bold whitespace-nowrap">{badge} new</span>}
+              </div>
+              {newest?.map((article) => <SavedMatch key={article.id} article={article} onOpen={() => onOpenArticle(article, newest)} />)}
+              {newest?.length === 0 && <p className="px-4 py-2 border-b border-theme-border font-serif text-sm text-theme-text-muted">No matches yet</p>}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
+
 export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArticle }) => {
   const { articles, incidents } = useFeeds();
   const victimById = useMemo(() => new Map((incidents?.victims ?? []).map((v) => [v.id, v])), [incidents]);
@@ -193,6 +260,8 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
           </a>
         </div>
       </div>
+
+      <SavedSearchSection onOpenArticle={onOpenArticle} />
 
       <div className="flex gap-1 mt-6 mb-4 border-b border-theme-border flex-wrap relative" role="tablist" ref={ink.listRef}>
         {subTabs.map((t) => (

@@ -22,6 +22,7 @@ import { ActiveNavTab } from '../../types';
 import { NavigationTabs } from '../Navigation/NavigationTabs';
 import { ViewControls } from './ViewControls';
 import { NewSinceVisit } from './NewSinceVisit';
+import { ThreatStatus } from './ThreatBadge';
 
 // Roughly 10 cm of scrolling on a typical screen (96 CSS px per inch)
 const COLLAPSE_AFTER_PX = 380;
@@ -97,7 +98,11 @@ export const Header: React.FC<HeaderProps> = ({
 
   useEffect(() => {
     // React skips the re-render when the value is unchanged, so this is cheap on every scroll event
-    const onScroll = () => setCollapsed(window.scrollY > COLLAPSE_AFTER_PX);
+    const onScroll = () => {
+      // A popover up there that holds focus (the threat level) keeps the masthead: collapsing would hide and inert it
+      const held = mastheadRef.current?.querySelector('[role="dialog"]')?.contains(document.activeElement);
+      setCollapsed(!held && window.scrollY > COLLAPSE_AFTER_PX);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -119,9 +124,9 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Editorial Top Status Bar */}
       <div className="border-b border-theme-border/50">
-        <div className="main-content-container mx-auto px-4 sm:px-6 lg:px-8 py-1.5 text-[11px] font-mono text-theme-text-muted flex items-center justify-between">
+        <div className="status-bar main-content-container relative mx-auto px-4 sm:px-6 lg:px-8 py-1.5 text-[11px] font-mono text-theme-text-muted flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="font-semibold tracking-wider text-theme-accent uppercase">
+            <span className="status-edition font-semibold tracking-wider text-theme-accent uppercase">
               DEFENSE EDITION
             </span>
             <span className="hidden sm:inline text-theme-border">|</span>
@@ -157,6 +162,9 @@ export const Header: React.FC<HeaderProps> = ({
             <Keyboard className="w-3.5 h-3.5" />
             <span>KEYS</span>
           </button>
+
+          {/* Threat level, with the numbers behind it */}
+          <ThreatStatus collapsed={collapsed} />
 
           {/* Refresh button (icon only) */}
           <button
@@ -268,7 +276,7 @@ export const Header: React.FC<HeaderProps> = ({
               value={filters.searchQuery}
               onChange={(e) => updateFilter('searchQuery', e.target.value)}
               placeholder="Search security news... (f)"
-              className="w-full pl-9 pr-14 py-1.5 text-xs font-mono bg-theme-card border border-theme-border rounded-md text-theme-text placeholder:text-theme-text-muted focus:outline-none focus:border-theme-accent transition-colors"
+              className="search-input-pad w-full pl-9 pr-14 py-1.5 text-xs font-mono bg-theme-card border border-theme-border rounded-md text-theme-text placeholder:text-theme-text-muted focus:outline-none focus:border-theme-accent transition-colors"
             />
             {filters.searchQuery && (() => {
               const query = filters.searchQuery.trim();
@@ -279,16 +287,16 @@ export const Header: React.FC<HeaderProps> = ({
                     onClick={() => updateSettings({
                       savedSearches: isSaved ? settings.savedSearches.filter((q) => q !== query) : [...settings.savedSearches, query],
                     })}
-                    title={isSaved ? 'Remove from saved searches' : 'Save this search (shown in the Filter panel)'}
+                    title={isSaved ? 'Remove from saved searches' : 'Save this search (shown in the Filter panel and in My Feed)'}
                     aria-label={isSaved ? 'Remove saved search' : 'Save search'}
-                    className={isSaved ? 'text-theme-accent' : 'text-theme-text-muted hover:text-theme-text'}
+                    className={`tap-44 ${isSaved ? 'text-theme-accent' : 'text-theme-text-muted hover:text-theme-text'}`}
                   >
                     <Star className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
                   </button>
                   <button
                     onClick={() => updateFilter('searchQuery', '')}
                     aria-label="Clear search"
-                    className="text-theme-text-muted hover:text-theme-text"
+                    className="tap-44 text-theme-text-muted hover:text-theme-text"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>

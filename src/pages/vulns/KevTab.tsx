@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useHashParam } from '../../hooks/useHashRoute';
-import { Article, ExploitInfo, KevEntry } from '../../types';
+import { Article, ExploitInfo, KevEntry, KevRemovedData } from '../../types';
 import {
   ATTACK_VECTORS, CVSS_BANDS, CvssBandId, cvssBand, daysToKev, isRemoteNoAuth, kevPerMonth, median, parseVector, patchPriority,
   TIME_TO_KEV_BUCKETS, timeToKevBucket,
@@ -20,8 +20,13 @@ import { Histogram } from '../../components/charts/Histogram';
 import { sliceTotal } from '../../components/charts/chartData';
 import { epssHistogram, kevByVendor } from '../../services/charts/figures';
 import { CveButton, CweChip, cweLabel, EpssValue, ExploitBadges, SsvcBadge, StatCards } from './shared';
+import { KevChangeStrip } from './KevChangeStrip';
+import { KevDueSoon } from './KevDueSoon';
 import { VendorButton } from '../../components/VendorLink';
 import { EntityLink } from '../../components/EntityText';
+import { useSettings } from '../../context/SettingsContext';
+import { activeTriage } from '../../services/triage';
+import { TriageChip } from './TriageChip';
 import { Building2, Search, Skull } from 'lucide-react';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -44,6 +49,8 @@ const inStack = (k: KevEntry, keywords: string[]) => {
 
 interface KevTabProps {
   kev: KevEntry[]; // newest first, hidden vendors already removed
+  kevRemoved: KevRemovedData | null; // hidden vendors already removed
+  kevRemovedFailed?: boolean; // without kevRemoved: it couldn't be loaded, rather than not yet
   hiddenVendorCount: number;
   news: Map<string, Article[]>;
   exploits: Record<string, ExploitInfo>;
@@ -52,7 +59,7 @@ interface KevTabProps {
   onOpenCve: (cve: string) => void;
 }
 
-export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, exploits, cweNames, stackKeywords, onOpenCve }) => {
+export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, kevRemovedFailed, hiddenVendorCount, news, exploits, cweNames, stackKeywords, onOpenCve }) => {
   // Filters live in the URL (#/vulns/kev?kevVendor=…&min=7) so a filtered view can be bookmarked or shared;
   // ?vendor= is the vendor panel, which can open over any page
   const [daysParam, setDaysParam] = useHashParam('days', '90');
@@ -76,7 +83,8 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
   const signals = useCveSignals().data;
   const edb = signals?.exploitDb ?? EMPTY_EDB;
   const [av, setAv] = useHashParam('av');
-  // On/off filters: public exploit code, remote with no login or click, CISA "automatable", My Stack
+  const triage = useSettings().settings.cveTriage;
+  // On/off filters: public exploit code, remote with no login or click, CISA "automatable", My Stack, no triage status
   const [flagsParam, setFlagsParam] = useHashParam('only');
   const flags = new Set(flagsParam.split(',').filter(Boolean));
   const toggleFlag = (flag: string) => {
@@ -102,11 +110,33 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
       (!flags.has('remote') || isRemoteNoAuth(k.vector)) &&
       (!flags.has('auto') || k.ssvc?.automatable === 'yes') &&
       (!flags.has('stack') || inStack(k, stackKeywords)) &&
+      (!flags.has('untriaged') || !activeTriage(triage, k.cve)) &&
       (!q || `${k.cve} ${k.vendor} ${k.product} ${k.name} ${(k.products ?? []).join(' ')}`.toLowerCase().includes(q))
     );
-  }, [kev, vendor, product, cwe, band, minCvss, ransomwareOnly, platform, query, av, flagsParam, exploits, edb, stackKeywords]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kev, vendor, product, cwe, band, minCvss, ransomwareOnly, platform, query, av, flagsParam, exploits, edb, stackKeywords, triage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Removed entries only record vendor, product and name, so only the filters those can answer apply to them
+  const removed = useMemo(() => {
+    if (!kevRemoved) return null;
+    const q = query.toLowerCase();
+    const stackOnly = flagsParam.split(',').includes('stack');
+    const untriagedOnly = flagsParam.split(',').includes('untriaged');
+    return {
+      ...kevRemoved,
+      removed: kevRemoved.removed.filter((r) =>
+        (!vendor || r.vendor === vendor) &&
+        (!product || `${r.vendor} ${r.product}` === product) &&
+        (!platform || cvePlatforms(r).includes(platform)) &&
+        (!stackOnly || stackKeywords.some((kw) => containsTerm(`${r.vendor} ${r.product} ${r.name}`, kw))) &&
+        (!untriagedOnly || !activeTriage(triage, r.cve)) &&
+        (!q || `${r.cve} ${r.vendor} ${r.product} ${r.name}`.toLowerCase().includes(q))
+      ),
+    };
+  }, [kevRemoved, vendor, product, platform, query, flagsParam, stackKeywords, triage]);
 
   const today = localDayKey(new Date());
+  // The header's threat level counts the whole catalog; these lists leave out vendors hidden in Settings
+  const vendorScope = hiddenVendorCount ? ' (shown vendors)' : '';
   const since = days ? localDayKey(Date.now() - days * DAY_MS) : '';
   const before = days ? localDayKey(Date.now() - 2 * days * DAY_MS) : '';
   const inRange = useMemo(() => filtered.filter((k) => k.dateAdded >= since), [filtered, since]);
@@ -186,17 +216,18 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
       </div>
 
       <div className="flex flex-wrap items-center gap-2 -mt-3">
-        <button onClick={() => toggleFlag('exploit')} className={chipClass(flags.has('exploit'))} title="Metasploit module, Nuclei template, proof-of-concept code on GitHub or an Exploit-DB entry">Public exploit</button>
-        <button onClick={() => toggleFlag('remote')} className={chipClass(flags.has('remote'))} title="CVSS: network attack vector, no privileges, no user interaction">Remote · no login · no click</button>
-        <button onClick={() => toggleFlag('auto')} className={chipClass(flags.has('auto'))} title="CISA SSVC: exploitation can be automated">Automatable</button>
+        <button onClick={() => toggleFlag('exploit')} aria-pressed={flags.has('exploit')} className={`${chipClass(flags.has('exploit'))} tap-44`} title="Metasploit module, Nuclei template, proof-of-concept code on GitHub or an Exploit-DB entry">Public exploit</button>
+        <button onClick={() => toggleFlag('remote')} aria-pressed={flags.has('remote')} className={`${chipClass(flags.has('remote'))} tap-44`} title="CVSS: network attack vector, no privileges, no user interaction">Remote · no login · no click</button>
+        <button onClick={() => toggleFlag('auto')} aria-pressed={flags.has('auto')} className={`${chipClass(flags.has('auto'))} tap-44`} title="CISA SSVC: exploitation can be automated">Automatable</button>
         {stackKeywords.length > 0 && (
-          <button onClick={() => toggleFlag('stack')} className={chipClass(flags.has('stack'))} title="Matches your My Stack products (vendor, product or NVD's affected products)">My stack</button>
+          <button onClick={() => toggleFlag('stack')} aria-pressed={flags.has('stack')} className={`${chipClass(flags.has('stack'))} tap-44`} title="Matches your My Stack products (vendor, product or NVD's affected products)">My stack</button>
         )}
+        <button onClick={() => toggleFlag('untriaged')} aria-pressed={flags.has('untriaged')} className={`${chipClass(flags.has('untriaged'))} tap-44`} title="CVEs you haven't set a triage status on">Not triaged</button>
         <span className="mx-1 text-theme-border">|</span>
         <div role="group" aria-label="Platform" className="flex flex-wrap items-center gap-2">
-          <button onClick={() => setPlatform('')} aria-pressed={!platform} className={chipClass(!platform)}>All platforms</button>
+          <button onClick={() => setPlatform('')} aria-pressed={!platform} className={`${chipClass(!platform)} tap-44`}>All platforms</button>
           {PLATFORMS.map((p) => (
-            <button key={p.id} onClick={() => setPlatform(platform === p.id ? '' : p.id)} aria-pressed={platform === p.id} className={chipClass(platform === p.id)} title={`${p.label} entries (from the catalog's vendor and product)`}>{p.label}</button>
+            <button key={p.id} onClick={() => setPlatform(platform === p.id ? '' : p.id)} aria-pressed={platform === p.id} className={`${chipClass(platform === p.id)} tap-44`} title={`${p.label} entries (from the catalog's vendor and product)`}>{p.label}</button>
           ))}
         </div>
       </div>
@@ -217,6 +248,9 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
         { label: 'Vendors', value: vendors.length, note: hiddenVendorCount ? `${hiddenVendorCount} hidden in Settings` : vendors[0] ? `most: ${vendors[0][0]}` : '' },
         { label: 'Due in 14 days', value: dueSoon, note: 'federal remediation deadline' },
       ]} />
+
+      <KevChangeStrip kev={filtered} removed={removed} removedFailed={kevRemovedFailed} scope={vendorScope} now={nowMinute} onOpenCve={onOpenCve} />
+      <KevDueSoon kev={filtered} scope={vendorScope} today={today} onOpenCve={onOpenCve} />
 
       <div className="p-4 rounded-lg bg-theme-surface border border-theme-border">
         <SectionTitle>Added to KEV per month (last 24 months)</SectionTitle>
@@ -316,6 +350,7 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
               <li key={k.cve} className="py-2.5 space-y-1">
                 <div className="flex flex-wrap items-center gap-2 font-mono">
                   <CveButton cve={k.cve} onOpen={onOpenCve} />
+                  <TriageChip triage={activeTriage(triage, k.cve)} />
                   <ScoredPill score={k.cvss} scoreSource={k.scoreSource} nvdStatus={k.nvdStatus} />
                   <span className="text-theme-text-muted">EPSS <EpssValue epss={k.epss} /></span>
                   {k.ransomware && <span className="px-1 rounded bg-rose-600 text-white text-[9px] font-bold uppercase">ransomware</span>}
@@ -351,7 +386,7 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
               {inRange.slice(0, visibleCount).map((k) => (
                 <tr key={k.cve} className="align-top">
                   <td className="py-2 pr-3 whitespace-nowrap text-theme-text-muted">{k.dateAdded}</td>
-                  <td className="py-2 pr-3"><CveButton cve={k.cve} onOpen={onOpenCve} /></td>
+                  <td className="py-2 pr-3"><CveButton cve={k.cve} onOpen={onOpenCve} /><span className="block mt-0.5"><TriageChip triage={activeTriage(triage, k.cve)} /></span></td>
                   <td className="py-2 pr-3 text-theme-text">
                     <span className="font-serif">{k.name}</span>
                     {k.ransomware && <span className="ml-1.5 px-1 rounded bg-rose-600 text-white text-[9px] font-bold uppercase">ransomware</span>}

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useFeeds } from '../context/FeedContext';
 import { useSettings } from '../context/SettingsContext';
-import { buildWatchState, fetchEpssScores, loadWatchStore, saveWatchStore } from '../services/intelligence/cveWatch';
+import { ageSeenBaseline, buildWatchState, fetchEpssScores, loadWatchStore, saveWatchStore } from '../services/intelligence/cveWatch';
+import { kevRemovedSet, loadKevRemoved } from '../hooks/useKevRemoved';
 
 /**
  * Checks watched CVEs after every refresh: newly listed in KEV, a jump in EPSS, or new articles.
@@ -27,13 +28,15 @@ export function CveWatchMonitor(): null {
     let cancelled = false;
     (async () => {
       const epss = await fetchEpssScores(watched);
+      // Confirmed KEV removals; when the file can't be loaded none are, and KEV listings stay as they were
+      const removed = await loadKevRemoved(snapshotGeneratedAt ?? undefined).then(kevRemovedSet, () => new Set<string>());
       if (cancelled) return;
       const { articles: list, cveIntel: intel, vulns: data } = latest.current;
       const store = await loadWatchStore();
       for (const cve of watched) {
-        const now = buildWatchState(cve, data, intel, list, epss);
+        const now = buildWatchState(cve, data, intel, list, epss, store.notified[cve], removed);
         store.notified[cve] = now;
-        store.seen[cve] ??= now;
+        store.seen[cve] = store.seen[cve] ? ageSeenBaseline(cve, store.seen[cve], data, intel, removed) : now;
       }
       for (const cve of Object.keys(store.notified)) if (!watched.includes(cve)) delete store.notified[cve];
       for (const cve of Object.keys(store.seen)) if (!watched.includes(cve)) delete store.seen[cve];

@@ -477,6 +477,7 @@ export interface UserSettings {
   noRemoteImages: boolean; // no article images or other pictures from third-party hosts (also no requests to them)
   syncLog?: SyncLog; // when list items were last added/removed, so Gist sync can propagate deletions
   myDevices: MyDevice[]; // devices for the "Is my device patched?" check; kept on this device (backups, not Gist sync)
+  cveTriage: Record<string, CveTriage>; // per-CVE triage status by CVE ID; synced (cleared entries are tombstones)
 }
 
 export type SyncCollection = 'watchlistKeywords' | 'stackKeywords' | 'mutedKeywords' | 'savedSearches' | 'bookmarkFolders' | 'npmPackages' | 'ecosystemPackages' | 'typosquatDismissed' | 'alertRules';
@@ -532,10 +533,52 @@ export interface AlertRule {
 // npm vulnerability watch: the published npm-advisories.json and npm-malware.json
 export type { NpmRange, NpmAdvisory, NpmIndexRange, NpmIndexEntry, NpmAdvisoryData, NpmMalwareTuple, NpmMalwareData } from '../services/npm/advisories';
 
+/** Per-CVE triage status the user sets; stored in settings, carried by backups and Gist sync (services/triage.ts) */
+export type TriageStatus = 'not-affected' | 'investigating' | 'patched' | 'exploited';
+
+/** One CVE's triage; `cleared` is a tombstone so a cleared status also clears on other devices */
+export interface CveTriage {
+  status: TriageStatus | 'cleared';
+  note?: string;
+  updatedAt: string; // ISO time
+}
+
 /** A device saved for the "Is my device patched?" check (Vulnerabilities → My devices) */
 export interface MyDevice {
   id: string;
   platform: 'ios' | 'macos' | 'android';
   label: string; // the user's name for it, e.g. "Pixel 9" (also matched against end-of-support data)
   version: string; // Apple: OS version, e.g. "26.7.2" or "26.3.1 (a)"; Android: security patch level YYYY-MM-DD
+}
+
+/** A platform the zero-day ledger counts */
+export type ZeroDayPlatform = 'apple' | 'android' | 'chrome' | 'microsoft';
+
+export type ThreatLevelId = 'green' | 'yellow' | 'orange' | 'red';
+
+/** data/threat.json, computed by the snapshot job */
+export interface ThreatData {
+  version: 1;
+  generatedAt: string;
+  level: ThreatLevelId;
+  kev7d: number;
+  zeroDays7d: number;
+  recentZeroDays: { cve: string; platform: ZeroDayPlatform; date: string }[];
+}
+
+/** A CVE CISA took out of the KEV catalog, as recorded by the snapshot job */
+export interface KevRemovedEntry {
+  cve: string;
+  vendor: string;
+  product: string;
+  name: string;
+  dateAdded: string; // YYYY-MM-DD it was added to KEV
+  removedOn: string; // YYYY-MM-DD (UTC) of the run that found it gone
+}
+
+/** data/kev-removed.json: KEV removals of the last 90 days, newest first */
+export interface KevRemovedData {
+  version: 1;
+  generatedAt: string;
+  removed: KevRemovedEntry[];
 }

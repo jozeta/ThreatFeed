@@ -172,6 +172,11 @@ body {
   }
 }
 
+/* Phones: the icon buttons and the threat badge fill the status bar, so the edition name makes way once the badge is there */
+@media (max-width: 639px) {
+  .status-bar:has(.threat-badge) .status-edition { display: none; }
+}
+
 /* Subtle animations */
 @keyframes fadeIn {
   from {
@@ -981,3 +986,12 @@ button.tag-chip {
 .tv-map-top { flex: none; display: flex; justify-content: center; gap: 2.4vw; font-size: max(0.8rem, 1.25vw); color: #cbd3dd; white-space: nowrap; overflow: hidden; }
 .tv-map-top b { color: #c084fc; margin-left: 0.3em; }
 .tv-map-in { animation: tv-fade-in calc(600ms * var(--k, 1)) ease both; animation-delay: calc(min(var(--j, 0), 12) * 60ms * var(--k, 1)); }
+
+/* Accent-coloured text at 4.5:1 or more: the accent itself is too dim on the dark surfaces and, just, on the light page */
+.text-accent-readable { color: color-mix(in srgb, var(--color-accent) 90%, black); }
+.dark .text-accent-readable { color: color-mix(in srgb, var(--color-accent) 65%, white); }
+
+/* The header search's save and clear buttons grow to 44 px on phones and touch screens (.tap-44): keep typed text clear of them */
+@media (max-width: 639px), (pointer: coarse) {
+  .search-input-pad { padding-right: 104px; }
+}
