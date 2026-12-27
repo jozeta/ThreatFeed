@@ -46,16 +46,44 @@ const render = () => {
   return { host, masthead: host.querySelector('header > div') as HTMLElement & { inert?: boolean } };
 };
 
+/** jsdom has no notion of keyboard focus: say whether this element's focus would be :focus-visible */
+const keyboardFocus = (el: Element, visible: boolean | 'unsupported') => {
+  const matches = el.matches.bind(el);
+  el.matches = ((selector: string) => {
+    if (selector !== ':focus-visible') return matches(selector);
+    if (visible === 'unsupported') throw new SyntaxError('unsupported selector');
+    return visible;
+  }) as typeof el.matches;
+};
+
 describe('Header scrolled with focus in the masthead', () => {
-  it('stays expanded and keeps focus on the threat badge, then collapses once focus has left', () => {
-    const { host, masthead } = render();
-    const badge = host.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!;
+  const focusedBadge = (visible: boolean | 'unsupported') => {
+    const view = render();
+    const badge = view.host.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!;
+    keyboardFocus(badge, visible);
     act(() => badge.focus());
+    return { ...view, badge };
+  };
+
+  it('stays expanded under keyboard focus, then collapses once focus has left', () => {
+    const { masthead, badge } = focusedBadge(true);
     scrollTo(1000);
     expect(masthead.inert).toBe(false);
     expect(document.activeElement).toBe(badge);
     act(() => badge.blur());
     scrollTo(1001);
+    expect(masthead.inert).toBe(true);
+  });
+
+  it('collapses when the focused button was clicked rather than reached by keyboard', () => {
+    const { masthead } = focusedBadge(false);
+    scrollTo(1000);
+    expect(masthead.inert).toBe(true);
+  });
+
+  it('collapses when :focus-visible is not supported', () => {
+    const { masthead } = focusedBadge('unsupported');
+    scrollTo(1000);
     expect(masthead.inert).toBe(true);
   });
 });
@@ -69,6 +97,7 @@ describe('Header scrolled with the threat popover in use', () => {
     act(() => root!.render(<Header onOpenSettings={vi.fn()} onOpenShortcuts={vi.fn()} onToggleFilterDrawer={vi.fn()} isFilterOpen={false} activeTab="newspaper" onSelectTab={vi.fn()} />));
     const badge = host.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!;
     const masthead = host.querySelector('header > div') as HTMLElement & { inert?: boolean };
+    keyboardFocus(badge, false);
     act(() => badge.click());
     const dialog = () => host.querySelector('[role="dialog"]');
     scrollTo(1000);
@@ -76,7 +105,6 @@ describe('Header scrolled with the threat popover in use', () => {
     expect(dialog()?.contains(document.activeElement)).toBe(true);
     act(() => badge.click());
     expect(dialog()).toBeNull();
-    act(() => badge.blur());
     scrollTo(1001);
     expect(masthead.inert).toBe(true);
   });
