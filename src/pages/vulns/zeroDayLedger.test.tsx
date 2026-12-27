@@ -6,7 +6,17 @@ import type { KevEntry, VulnData } from '../../types';
 import type { AppleRelease, CveSignals } from '../../types/signals';
 import { vulnExtras } from '../../services/tv/dashboard';
 import { vulnPanels } from '../../components/tv/vulnPanels';
+import { ExploitTab } from './ExploitTab';
 import { ZeroDayLedger } from './ZeroDayLedger';
+
+type Load = { data: unknown; loading: boolean; error: string | null };
+const hooks = vi.hoisted(() => ({ signals: {} as Load, platforms: {} as Load }));
+vi.mock('../../hooks/useCveSignals', () => ({ useCveSignals: () => hooks.signals }));
+vi.mock('../../hooks/usePlatforms', () => ({ usePlatforms: () => hooks.platforms }));
+vi.mock('../../context/SettingsContext', async (importActual) => {
+  const actual = await importActual<typeof import('../../context/SettingsContext')>();
+  return { ...actual, useSettings: () => ({ settings: actual.DEFAULT_SETTINGS, updateSettings: vi.fn() }) };
+});
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -18,10 +28,10 @@ const kev = [
 const apple: AppleRelease[] = [{ os: 'iOS', version: '27.1', name: 'iOS 27.1', date: '2026-09-01', cves: ['CVE-2026-9'], exploited: ['CVE-2026-9'] }];
 const signals = { exploited: {}, exploitDb: {}, trending: [] } as unknown as CveSignals;
 
-function render(onOpenCve = vi.fn()) {
+function render(onOpenCve = vi.fn(), props: Partial<Parameters<typeof ZeroDayLedger>[0]> = {}) {
   const host = document.createElement('div');
   const root = createRoot(host);
-  act(() => root.render(createElement(ZeroDayLedger, { kev, signals, apple, onOpenCve, now })));
+  act(() => root.render(createElement(ZeroDayLedger, { kev, signals, apple, onOpenCve, now, ...props })));
   return { host, onOpenCve, unmount: () => act(() => root.unmount()) };
 }
 
@@ -45,6 +55,62 @@ describe('ZeroDayLedger', () => {
     act(() => buttons[0].click());
     expect(onOpenCve).toHaveBeenCalledWith('CVE-2026-9');
     unmount();
+  });
+});
+
+describe('ZeroDayLedger while its data is missing', () => {
+  it('shows a loading line instead of the figures', () => {
+    const { host, unmount } = render(vi.fn(), { loading: true });
+    expect(host.textContent).toContain('Loading zero-day data…');
+    expect(host.querySelector('table')).toBeNull();
+    expect(host.querySelector('button')).toBeNull();
+    expect(host.textContent).not.toContain('This year');
+    unmount();
+  });
+
+  it('says which data failed and keeps the figures', () => {
+    const one = render(vi.fn(), { failed: ['Apple releases'] });
+    expect(one.host.textContent).toContain("Couldn't load Apple releases; counts are incomplete.");
+    expect(one.host.querySelector('table')).not.toBeNull();
+    one.unmount();
+    const both = render(vi.fn(), { failed: ['Apple releases', 'exploitation signals'] });
+    expect(both.host.textContent).toContain("Couldn't load Apple releases and exploitation signals; counts are incomplete.");
+    both.unmount();
+  });
+
+  it('has a zero row for the current year when it has no entries', () => {
+    const { host, unmount } = render(vi.fn(), { now: new Date(2027, 0, 5).getTime() });
+    const last = host.querySelector('tbody tr:last-child')!;
+    expect([...last.children].map((c) => c.textContent)).toEqual(['2027', '0', '0', '0', '0', '0']);
+    unmount();
+  });
+});
+
+describe('the ledger on the Exploit tab', () => {
+  const ready: Load = { data: signals, loading: false, error: null };
+  const loading: Load = { data: null, loading: true, error: null };
+  const failed: Load = { data: null, loading: false, error: 'HTTP 500' };
+  const tab = (s: Load, p: Load) => {
+    hooks.signals = s;
+    hooks.platforms = p;
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    act(() => root.render(createElement(ExploitTab, { epssTop: [], kev, kevVisible: kev, exploits: {}, news: new Map(), onOpenCve: vi.fn() })));
+    const text = host.textContent ?? '';
+    act(() => root.unmount());
+    return text;
+  };
+  const platforms: Load = { data: { apple }, loading: false, error: null };
+
+  it('waits for both files', () => {
+    expect(tab(loading, platforms)).toContain('Loading zero-day data…');
+    expect(tab(ready, loading)).toContain('Loading zero-day data…');
+    expect(tab(ready, platforms)).not.toContain('Loading zero-day data…');
+    expect(tab(ready, platforms)).not.toContain('counts are incomplete');
+  });
+  it('names the file that failed', () => {
+    expect(tab(failed, platforms)).toContain("Couldn't load exploitation signals; counts are incomplete.");
+    expect(tab(ready, failed)).toContain("Couldn't load Apple releases; counts are incomplete.");
   });
 });
 
