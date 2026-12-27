@@ -35,8 +35,8 @@ export const ListArticle: React.FC<ListArticleProps> = ({
         article.read ? 'opacity-80' : 'opacity-100 font-medium'
       }`}
     >
-      {/* On phones and small touch screens the headline takes the first line; time, badges and source go under it */}
-      <div className="flex items-center gap-3 max-sm:flex-wrap max-sm:gap-y-1 max-lg:[@media(pointer:coarse)]:flex-wrap max-lg:[@media(pointer:coarse)]:gap-y-1 min-w-0 flex-grow">
+      {/* Below 1024 px the headline takes the first line; time, badges and source go under it */}
+      <div className="flex items-center gap-3 max-lg:flex-wrap max-lg:gap-y-1 min-w-0 flex-grow">
         {/* Read / Freshness Indicator */}
         <span
           className={`w-2 h-2 rounded-full flex-shrink-0 ${
@@ -45,19 +45,19 @@ export const ListArticle: React.FC<ListArticleProps> = ({
         />
 
         {/* Time Stamp */}
-        <time className="font-mono text-xs text-theme-text-muted flex-shrink-0 w-16 text-right max-sm:order-2 max-sm:w-auto max-sm:ml-5 max-lg:[@media(pointer:coarse)]:order-2 max-lg:[@media(pointer:coarse)]:w-auto max-lg:[@media(pointer:coarse)]:ml-5">
+        <time className="font-mono text-xs text-theme-text-muted flex-shrink-0 w-16 text-right max-lg:order-2 max-lg:w-auto max-lg:ml-5">
           {formatRelativeTime(article.publishedAt)}
         </time>
 
         {/* Badges */}
-        <div className="flex items-center gap-1.5 flex-shrink-0 max-sm:order-2 max-lg:[@media(pointer:coarse)]:order-2">
+        <div className="flex items-center gap-1.5 flex-shrink-0 max-lg:order-2">
           <SeverityBadge severity={article.severity} score={article.severityScore} />
           <StackBadge article={article} />
           {watchlistMatch.matched && <WatchlistBadge terms={watchlistMatch.matchedTerms} />}
         </div>
 
         {/* Headline */}
-        <div className="min-w-0 flex-grow flex items-center gap-2 max-sm:order-1 max-sm:basis-[calc(100%-1.25rem)] max-lg:[@media(pointer:coarse)]:order-1 max-lg:[@media(pointer:coarse)]:basis-[calc(100%-1.25rem)]">
+        <div className="min-w-0 flex-grow flex items-center gap-2 max-lg:order-1 max-lg:basis-[calc(100%-1.25rem)]">
           <h4 className="font-serif text-sm sm:text-base text-theme-text group-hover:text-theme-accent transition-colors truncate">
             {article.title}
           </h4>
@@ -76,7 +76,7 @@ export const ListArticle: React.FC<ListArticleProps> = ({
         </div>
 
         {/* Source & Category */}
-        <div className="hidden md:flex items-center gap-2 text-xs font-mono text-theme-text-muted flex-shrink-0 max-w-[200px] truncate max-sm:order-2 max-lg:[@media(pointer:coarse)]:order-2">
+        <div className="hidden md:flex items-center gap-2 text-xs font-mono text-theme-text-muted flex-shrink-0 max-w-[200px] truncate max-lg:order-2">
           <span className="text-theme-accent truncate">{article.sourceName}</span>
           <span className="text-theme-border">·</span>
           {article.categories[0]

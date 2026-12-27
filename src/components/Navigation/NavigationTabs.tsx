@@ -184,7 +184,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
                 id="nav-category-select"
                 value={filters.selectedCategory || 'All'}
                 onChange={(e) => handleCategoryChange(e.target.value)}
-                className="bg-theme-card border border-theme-border rounded px-2.5 py-1 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent transition-colors max-w-[170px] sm:max-w-[210px] truncate"
+                className="bg-theme-card border border-theme-border rounded px-2.5 py-1 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent transition-colors max-w-[170px] sm:max-w-[210px] truncate min-h-[44px] sm:[@media(pointer:fine)]:min-h-0"
               >
                 <option value="All">All Categories</option>
                 {categories
@@ -230,7 +230,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
         <select
           value={filters.selectedCategory || 'All'}
           onChange={(e) => handleCategoryChange(e.target.value)}
-          className="bg-theme-card border border-theme-border rounded px-2 py-1 text-xs font-mono text-theme-text flex-grow max-w-[62%]"
+          className="bg-theme-card border border-theme-border rounded px-2 py-1 text-xs font-mono text-theme-text flex-grow max-w-[62%] min-h-[44px] sm:[@media(pointer:fine)]:min-h-0"
         >
           <option value="All">All Categories</option>
           {categories
