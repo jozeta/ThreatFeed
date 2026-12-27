@@ -280,7 +280,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
 
           {briefing.kevDue && (
             <Section icon={<CalendarClock className="w-4 h-4 text-rose-500" />} title="Overdue and due this week" count={briefing.kevDue.count}>
-              <p className="text-xs font-serif text-theme-text">CISA's deadline for these KEV entries is within 7 days or has passed:</p>
+              <p className="text-xs font-serif text-theme-text">CISA's deadline for these KEV entries is within 7 days or has passed{briefing.kevDue.scoped ? ' (shown vendors; others are hidden in Settings → Vulnerability Vendor Filter)' : ''}:</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono">
                 {briefing.kevDue.cves.map((cve) => (
                   <a key={cve} href={buildHash('vulnerabilities', 'kev', new URLSearchParams({ cve }))} className="tap-44 font-bold text-accent-readable hover:underline">{cve}</a>

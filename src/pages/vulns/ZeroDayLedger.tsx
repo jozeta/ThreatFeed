@@ -87,7 +87,7 @@ export const ZeroDayLedger: React.FC<{
                     <h4 className="font-mono text-[11px] uppercase text-theme-text-muted mb-1">{p.name} ({rows.length})</h4>
                     {rows.length === 0 ? <p className="text-xs font-mono text-theme-text-muted">None</p> : (
                       <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                        {rows.map((e) => <li key={e.cve}><CveButton cve={e.cve} onOpen={onOpenCve} className="tap-44 !text-accent-readable" /></li>)}
+                        {rows.map((e) => <li key={e.cve}><CveButton cve={e.cve} onOpen={onOpenCve} className="tap-44 text-accent-readable" /></li>)}
                       </ul>
                     )}
                   </div>

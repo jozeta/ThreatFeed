@@ -46,7 +46,8 @@ export interface Briefing {
     advisories: (OssAdvisory & { terms: string[] })[]; // GitHub advisories published in the window
   };
   // KEV entries due within a week or recently overdue, the first ids soonest first (needs vulns.json)
-  kevDue?: { count: number; cves: string[] };
+  /** scoped: the vendor filter hid at least one due entry, so the count covers the shown vendors only */
+  kevDue?: { count: number; cves: string[]; scoped?: true };
   devices?: DeviceLine[]; // the saved devices; added by the Briefing page only, as they are private
 }
 
@@ -126,11 +127,12 @@ export function buildBriefing(
     .sort((a, b) => b.sources - a.sources || rank(b) - rank(a) || time(b) - time(a))
     .slice(0, 15);
 
-  const deadlines = kevDeadlines((vulns?.kev ?? []).filter(k => !vendors || vendorVisible(k.vendor, vendors)), localDayKey(now));
-  const due = [...deadlines.overdue, ...deadlines.thisWeek];
+  const allDeadlines = kevDeadlines(vulns?.kev ?? [], localDayKey(now));
+  const due = [...allDeadlines.overdue, ...allDeadlines.thisWeek].filter(d => !vendors || vendorVisible(d.entry.vendor, vendors));
+  const dueScoped = due.length < allDeadlines.overdue.length + allDeadlines.thisWeek.length;
 
   return {
-    ...(due.length ? { kevDue: { count: due.length, cves: due.slice(0, 3).map(d => d.entry.cve) } } : {}),
+    ...(due.length ? { kevDue: { count: due.length, cves: due.slice(0, 3).map(d => d.entry.cve), ...(dueScoped ? { scoped: true as const } : {}) } } : {}),
     generatedAt: new Date(now).toISOString(),
     span: 'day',
     windowHours,
@@ -166,8 +168,8 @@ const briefingTitle = (b: Briefing) => `ThreatFeed ${b.span === 'week' ? 'Weekly
 const kevLine = (k: KevCatalogEntry) => `${k.vendor} ${k.product}: ${k.name}`;
 
 /** "4 CISA KEV CVEs due within 7 days or overdue: CVE-…, CVE-…, CVE-… +1 more" */
-export const kevDueText = ({ count, cves }: NonNullable<Briefing['kevDue']>) =>
-  `${count} CISA KEV CVE${count === 1 ? '' : 's'} due within 7 days or overdue: ${cves.join(', ')}${count > cves.length ? ` +${count - cves.length} more` : ''}`;
+export const kevDueText = ({ count, cves, scoped }: NonNullable<Briefing['kevDue']>) =>
+  `${count} CISA KEV CVE${count === 1 ? '' : 's'}${scoped ? ' (shown vendors)' : ''} due within 7 days or overdue: ${cves.join(', ')}${count > cves.length ? ` +${count - cves.length} more` : ''}`;
 
 const link = (a: Article) => (a.url ? `[${a.title}](${a.url})` : a.title);
 const sources = (s: BriefingStory) =>

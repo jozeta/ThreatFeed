@@ -62,6 +62,15 @@ describe('44 px touch targets', () => {
     unmount();
   });
 
+  it('the search box leaves room for its 44 px save and clear buttons', () => {
+    const { host, unmount } = mount(createElement(Header, {
+      onOpenSettings: () => {}, onOpenShortcuts: () => {}, onToggleFilterDrawer: () => {},
+      isFilterOpen: false, activeTab: 'newspaper', onSelectTab: () => {},
+    }));
+    expect(host.querySelector('#global-search-input')?.classList.contains('search-input-pad')).toBe(true);
+    unmount();
+  });
+
   it('layout switcher and mode buttons', () => {
     const { host, unmount } = mount(createElement(ViewControls, { className: 'flex' }));
     // jsdom's selector engine trips over the "+" in a quoted attribute value, so match titles in JS.

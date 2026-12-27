@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBriefing, buildWeeklyBriefing, briefingToHtml, briefingToMarkdown } from './briefing';
+import { buildBriefing, buildWeeklyBriefing, briefingToHtml, briefingToMarkdown, kevDueText } from './briefing';
 import type { VulnData } from '../../types';
 import { article } from '../../test/fixtures';
 
@@ -48,8 +48,18 @@ describe('KEV deadlines and devices', () => {
   it('counts only the vendors shown, when given the vendor filter', () => {
     const entries = [kev('CVE-2026-1', '2026-12-28'), { ...kev('CVE-2026-2', '2026-12-28'), vendor: 'Other' }];
     const filter = { shownVulnVendors: ['V'], hiddenVulnVendors: [] };
-    expect(buildBriefing([], {}, [], [], 24, now, null, vulns(entries), filter).kevDue).toEqual({ count: 1, cves: ['CVE-2026-1'] });
+    const b = buildBriefing([], {}, [], [], 24, now, null, vulns(entries), filter);
+    expect(b.kevDue).toEqual({ count: 1, cves: ['CVE-2026-1'], scoped: true });
     expect(buildWeeklyBriefing([], {}, [], [], now, null, vulns(entries), filter).kevDue?.count).toBe(1);
+    // A count narrowed by the vendor filter says so, on the page's line and in both exports
+    expect(kevDueText(b.kevDue!)).toBe('1 CISA KEV CVE (shown vendors) due within 7 days or overdue: CVE-2026-1');
+    expect(briefingToMarkdown(b)).toContain('(shown vendors)');
+    expect(briefingToHtml(b)).toContain('(shown vendors)');
+  });
+
+  it('marks nothing as scoped when the filter hides no due entry', () => {
+    const filter = { shownVulnVendors: ['V'], hiddenVulnVendors: [] };
+    expect(buildBriefing([], {}, [], [], 24, now, null, vulns([kev('CVE-2026-1', '2026-12-28')]), filter).kevDue).toEqual({ count: 1, cves: ['CVE-2026-1'] });
   });
 
   it('leaves kevDue out when nothing is due or there is no vulnerability data', () => {

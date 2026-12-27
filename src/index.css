@@ -990,3 +990,8 @@ button.tag-chip {
 /* Accent-coloured text at 4.5:1 or more: the accent itself is too dim on the dark surfaces and, just, on the light page */
 .text-accent-readable { color: color-mix(in srgb, var(--color-accent) 90%, black); }
 .dark .text-accent-readable { color: color-mix(in srgb, var(--color-accent) 65%, white); }
+
+/* The header search's save and clear buttons grow to 44 px on phones and touch screens (.tap-44): keep typed text clear of them */
+@media (max-width: 639px), (pointer: coarse) {
+  .search-input-pad { padding-right: 104px; }
+}
