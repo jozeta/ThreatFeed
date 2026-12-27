@@ -9,15 +9,17 @@ import { ThreatLabel } from './ThreatLabel';
 const PLATFORM_NAMES: Record<ZeroDayPlatform, string> = { apple: 'Apple', android: 'Android', chrome: 'Chrome', microsoft: 'Microsoft' };
 const RECENT_SHOWN = 5;
 
-const zeroDays = (n: number) => `${n} zero-day${n === 1 ? '' : 's'}`;
+// Each threshold is a minimum, hence the "+"
+const kevs = (n: number) => `${n}+ KEV additions`;
+const zeroDays = (n: number) => `${n}+ zero-day${n === 1 ? '' : 's'}`;
 
 function rules(): string[] {
   const { yellow, orange, red } = THREAT_THRESHOLDS;
-  const either = (t: { kev: number; zeroDays: number }) => `${t.kev} KEV additions or ${zeroDays(t.zeroDays)}`;
+  const either = (t: { kev: number; zeroDays: number }) => `${kevs(t.kev)} or ${zeroDays(t.zeroDays)}`;
   return [
     `${THREAT_LABELS.yellow}: ${either(yellow)}`,
     `${THREAT_LABELS.orange}: ${either(orange)}`,
-    `${THREAT_LABELS.red}: ${either(red)}, or ${orange.kev} KEV additions and ${zeroDays(orange.zeroDays)}`,
+    `${THREAT_LABELS.red}: ${either(red)}, or ${kevs(orange.kev)} and ${zeroDays(orange.zeroDays)}`,
   ];
 }
 
@@ -68,7 +70,14 @@ export function ThreatBadge({ threat, collapsed = false }: ThreatBadgeProps) {
   const asOf = new Date(threat.generatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
   return (
-    <div ref={rootRef} className="threat-badge">
+    <div
+      ref={rootRef}
+      className="threat-badge"
+      // Tabbing (or a script) moving focus elsewhere closes it, leaving focus there; clicks are handled above
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         ref={buttonRef}
         type="button"
@@ -87,7 +96,7 @@ export function ThreatBadge({ threat, collapsed = false }: ThreatBadgeProps) {
           role="dialog"
           aria-label="Threat level details"
           tabIndex={-1}
-          className="absolute right-4 sm:right-6 lg:right-8 top-full z-50 w-80 max-w-[calc(100%-2rem)] max-h-[70vh] overflow-y-auto rounded-md border border-theme-border bg-theme-surface p-3 text-left text-xs text-theme-text shadow-xl space-y-2"
+          className="absolute right-4 sm:right-6 lg:right-8 top-full z-50 w-80 max-w-[calc(100%-2rem)] max-h-[70vh] overflow-y-auto overscroll-contain rounded-md border border-theme-border bg-theme-surface p-3 text-left text-xs text-theme-text shadow-xl space-y-2"
         >
           <ul className="space-y-0.5 font-semibold">
             <li>KEV additions, 7 days: {threat.kev7d}</li>

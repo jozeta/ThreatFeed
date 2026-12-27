@@ -66,14 +66,15 @@ describe('ThreatBadge', () => {
     expect(button(host).getAttribute('aria-expanded')).toBe('true');
     expect(pop.getAttribute('aria-label')).toBeTruthy();
     expect(pop.contains(document.activeElement)).toBe(true);
+    expect(pop.classList.contains('overscroll-contain')).toBe(true); // scrolling it doesn't scroll the page
     expect(pop.textContent).toContain('KEV additions, 7 days: 23');
     expect(pop.textContent).toContain('Zero-days on Apple, Android, Chrome, Microsoft, 7 days: 2');
     expect(pop.textContent).toContain('CVE-2026-1000 · Apple · 2026-12-26');
     expect(pop.textContent).toContain('CVE-2026-1004 · Apple · 2026-12-22');
     expect(pop.textContent).not.toContain('CVE-2026-1005');
-    expect(pop.textContent).toContain('Elevated: 12 KEV additions or 1 zero-day');
-    expect(pop.textContent).toContain('High: 22 KEV additions or 3 zero-days');
-    expect(pop.textContent).toContain('Severe: 32 KEV additions or 6 zero-days, or 22 KEV additions and 3 zero-days');
+    expect(pop.textContent).toContain('Elevated: 12+ KEV additions or 1+ zero-day');
+    expect(pop.textContent).toContain('High: 22+ KEV additions or 3+ zero-days');
+    expect(pop.textContent).toContain('Severe: 32+ KEV additions or 6+ zero-days, or 22+ KEV additions and 3+ zero-days');
     expect(pop.textContent).toContain('As of 13:05');
     expect(pop.querySelector('a[href="#/vulns/kev"]')?.textContent).toBe('KEV list');
     expect(pop.querySelector('a[href="#/vulns/epss"]')?.textContent).toBe('Zero-day ledger');
@@ -96,6 +97,29 @@ describe('ThreatBadge', () => {
     act(() => document.body.click());
     expect(dialog(host)).toBeNull();
     expect(document.activeElement).toBe(button(host));
+  });
+
+  it('leaves focus on another control the user clicked', () => {
+    const host = badge({ threat: orange });
+    const other = document.createElement('button');
+    host.appendChild(other);
+    open(host);
+    act(() => { other.focus(); other.click(); });
+    expect(dialog(host)).toBeNull();
+    expect(document.activeElement).toBe(other);
+  });
+
+  it('closes when focus leaves it, without taking focus back', () => {
+    const host = badge({ threat: orange });
+    const other = document.createElement('button');
+    host.appendChild(other);
+    open(host);
+    act(() => dialog(host)!.querySelector('a')!.focus()); // moving around inside keeps it open
+    act(() => button(host).focus());
+    expect(dialog(host)).not.toBeNull();
+    act(() => other.focus());
+    expect(dialog(host)).toBeNull();
+    expect(document.activeElement).toBe(other);
   });
 
   it('closes when a link in it is followed, or when the header collapses', () => {
