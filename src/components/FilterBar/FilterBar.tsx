@@ -7,6 +7,8 @@ import { ThreatSeverity } from '../../types';
 import { ViewControls } from '../Header/ViewControls';
 import { NewSinceVisit } from '../Header/NewSinceVisit';
 import { setMobileSlot } from './mobileSlot';
+import { useSavedSearches } from '../../hooks/useSavedSearchSeen';
+import { badgeCount } from '../../services/savedSearchCounts';
 
 const POPULAR_TAGS = [
   'Ransomware',
@@ -31,6 +33,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
   const { filters, updateFilter, resetFilters, hasActiveFilters } = useFilter();
   const { feeds } = useFeeds();
   const { settings, updateSettings } = useSettings();
+  const saved = useSavedSearches(isOpen); // the chips only show in the open panel
 
   if (!isOpen && !hasActiveFilters) {
     return null;
@@ -44,23 +47,26 @@ export const FilterBar: React.FC<FilterBarProps> = ({ isOpen, onClose }) => {
           {settings.savedSearches.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 mb-3 pr-8 text-xs font-mono">
               <span className="uppercase tracking-wider text-theme-text-muted mr-1">Saved searches:</span>
-              {settings.savedSearches.map((q) => (
-                <span key={q} className="inline-flex items-center rounded border border-theme-border bg-theme-surface overflow-hidden">
-                  <button
-                    onClick={() => { updateFilter('searchQuery', q); updateFilter('sortBy', 'relevance'); }}
-                    className={`px-2 py-0.5 hover:text-theme-accent ${filters.searchQuery === q ? 'text-theme-accent font-bold' : 'text-theme-text'}`}
-                  >
-                    {q}
-                  </button>
-                  <button
-                    onClick={() => updateSettings({ savedSearches: settings.savedSearches.filter((s) => s !== q) })}
-                    title={`Remove saved search "${q}"`}
-                    className="px-1 py-0.5 text-theme-text-muted hover:text-rose-500 border-l border-theme-border"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
+              {settings.savedSearches.map((q) => {
+                const badge = badgeCount(saved.results[q]?.newCount ?? 0);
+                return (
+                  <span key={q} className="inline-flex items-center rounded border border-theme-border bg-theme-surface overflow-hidden">
+                    <button
+                      onClick={() => { updateFilter('searchQuery', q); updateFilter('sortBy', 'relevance'); saved.markSeen(q); }}
+                      className={`px-2 py-0.5 hover:text-theme-accent ${filters.searchQuery === q ? 'text-theme-accent font-bold' : 'text-theme-text'}`}
+                    >
+                      {badge ? `${q} · ${badge}` : q}
+                    </button>
+                    <button
+                      onClick={() => updateSettings({ savedSearches: settings.savedSearches.filter((s) => s !== q) })}
+                      title={`Remove saved search "${q}"`}
+                      className="px-1 py-0.5 text-theme-text-muted hover:text-rose-500 border-l border-theme-border"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                );
+              })}
             </div>
           )}
           <button
