@@ -35,7 +35,7 @@ export const AndroidPatchesTab: React.FC<{ data: PlatformData; kevIds: ReadonlyS
         </select>
         <ExternalTextLink href={bulletin.url}>Android Security Bulletin</ExternalTextLink>
         {bulletin.pixelUrl && <ExternalTextLink href={bulletin.pixelUrl}>Pixel Update Bulletin</ExternalTextLink>}
-        <button onClick={onOpenDevices} className="text-xs font-mono text-theme-accent hover:underline min-h-[44px] sm:min-h-0">Is my device patched?</button>
+        <button onClick={onOpenDevices} className="text-xs font-mono text-theme-accent hover:underline min-h-[44px] sm:[@media(pointer:fine)]:min-h-0">Is my device patched?</button>
       </div>
 
       {s.partial && (

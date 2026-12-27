@@ -78,13 +78,13 @@ export const GroupsTab: React.FC<{ victims: LeakSiteVictim[]; intel: RansomwareI
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={selectClass} aria-label="Sort groups">
+        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Sort groups">
           {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
         <button onClick={() => setActiveOnly(!activeOnly)} className={chipClass(activeOnly)}>Active in the last 30 days</button>
-        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 py-1.5 text-xs">
+        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 sm:[@media(pointer:fine)]:py-1.5 text-xs">
           <Search className="w-3.5 h-3.5 text-theme-text-muted" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Group, alias, Storm-…" className="bg-transparent font-mono text-theme-text focus:outline-none w-40" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Group, alias, Storm-…" className="bg-transparent font-mono text-theme-text focus:outline-none w-40 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0" />
         </label>
       </div>
 
@@ -115,7 +115,7 @@ export const GroupsTab: React.FC<{ victims: LeakSiteVictim[]; intel: RansomwareI
               <tr key={r.key} className="align-top">
                 <td className="py-2 pr-3 text-theme-text-muted">{r.rank}</td>
                 <td className="py-2 pr-3">
-                  <button onClick={() => onOpenGroup(r.key)} className="text-rose-500 font-bold hover:underline text-left">{groupDisplayName(r.name)}</button>
+                  <button onClick={() => onOpenGroup(r.key)} className="tap-44 !justify-start text-rose-500 font-bold hover:underline text-left">{groupDisplayName(r.name)}</button>
                   {(r.info?.altNames?.length || r.info?.attribution?.length) ? (
                     <span className="block text-[10px] text-theme-text-muted truncate max-w-[14rem]">{[...(r.info?.attribution ?? []), ...(r.info?.altNames ?? [])].slice(0, 3).join(', ')}</span>
                   ) : null}

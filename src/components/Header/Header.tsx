@@ -27,6 +27,14 @@ import { ThreatStatus } from './ThreatBadge';
 // Roughly 10 cm of scrolling on a typical screen (96 CSS px per inch)
 const COLLAPSE_AFTER_PX = 380;
 
+function keyboardFocused(el: Element | null): boolean {
+  try {
+    return !!el?.matches(':focus-visible');
+  } catch {
+    return false; // a browser without the selector
+  }
+}
+
 interface HeaderProps {
   onOpenSettings: () => void;
   onOpenShortcuts: () => void;
@@ -99,8 +107,11 @@ export const Header: React.FC<HeaderProps> = ({
   useEffect(() => {
     // React skips the re-render when the value is unchanged, so this is cheap on every scroll event
     const onScroll = () => {
-      // A popover up there that holds focus (the threat level) keeps the masthead: collapsing would hide and inert it
-      const held = mastheadRef.current?.querySelector('[role="dialog"]')?.contains(document.activeElement);
+      // The open threat popover or keyboard focus up there keeps the masthead: collapsing would hide and inert it,
+      // dropping focus to <body>. Focus left behind by a mouse click doesn't.
+      const masthead = mastheadRef.current;
+      const held = !!masthead && (!!masthead.querySelector('[role="dialog"]')
+        || (masthead.contains(document.activeElement) && keyboardFocused(document.activeElement)));
       setCollapsed(!held && window.scrollY > COLLAPSE_AFTER_PX);
     };
     onScroll();
@@ -110,7 +121,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className="border-b border-theme-border bg-theme-surface/90 backdrop-blur-md sticky top-0 z-30 transition-[transform,background-color,border-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      className="safe-area-top border-b border-theme-border bg-theme-surface/90 backdrop-blur-md sticky top-0 z-30 transition-[transform,background-color,border-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
       style={{ transform: collapsed && mastheadHeight ? `translateY(-${mastheadHeight}px)` : undefined }}
     >
       <div ref={mastheadRef}>
@@ -157,7 +168,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={onOpenShortcuts}
             title="Keyboard shortcuts (?)"
-            className="hover:text-theme-text p-1.5 rounded hover:bg-theme-card transition-colors hidden sm:flex items-center gap-1"
+            className="[@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] justify-center hover:text-theme-text p-1.5 rounded hover:bg-theme-card transition-colors hidden sm:flex items-center gap-1"
           >
             <Keyboard className="w-3.5 h-3.5" />
             <span>KEYS</span>
@@ -182,7 +193,7 @@ export const Header: React.FC<HeaderProps> = ({
             title="Intelligence Sources & Feeds"
             className={`tap-44 p-1.5 rounded transition-colors ${
               activeTab === 'sources'
-                ? 'bg-theme-accent text-white shadow-sm font-bold'
+                ? 'bg-theme-accent text-on-accent shadow-sm font-bold'
                 : 'hover:bg-theme-card text-theme-text-muted hover:text-theme-text'
             }`}
           >
@@ -195,7 +206,7 @@ export const Header: React.FC<HeaderProps> = ({
             title={`Feed Health & Diagnostics ${errorFeedsCount > 0 ? `(${errorFeedsCount} issues)` : '(Healthy)'}`}
             className={`tap-44 p-1.5 rounded transition-colors relative ${
               activeTab === 'health'
-                ? 'bg-theme-accent text-white shadow-sm font-bold'
+                ? 'bg-theme-accent text-on-accent shadow-sm font-bold'
                 : 'hover:bg-theme-card text-theme-text-muted hover:text-theme-text'
             }`}
           >
@@ -229,7 +240,7 @@ export const Header: React.FC<HeaderProps> = ({
             title="Settings & Preferences"
             className={`tap-44 p-1.5 rounded transition-colors ${
               activeTab === 'settings'
-                ? 'bg-theme-accent text-white shadow-sm font-bold'
+                ? 'bg-theme-accent text-on-accent shadow-sm font-bold'
                 : 'hover:bg-theme-card text-theme-text-muted hover:text-theme-text'
             }`}
           >
@@ -276,7 +287,7 @@ export const Header: React.FC<HeaderProps> = ({
               value={filters.searchQuery}
               onChange={(e) => updateFilter('searchQuery', e.target.value)}
               placeholder="Search security news... (f)"
-              className="search-input-pad w-full pl-9 pr-14 py-1.5 text-xs font-mono bg-theme-card border border-theme-border rounded-md text-theme-text placeholder:text-theme-text-muted focus:outline-none focus:border-theme-accent transition-colors"
+              className={`${filters.searchQuery ? 'search-input-pad pr-14' : 'pr-3'} w-full pl-9 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 placeholder:text-xs py-1.5 text-xs font-mono bg-theme-card border border-theme-border rounded-md text-theme-text placeholder:text-theme-text-muted focus:outline-none focus:border-theme-accent transition-colors`}
             />
             {filters.searchQuery && (() => {
               const query = filters.searchQuery.trim();
@@ -308,7 +319,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Filter Toggle Button */}
           <button
             onClick={onToggleFilterDrawer}
-            className={`px-3 py-1.5 rounded-md text-xs font-mono flex items-center gap-1.5 transition-colors border ${
+            className={`tap-44 px-3 py-1.5 rounded-md text-xs font-mono flex items-center gap-1.5 transition-colors border ${
               isFilterOpen || hasActiveFilters
                 ? 'bg-theme-accent-subtle text-theme-accent border-theme-accent/40 font-bold'
                 : 'bg-theme-card border-theme-border text-theme-text-muted hover:text-theme-text'

@@ -132,21 +132,21 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
             Publicly reported ({reported.size})
           </button>
         )}
-        <select value={group} onChange={(e) => setGroup(e.target.value)} className={selectClass} aria-label="Filter by group">
+        <select value={group} onChange={(e) => setGroup(e.target.value)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Filter by group">
           <option value="">All groups ({allGroups.length})</option>
           {allGroups.map(([g, n]) => <option key={g} value={g}>{groupDisplayName(g)} ({n})</option>)}
         </select>
-        <select value={country} onChange={(e) => setCountry(e.target.value)} className={selectClass} aria-label="Filter by country">
+        <select value={country} onChange={(e) => setCountry(e.target.value)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Filter by country">
           <option value="">All countries ({allCountries.length})</option>
           {allCountries.map(([c, n]) => <option key={c} value={c}>{countryName(c)} ({n})</option>)}
         </select>
-        <select value={sector} onChange={(e) => setSector(e.target.value)} className={selectClass} aria-label="Filter by sector">
+        <select value={sector} onChange={(e) => setSector(e.target.value)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Filter by sector">
           <option value="">All sectors ({allSectors.length})</option>
           {allSectors.map(([s, n]) => <option key={s} value={s}>{s} ({n})</option>)}
         </select>
-        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 py-1.5 text-xs">
+        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 sm:[@media(pointer:fine)]:py-1.5 text-xs">
           <Search className="w-3.5 h-3.5 text-theme-text-muted" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Victim, domain…" className="bg-transparent font-mono text-theme-text focus:outline-none w-36" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Victim, domain…" className="bg-transparent font-mono text-theme-text focus:outline-none w-36 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0" />
         </label>
       </div>
 
@@ -203,7 +203,7 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
               <ul className="space-y-1 text-xs font-mono">
                 {newGroups.slice(0, 8).map((g) => (
                   <li key={g.key} className="flex items-center gap-2">
-                    <button onClick={() => setOpenGroup(g.key)} className="text-rose-500 font-bold hover:underline truncate">{groupDisplayName(g.name)}</button>
+                    <button onClick={() => setOpenGroup(g.key)} className="tap-44 !justify-start min-w-0 truncate text-rose-500 font-bold hover:underline"><span className="block truncate">{groupDisplayName(g.name)}</span></button>
                     <span className="text-theme-text-muted ml-auto whitespace-nowrap">since {g.firstSeen}</span>
                   </li>
                 ))}
@@ -216,7 +216,7 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
               <ul className="space-y-1 text-xs font-mono">
                 {quietGroups.slice(0, 8).map((g) => (
                   <li key={g.key} className="flex items-center gap-2">
-                    <button onClick={() => setOpenGroup(g.key)} className="text-theme-text hover:underline truncate">{groupDisplayName(g.key)}</button>
+                    <button onClick={() => setOpenGroup(g.key)} className="tap-44 !justify-start min-w-0 truncate text-theme-text hover:underline"><span className="block truncate">{groupDisplayName(g.key)}</span></button>
                     <span className="text-theme-text-muted ml-auto whitespace-nowrap">{g.count} earlier, none in 30d</span>
                   </li>
                 ))}
@@ -242,11 +242,11 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
                   className={v.id === targetId ? 'align-top ring-2 ring-inset ring-theme-accent bg-theme-accent/10' : 'align-top'}>
                   <td className="py-2 pr-3 whitespace-nowrap text-theme-text-muted" title={v.attackedAt ? `Attack date: ${v.attackedAt.slice(0, 10)}` : undefined}>{formatRelativeTime(v.discoveredAt)}</td>
                   <td className="py-2 pr-3 whitespace-nowrap">
-                    <button onClick={() => setOpenGroup(v.group)} className="text-rose-500 font-bold hover:underline">{groupDisplayName(v.group)}</button>
+                    <button onClick={() => setOpenGroup(v.group)} className="tap-44 !justify-start text-rose-500 font-bold hover:underline">{groupDisplayName(v.group)}</button>
                   </td>
                   <td className="py-2 pr-3 text-theme-text">
                     {v.url ? (
-                      <a href={v.url} target="_blank" rel="noopener noreferrer" title={v.description} className="hover:text-theme-accent inline-flex items-center gap-1">
+                      <a href={v.url} target="_blank" rel="noopener noreferrer" title={v.description} className="tap-44 !justify-start hover:text-theme-accent inline-flex items-center gap-1">
                         {v.victim} <ExternalLink className="w-3 h-3 opacity-60" />
                       </a>
                     ) : <span title={v.description}>{v.victim}</span>}
@@ -266,7 +266,7 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
 
       <p className="text-[11px] font-serif text-theme-text-muted">
         {structured
-          ? <>Leak-site data from <a href="https://www.ransomware.live" target="_blank" rel="noopener noreferrer" className="underline">Ransomware.live</a>, refreshed with the site snapshot. Links go to Ransomware.live, never to the leak sites themselves.</>
+          ? <>Leak-site data from <a href="https://www.ransomware.live" target="_blank" rel="noopener noreferrer" className="tap-44 underline">Ransomware.live</a>, refreshed with the site snapshot. Links go to Ransomware.live, never to the leak sites themselves.</>
           : 'Showing victims parsed from the Ransomware.live RSS feed (country and sector are best-effort). The full dataset arrives with the server snapshot.'}
       </p>
 

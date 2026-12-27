@@ -61,3 +61,23 @@ describe('SettingsProvider theme', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('SettingsProvider accent', () => {
+  it('sets readable accent text colours beside the accent, and drops them for a value it cannot read', async () => {
+    let ctx!: ReturnType<typeof useSettings>;
+    const Probe = () => { ctx = useSettings(); return null; };
+    const root = createRoot(document.createElement('div'));
+    await act(async () => { root.render(createElement(SettingsProvider, null, createElement(Probe))); });
+    const style = document.documentElement.style;
+
+    await act(async () => { ctx.updateSettings({ accentColor: '#f59e0b' }); });
+    expect(style.getPropertyValue('--color-accent-text-light')).toMatch(/^#[0-9a-f]{6}$/);
+    expect(style.getPropertyValue('--color-accent-text-light')).not.toBe('#f59e0b');
+    expect(style.getPropertyValue('--color-accent-text-dark')).toBe('#f59e0b');
+
+    await act(async () => { ctx.updateSettings({ accentColor: 'tomato' }); });
+    expect(style.getPropertyValue('--color-accent-text-light')).toBe('');
+    expect(style.getPropertyValue('--color-accent-text-dark')).toBe('');
+    act(() => root.unmount());
+  });
+});

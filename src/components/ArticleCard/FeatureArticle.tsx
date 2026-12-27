@@ -102,9 +102,9 @@ export const FeatureArticle: React.FC<FeatureArticleProps> = ({
               <TagChip
                 key={tag}
                 tag={tag}
-                className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-theme-card text-theme-text-muted truncate max-w-[120px] hover:text-theme-accent"
+                className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-theme-card text-theme-text-muted min-w-0 max-w-[120px] hover:text-theme-accent"
               >
-                #{tag}
+                <span className="block truncate">#{tag}</span>
               </TagChip>
             ))}
             {article.cves && article.cves.slice(0, 2).map((cve) => (

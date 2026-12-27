@@ -108,7 +108,7 @@ export const CustomizeSectionsModal: React.FC<CustomizeSectionsModalProps> = ({
             onClick={() => updateSetting('sectionsEnabled', !(settings.sectionsEnabled !== false))}
             className={`px-3 py-1.5 rounded-lg font-mono text-xs font-bold transition-all flex-shrink-0 ${
               settings.sectionsEnabled !== false
-                ? 'bg-theme-accent text-white shadow-sm'
+                ? 'bg-theme-accent text-on-accent shadow-sm'
                 : 'bg-theme-card text-theme-text-muted border border-theme-border hover:text-theme-text'
             }`}
           >
@@ -210,7 +210,7 @@ export const CustomizeSectionsModal: React.FC<CustomizeSectionsModalProps> = ({
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-mono font-bold bg-theme-accent text-white hover:opacity-90 shadow-sm transition-all"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-mono font-bold bg-theme-accent text-on-accent hover:opacity-90 shadow-sm transition-all"
             >
               <Check className="w-3.5 h-3.5" />
               <span>Apply Changes</span>

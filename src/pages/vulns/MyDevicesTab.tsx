@@ -13,8 +13,8 @@ import { SeverityPill } from './shared';
 
 const OS_NAME: Record<'ios' | 'macos', 'iOS' | 'macOS'> = { ios: 'iOS', macos: 'macOS' };
 const SHOWN_CVES = 30;
-const inputClass = 'bg-theme-card border border-theme-border rounded px-2 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent min-h-[44px] sm:min-h-0 sm:py-1.5';
-const buttonClass = 'press px-3 py-2 rounded border text-xs font-mono font-bold min-h-[44px] sm:min-h-0 sm:py-1.5';
+const inputClass = 'bg-theme-card border border-theme-border rounded px-2 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 sm:[@media(pointer:fine)]:py-1.5';
+const buttonClass = 'press px-3 py-2 rounded border text-xs font-mono font-bold min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 sm:[@media(pointer:fine)]:py-1.5';
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
 
@@ -190,7 +190,7 @@ export const MyDevicesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<st
 
       <form className="p-4 rounded-lg bg-theme-surface border border-theme-border" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="flex flex-wrap items-center gap-2">
-          <select value={platform} onChange={(e) => setPlatform(e.target.value as DevicePlatform)} className={`${selectClass} min-h-[44px] sm:min-h-0`} aria-label="Platform">
+          <select value={platform} onChange={(e) => setPlatform(e.target.value as DevicePlatform)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Platform">
             <option value="ios">iPhone / iPad (iOS, iPadOS)</option>
             <option value="macos">Mac (macOS)</option>
             <option value="android">Android</option>
@@ -204,7 +204,7 @@ export const MyDevicesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<st
             className={`${inputClass} w-48`}
           />
           <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Name (optional), e.g. Pixel 9" aria-label="Device name" maxLength={60} className={`${inputClass} w-48`} />
-          <button type="submit" disabled={!canSave} className={`${buttonClass} ${canSave ? 'bg-theme-accent text-white border-theme-accent' : 'bg-theme-surface border-theme-border text-theme-text-muted cursor-not-allowed'}`}>
+          <button type="submit" disabled={!canSave} className={`${buttonClass} ${canSave ? 'bg-theme-accent text-on-accent border-theme-accent' : 'bg-theme-surface border-theme-border text-theme-text-muted cursor-not-allowed'}`}>
             Save device
           </button>
           {devices.length >= MAX_DEVICES && <span className="text-[11px] font-mono text-theme-text-muted">{MAX_DEVICES} devices at most</span>}
@@ -237,7 +237,7 @@ export const MyDevicesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<st
               {editing === d.id && (
                 <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); saveVersion(d); }}>
                   <input value={editVersion} onChange={(e) => setEditVersion(e.target.value)} aria-label="New version" maxLength={32} className={`${inputClass} w-48`} autoFocus />
-                  <button type="submit" disabled={!normalizeDeviceVersion(d.platform, editVersion)} className={`${buttonClass} bg-theme-accent text-white border-theme-accent disabled:opacity-50`}>Save</button>
+                  <button type="submit" disabled={!normalizeDeviceVersion(d.platform, editVersion)} className={`${buttonClass} bg-theme-accent text-on-accent border-theme-accent disabled:opacity-50`}>Save</button>
                 </form>
               )}
               <DeviceResult platform={d.platform} label={d.label} version={d.version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} triage={settings.cveTriage} onOpenCve={onOpenCve} />

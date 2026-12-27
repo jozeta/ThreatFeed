@@ -59,7 +59,7 @@ export const NpmPackagesSettings: React.FC = () => {
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-bold border bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/30">
                   {label && <span className="text-[10px] font-normal opacity-80">{label}</span>}
                   <span>{shown}</span>
-                  <button type="button" onClick={remove} className="hover:text-theme-text rounded p-0.5" title={`Remove ${p}`} aria-label={`Remove ${p}`}>
+                  <button type="button" onClick={remove} className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 hover:text-theme-text rounded p-0.5" title={`Remove ${p}`} aria-label={`Remove ${p}`}>
                     <X className="w-3 h-3" />
                   </button>
                 </span>
@@ -79,7 +79,7 @@ export const NpmPackagesSettings: React.FC = () => {
             aria-invalid={invalid.length > 0}
             className="flex-grow bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
           />
-          <button type="submit" disabled={!draft.trim()} className="px-3 py-2 rounded bg-theme-accent text-white font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity">
+          <button type="submit" disabled={!draft.trim()} className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-2 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity">
             <Plus className="w-3.5 h-3.5" />
             <span>Add</span>
           </button>
@@ -91,7 +91,7 @@ export const NpmPackagesSettings: React.FC = () => {
         )}
       </div>
 
-      <label className="flex items-start gap-2 text-xs font-serif text-theme-text cursor-pointer">
+      <label className="min-h-[44px] flex items-start gap-2 text-xs font-serif text-theme-text cursor-pointer">
         <input
           type="checkbox"
           checked={settings.npmOsvLookup}

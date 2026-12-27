@@ -13,6 +13,7 @@
   --color-accent: #e11d48;
   --color-accent-hover: #e11d48dd;
   --color-accent-subtle: #e11d481a;
+  --color-on-accent: #ffffff; /* text on a solid accent background */
   --body-font-size: 16px;
   --font-headline: 'Newsreader', Georgia, Cambria, 'Times New Roman', serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -73,7 +74,10 @@
   margin-bottom: 1.5rem !important;
   gap: 1rem !important;
 }
-.spacing-mode-compact article:not(.tv-tile) {
+.spacing-mode-compact .list-row {
+  padding-block: 0.375rem;
+}
+.spacing-mode-compact article:not(.tv-tile, .list-row) {
   padding-bottom: 0.75rem !important;
   margin-bottom: 0.75rem !important;
 }
@@ -82,7 +86,10 @@
   margin-bottom: 2.75rem !important;
   gap: 2rem !important;
 }
-.spacing-mode-comfortable article:not(.tv-tile) {
+.spacing-mode-comfortable .list-row {
+  padding-block: 0.75rem;
+}
+.spacing-mode-comfortable article:not(.tv-tile, .list-row) {
   padding-bottom: 1.25rem !important;
   margin-bottom: 1.25rem !important;
 }
@@ -91,7 +98,10 @@
   margin-bottom: 4rem !important;
   gap: 2.75rem !important;
 }
-.spacing-mode-spacious article:not(.tv-tile) {
+.spacing-mode-spacious .list-row {
+  padding-block: 1.25rem;
+}
+.spacing-mode-spacious article:not(.tv-tile, .list-row) {
   padding-bottom: 2rem !important;
   margin-bottom: 2rem !important;
 }
@@ -169,7 +179,58 @@ body {
       align-items: center;
       justify-content: center;
     }
+    /* Text-like controls (headlines, links with their own layout): 44 px tall, laid out as before */
+    .tap-44-tall {
+      min-height: 44px;
+    }
+    /* Small chips on touch: they keep their text size, but grow to at least 44 px wide and reserve 14 px above and
+       below, where an unseen box takes the tap. The box is the chip plus that margin (18 + 2 x 14 = 46, 2 less with a
+       border), so it can't lie over the text or control next to the chip, whatever row the chip is in. Rows with
+       chips are taller on touch; desktop with a mouse is unchanged */
+    :where(.tap-44-hit) {
+      position: relative;
+      display: inline-block;
+    }
+    .tap-44-hit {
+      min-width: 44px;
+      min-height: 18px;
+      margin-block: 14px;
+    }
+    .tap-44-hit::after {
+      content: '';
+      position: absolute;
+      inset: -14px 0;
+    }
   }
+}
+
+/* iOS zooms into a focused field with text under 16 px */
+@media (max-width: 639px), (pointer: coarse) {
+  body :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range'], [type='color']) {
+    font-size: 16px;
+  }
+}
+
+/* A scrolling row that fades out on the side it continues past (data-fade from useOverflowFade) */
+.fade-overflow-x[data-fade='end'] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+.fade-overflow-x[data-fade='start'] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+}
+.fade-overflow-x[data-fade='both'] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+}
+
+/* A wide table's box: a shadow on the right edge while there is more to scroll to (the page-coloured cover scrolls
+   with the content and hides the shadow once the end is reached) */
+.scroll-shadow-x {
+  background:
+    linear-gradient(to right, transparent, var(--color-bg) 70%) right / 48px 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--color-text) 30%, transparent), transparent) right / 16px 100% no-repeat scroll;
 }
 
 /* Phones: the icon buttons and the threat badge fill the status bar, so the edition name makes way once the badge is there */
@@ -415,6 +476,16 @@ button.tag-chip {
 @keyframes modal-in {
   from { opacity: 0; transform: scale(0.98); }
   to { opacity: 1; transform: scale(1); }
+}
+
+/* Phones: the panel fills the screen, and the clear glass would let the page's text show through the panel's own */
+@media (max-width: 639px) {
+  .side-panel.glass-panel {
+    background: color-mix(in srgb, var(--color-surface) 97%, transparent);
+  }
+  .panel-backdrop {
+    right: 0;
+  }
 }
 
 /* Delays too, which the global .reduce-motion rule leaves in place */
@@ -987,11 +1058,52 @@ button.tag-chip {
 .tv-map-top b { color: #c084fc; margin-left: 0.3em; }
 .tv-map-in { animation: tv-fade-in calc(600ms * var(--k, 1)) ease both; animation-delay: calc(min(var(--j, 0), 12) * 60ms * var(--k, 1)); }
 
-/* Accent-coloured text at 4.5:1 or more: the accent itself is too dim on the dark surfaces and, just, on the light page */
-.text-accent-readable { color: color-mix(in srgb, var(--color-accent) 90%, black); }
-.dark .text-accent-readable { color: color-mix(in srgb, var(--color-accent) 65%, white); }
+/* Accent-coloured text at 4.5:1 or more: the accent itself is too dim on the dark surfaces and, just, on the light
+   page. SettingsContext computes the two colours for the chosen accent; the mixes cover the time before that. */
+.text-accent-readable { color: var(--color-accent-text-light, color-mix(in srgb, var(--color-accent) 90%, black)); }
+.dark .text-accent-readable { color: var(--color-accent-text-dark, color-mix(in srgb, var(--color-accent) 65%, white)); }
 
 /* The header search's save and clear buttons grow to 44 px on phones and touch screens (.tap-44): keep typed text clear of them */
 @media (max-width: 639px), (pointer: coarse) {
   .search-input-pad { padding-right: 104px; }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   IPHONE SAFE AREAS (viewport-fit=cover; env() is 0 elsewhere)
+   ───────────────────────────────────────────────────────────── */
+/* Page content keeps clear of the notch in landscape, and ends above the home indicator */
+#root {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* The status bar strip stays covered, also while the collapsed header has slid its masthead up into it */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top);
+  background-color: var(--color-surface);
+  z-index: 35;
+}
+.safe-area-top { padding-top: env(safe-area-inset-top); }
+/* For fixed bars outside #root; --safe-px and --safe-pb carry the padding the element has without an inset */
+.safe-area-x {
+  padding-left: max(var(--safe-px, 0px), env(safe-area-inset-left));
+  padding-right: max(var(--safe-px, 0px), env(safe-area-inset-right));
+}
+.safe-area-pb { padding-bottom: max(var(--safe-pb, 0px), env(safe-area-inset-bottom)); }
+
+/* Full-height overlays: side panels, and the reader's sheet with its sticky top and bottom bars */
+.side-panel {
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+}
+.modal-backdrop > .glass-modal:has(> header) {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.modal-backdrop > .glass-modal > header { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+.modal-backdrop > .glass-modal > footer { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }

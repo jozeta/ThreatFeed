@@ -17,7 +17,7 @@ const PAGE = 15;
 
 /** Shows `PAGE` rows, then a page more per click */
 const MoreButton: React.FC<{ remaining: number; onClick: () => void }> = ({ remaining, onClick }) => (
-  <button onClick={onClick} className="press mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded border border-theme-border bg-theme-surface text-[11px] font-mono font-bold text-theme-text hover:border-theme-accent hover:text-theme-accent transition-colors">
+  <button onClick={onClick} className="press tap-44 mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded border border-theme-border bg-theme-surface text-[11px] font-mono font-bold text-theme-text hover:border-theme-accent hover:text-theme-accent transition-colors">
     <ChevronDown className="w-3.5 h-3.5 text-theme-accent" /> Show {Math.min(PAGE, remaining)} more · {remaining} left
   </button>
 );
@@ -31,7 +31,7 @@ const ArticleRows: React.FC<{ articles: Article[]; onOpen: OpenArticle }> = ({ a
           <li key={a.id} className="lift -mx-2 px-2 py-2.5 rounded space-y-0.5">
             <div className="flex items-start gap-2">
               <SeverityBadge severity={a.severity} score={a.severityScore} className="shrink-0 mt-0.5" />
-              <button onClick={() => onOpen(a, articles.slice(0, shown))} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent leading-snug">{a.title}</button>
+              <button onClick={() => onOpen(a, articles.slice(0, shown))} className="tap-44-tall text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent leading-snug">{a.title}</button>
             </div>
             {/* The title opens the article; names in the summary open their panels */}
             {a.description && <p className="text-xs font-serif text-theme-text-muted line-clamp-2"><EntityText text={a.description} context={a.title} /></p>}

@@ -6,6 +6,7 @@ import { useFilter } from '../../context/FilterContext';
 import { useSettings } from '../../context/SettingsContext';
 import { useAlertFeed } from '../../hooks/useAlertFeed';
 import { useTabInk } from '../../hooks/useTabInk';
+import { useOverflowFade } from '../../hooks/useOverflowFade';
 import {
   Newspaper,
   Inbox,
@@ -81,7 +82,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
       label: 'Unread',
       icon: <Inbox className="w-4 h-4" />,
       badge: unreadCount > 0 ? unreadCount : undefined,
-      badgeColor: 'bg-theme-accent text-white',
+      badgeColor: 'bg-theme-accent text-on-accent',
     },
     { id: 'briefing', label: 'Briefing', icon: <ClipboardList className="w-4 h-4" /> },
     {
@@ -89,7 +90,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
       label: 'My Feed',
       icon: <Inbox className="w-4 h-4" />,
       badge: feedNewCount > 0 ? feedNewCount : undefined,
-      badgeColor: 'bg-theme-accent text-white',
+      badgeColor: 'bg-theme-accent text-on-accent',
     },
     { id: 'ransomware', label: 'Ransomware', icon: <Skull className="w-4 h-4" /> },
     { id: 'vulnerabilities', label: 'Vulns', icon: <ShieldAlert className="w-4 h-4" /> },
@@ -108,6 +109,23 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
   const moreBadge = mobileMore.reduce((sum, t) => sum + (t.badge ?? 0), 0);
   const [moreOpen, setMoreOpen] = useState(false);
   const ink = useTabInk(activeTab);
+  // The row can be narrower than its tabs: keep the active one in view. Only the row scrolls (scrollIntoView would
+  // move the page too, when a count changes while it is scrolled), and only when the tab is out of view
+  useEffect(() => {
+    const row = ink.listRef.current;
+    const tab = row?.querySelector('[aria-current="page"]');
+    if (!row || !tab) return;
+    const view = row.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
+    // The edge fade is 2rem wide (index.css .fade-overflow-x) and covers the sides the row continues past (data-fade)
+    const fade = 2 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+    const faded = row.dataset.fade ?? '';
+    const start = view.left + (faded === 'start' || faded === 'both' ? fade : 0);
+    const end = view.right - (faded === 'end' || faded === 'both' ? fade : 0);
+    if (box.left < start) row.scrollLeft = Math.max(0, row.scrollLeft - (view.left - box.left) - fade);
+    else if (box.right > end) row.scrollLeft += box.right - view.right + fade;
+  }, [activeTab, unreadCount, feedNewCount, bookmarkedCount, ink.listRef]); // the badges widen the tabs
+  useOverflowFade(ink.listRef, `${activeTab} ${unreadCount} ${feedNewCount} ${bookmarkedCount}`);
   useEffect(() => {
     if (!moreOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMoreOpen(false);
@@ -138,7 +156,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
               there only the active tab shows its label (the others have it as a tooltip); the row scrolls
               rather than overflow if it still doesn't fit. The underline (useTabInk) slides to the active tab
               and scrolls with the row */}
-          <div ref={ink.listRef} className="relative flex items-center gap-1 min-w-0 overflow-x-auto scrollbar-none">
+          <div ref={ink.listRef} className="relative flex items-center gap-1 min-w-0 overflow-x-auto scrollbar-none fade-overflow-x">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -148,7 +166,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
                   title={tab.label}
                   aria-label={tab.badge !== undefined ? `${tab.label} (${tab.badge})` : tab.label}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`press px-3 py-2.5 font-mono text-xs font-semibold tracking-wider uppercase transition-colors relative flex items-center gap-1.5 border-b-2 whitespace-nowrap flex-shrink-0 ${
+                  className={`press min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 [@media(pointer:coarse)]:min-w-[44px] [@media(pointer:coarse)]:justify-center px-3 py-2.5 font-mono text-xs font-semibold tracking-wider uppercase transition-colors relative flex items-center gap-1.5 border-b-2 whitespace-nowrap flex-shrink-0 ${
                     isActive
                       ? 'border-transparent text-theme-accent'
                       : 'border-transparent text-theme-text-muted hover:text-theme-text hover:border-theme-border'
@@ -184,7 +202,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
                 id="nav-category-select"
                 value={filters.selectedCategory || 'All'}
                 onChange={(e) => handleCategoryChange(e.target.value)}
-                className="bg-theme-card border border-theme-border rounded px-2.5 py-1 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent transition-colors max-w-[170px] sm:max-w-[210px] truncate"
+                className="bg-theme-card border border-theme-border rounded px-2.5 py-1 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent transition-colors max-w-[170px] sm:max-w-[9rem] lg:max-w-[210px] truncate min-h-[44px] sm:[@media(pointer:fine)]:min-h-0"
               >
                 <option value="All">All Categories</option>
                 {categories
@@ -201,7 +219,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
             <button
               onClick={handleWatchlistToggle}
               title="Show only articles matching your watchlist keywords"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-mono transition-all uppercase tracking-wider font-bold ${
+              className={`tap-44 inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-mono transition-all uppercase tracking-wider font-bold ${
                 filters.watchlistOnly
                   ? 'bg-amber-500 text-black shadow-sm'
                   : 'text-amber-500 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30'
@@ -230,7 +248,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
         <select
           value={filters.selectedCategory || 'All'}
           onChange={(e) => handleCategoryChange(e.target.value)}
-          className="bg-theme-card border border-theme-border rounded px-2 py-1 text-xs font-mono text-theme-text flex-grow max-w-[62%]"
+          className="bg-theme-card border border-theme-border rounded px-2 py-1 text-xs font-mono text-theme-text flex-grow max-w-[62%] min-h-[44px] sm:[@media(pointer:fine)]:min-h-0"
         >
           <option value="All">All Categories</option>
           {categories
@@ -244,7 +262,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
 
         <button
           onClick={handleWatchlistToggle}
-          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono font-bold uppercase ${
+          className={`tap-44 inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono font-bold uppercase ${
             filters.watchlistOnly
               ? 'bg-amber-500 text-black'
               : 'text-amber-500 bg-amber-500/10 border border-amber-500/30'
@@ -259,7 +277,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
           collapse transform make `position: fixed` relative to the header, it would sit under it instead
           of at the bottom of the screen. */}
       {createPortal(<>
-        <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-theme-surface/95 backdrop-blur-md border-t border-theme-border flex items-center justify-around py-1.5 px-2 safe-area-pb">
+        <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-theme-surface/95 backdrop-blur-md border-t border-theme-border flex items-center justify-around py-1.5 px-2 safe-area-pb safe-area-x [--safe-pb:0.375rem] [--safe-px:0.5rem]">
           {mobilePrimary.map((tab) => (
             <MobileNavButton key={tab.id} label={tab.label} icon={tab.icon} badge={tab.badge} badgeColor={tab.badgeColor} active={activeTab === tab.id} onClick={() => onSelectTab(tab.id)} />
           ))}
@@ -267,7 +285,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
             label="More"
             icon={<MoreHorizontal className="w-4 h-4" />}
             badge={moreBadge > 0 ? moreBadge : undefined}
-            badgeColor="bg-theme-accent text-white"
+            badgeColor="bg-theme-accent text-on-accent"
             active={moreActive || moreOpen}
             onClick={() => setMoreOpen(!moreOpen)}
             ariaExpanded={moreOpen}
@@ -275,7 +293,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
         </nav>
         {moreOpen && (
           <div className="sm:hidden fixed inset-0 z-50 flex items-end modal-backdrop" onClick={() => setMoreOpen(false)} role="dialog" aria-modal="true" aria-label="More pages">
-            <div className="w-full glass-modal rounded-t-xl !border-x-0 !border-b-0 p-3 pb-6 safe-area-pb" onClick={(e) => e.stopPropagation()}>
+            <div className="w-full glass-modal rounded-t-xl !border-x-0 !border-b-0 p-3 pb-6 safe-area-pb safe-area-x [--safe-pb:1.5rem] [--safe-px:0.75rem]" onClick={(e) => e.stopPropagation()}>
               <ul className="grid grid-cols-3 gap-2">
                 {mobileMore.map((tab) => (
                   <li key={tab.id}>
@@ -316,7 +334,7 @@ const MobileNavButton: React.FC<{
   <button
     onClick={onClick}
     aria-expanded={ariaExpanded}
-    className={`press flex flex-col items-center justify-center p-1 relative flex-1 min-w-0 ${active ? 'text-theme-accent' : 'text-theme-text-muted'}`}
+    className={`press min-h-[44px] flex flex-col items-center justify-center p-1 relative flex-1 min-w-0 ${active ? 'text-theme-accent' : 'text-theme-text-muted'}`}
   >
     <div className="relative">
       {icon}

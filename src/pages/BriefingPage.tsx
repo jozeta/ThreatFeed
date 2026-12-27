@@ -6,8 +6,8 @@ import { buildHash, useHashParam } from '../hooks/useHashRoute';
 import { useOpenTrending } from '../hooks/useOpenTrending';
 import { useSettings } from '../context/SettingsContext';
 import { EntityLink, EntityText } from '../components/EntityText';
-import { buildBriefing, buildWeeklyBriefing, briefingToMarkdown, briefingToHtml, Briefing, BriefingStory } from '../services/intelligence/briefing';
-import { deviceBriefingLines, DeviceTone } from '../services/deviceBriefing';
+import { buildBriefing, buildWeeklyBriefing, briefingToMarkdown, briefingToHtml, withDevices, Briefing, BriefingStory } from '../services/intelligence/briefing';
+import { deviceBriefingLines, DEVICES_KEV_CAVEAT, DeviceTone } from '../services/deviceBriefing';
 import { usePlatforms } from '../hooks/usePlatforms';
 import { downloadText } from '../services/intelligence/iocExport';
 import { SeverityBadge, CveChip } from '../components/Common/ThreatBadges';
@@ -82,7 +82,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
       : buildBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, Date.now(), incidents, vulns, { shownVulnVendors, hiddenVulnVendors }),
     [weekly, articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, incidents, vulns, shownVulnVendors, hiddenVulnVendors]
   );
-  const briefing: Briefing = { ...built, devices };
+  const briefing: Briefing = withDevices(built, devices, !!vulns);
 
   // The charts cover fixed windows (7 and 14 days), whatever the briefing window
   const nowMinute = Math.floor(Date.now() / 60_000) * 60_000;
@@ -134,7 +134,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
       <li key={s.cluster.id} className="py-2.5 flex flex-col gap-1">
         <div className="flex items-start gap-2">
           <SeverityBadge severity={p.severity} score={p.severityScore} />
-          <button onClick={() => onOpenArticle(p, section.map((x) => x.cluster.primaryArticle))} className="text-left font-serif font-bold text-theme-text hover:text-theme-accent transition-colors leading-snug">
+          <button onClick={() => onOpenArticle(p, section.map((x) => x.cluster.primaryArticle))} className="tap-44-tall text-left font-serif font-bold text-theme-text hover:text-theme-accent transition-colors leading-snug">
             {p.title}
           </button>
         </div>
@@ -172,7 +172,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
                 key={sp.id}
                 onClick={() => setSpan(sp.id, true)}
                 aria-pressed={(sp.id === 'week') === weekly}
-                className={`px-2.5 py-1.5 rounded border transition-colors ${(sp.id === 'week') === weekly ? 'bg-theme-accent text-white border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
+                className={`tap-44 gap-1 px-2.5 py-1.5 rounded border transition-colors ${(sp.id === 'week') === weekly ? 'bg-theme-accent text-on-accent border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
               >
                 {sp.label}
               </button>
@@ -182,24 +182,24 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
             <button
               key={w.hours}
               onClick={() => setWindowHours(w.hours)}
-              className={`px-2.5 py-1.5 rounded border transition-colors ${windowHours === w.hours ? 'bg-theme-accent text-white border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
+              className={`tap-44 gap-1 px-2.5 py-1.5 rounded border transition-colors ${windowHours === w.hours ? 'bg-theme-accent text-on-accent border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
             >
               {w.label}
             </button>
           ))}
-          <button onClick={handleCopy} className="px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
+          <button onClick={handleCopy} className="tap-44 px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Copied' : 'Copy Markdown'}</span>
           </button>
-          <button onClick={handleDownload} className="px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
+          <button onClick={handleDownload} className="tap-44 px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
             <Download className="w-3.5 h-3.5" />
             <span>Download .md</span>
           </button>
-          <button onClick={handleCopyRich} className="px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
+          <button onClick={handleCopyRich} className="tap-44 px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
             {copiedRich ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <FileText className="w-3.5 h-3.5" />}
             <span>{copiedRich ? 'Copied' : 'Copy rich text'}</span>
           </button>
-          <button onClick={handleDownloadHtml} className="px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
+          <button onClick={handleDownloadHtml} className="tap-44 px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
             <Download className="w-3.5 h-3.5" />
             <span>Download .html</span>
           </button>
@@ -297,7 +297,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
                 ? <Empty text={platformsError ? "Couldn't load platform data; device status unavailable." : 'Loading platform data…'} />
                 : (
                   <>
-                    {!vulns && <Empty text="KEV not loaded: exploited counts may be low" />}
+                    {!vulns && <Empty text={DEVICES_KEV_CAVEAT} />}
                     <ul className="divide-y divide-theme-border/60">
                       {devices.map((d) => <li key={d.id} className={`py-2 text-xs font-mono break-words ${DEVICE_TONE[d.tone]}`}>{d.text}</li>)}
                     </ul>
@@ -376,7 +376,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
               <ul className="space-y-1.5 text-xs font-mono">
                 {briefing.trending.map((t) => (
                   <li key={`${t.kind}:${t.name}`}>
-                    <button onClick={() => void openTrending(t)} className="w-full flex items-center gap-2 hover:text-theme-accent transition-colors text-left" title={`${t.name}: click to ${clickHint(t)}`}>
+                    <button onClick={() => void openTrending(t)} className="tap-44 !justify-start w-full flex items-center gap-2 hover:text-theme-accent transition-colors text-left" title={`${t.name}: click to ${clickHint(t)}`}>
                       <span className="flex-1 truncate text-theme-text">{t.name}</span>
                       <span className="text-[10px] uppercase text-theme-text-muted">{t.kind}</span>
                       <Sparkline values={t.daily} className="text-theme-accent" />

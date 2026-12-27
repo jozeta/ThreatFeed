@@ -77,7 +77,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ message, subtext }) => {
         {hasActiveFilters && (
           <button
             onClick={resetFilters}
-            className="px-4 py-2 rounded font-mono text-xs uppercase tracking-wider bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-text transition-colors"
+            className="tap-44 px-4 py-2 rounded font-mono text-xs uppercase tracking-wider bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-text transition-colors"
           >
             Clear Active Filters
           </button>
@@ -86,7 +86,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ message, subtext }) => {
         {causes.includes('read') && (
           <button
             onClick={() => updateSettings({ hideReadArticles: false })}
-            className="px-4 py-2 rounded font-mono text-xs uppercase tracking-wider bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-text transition-colors"
+            className="tap-44 px-4 py-2 rounded font-mono text-xs uppercase tracking-wider bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-text transition-colors"
           >
             Show read articles
           </button>
@@ -95,7 +95,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ message, subtext }) => {
         <button
           onClick={() => refreshFeeds()}
           disabled={isRefreshing}
-          className="px-4 py-2 rounded font-mono text-xs uppercase tracking-wider bg-theme-accent text-white hover:bg-theme-accent-hover transition-colors flex items-center gap-2"
+          className="tap-44 px-4 py-2 rounded font-mono text-xs uppercase tracking-wider bg-theme-accent text-on-accent hover:bg-theme-accent-hover transition-colors flex items-center gap-2"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
           {isRefreshing ? 'Updating...' : 'Refresh Feeds'}

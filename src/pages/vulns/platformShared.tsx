@@ -41,7 +41,7 @@ export const PlatformCveChip: React.FC<{ cve: string; onOpenCve: (cve: string) =
     <button
       type="button"
       onClick={() => onOpenCve(cve)}
-      className={`flex min-w-0 max-w-full min-h-[44px] sm:min-h-0 flex-wrap items-center gap-1.5 px-2 py-1 rounded border text-xs font-mono text-left hover:border-theme-accent ${strong ? 'border-rose-500/50 bg-rose-500/10' : 'border-theme-border bg-theme-surface'}`}
+      className={`flex min-w-0 max-w-full min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 flex-wrap items-center gap-1.5 px-2 py-1 rounded border text-xs font-mono text-left hover:border-theme-accent ${strong ? 'border-rose-500/50 bg-rose-500/10' : 'border-theme-border bg-theme-surface'}`}
     >
       <span className="font-bold text-theme-accent">{cve}</span>
       {note && <span className="min-w-0 truncate text-theme-text-muted">{note}</span>}
@@ -51,7 +51,7 @@ export const PlatformCveChip: React.FC<{ cve: string; onOpenCve: (cve: string) =
 );
 
 export const ExternalTextLink: React.FC<{ href: string; children: React.ReactNode }> = ({ href, children }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 text-xs font-mono text-theme-accent hover:underline">
+  <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 text-xs font-mono text-theme-accent hover:underline">
     {children} <ExternalLink className="w-3 h-3" />
   </a>
 );
@@ -65,7 +65,7 @@ export const CREDITS = {
 export const Credits: React.FC<{ items: (keyof typeof CREDITS)[]; updated?: string }> = ({ items, updated }) => (
   <p className="pt-4 border-t border-theme-border text-[11px] font-mono text-theme-text-muted flex flex-wrap gap-x-3 gap-y-1">
     {items.map((k) => (
-      <a key={k} href={CREDITS[k].href} target="_blank" rel="noopener noreferrer" className="hover:text-theme-accent hover:underline">{CREDITS[k].text}</a>
+      <a key={k} href={CREDITS[k].href} target="_blank" rel="noopener noreferrer" className="tap-44 hover:text-theme-accent hover:underline">{CREDITS[k].text}</a>
     ))}
     {updated && <span>· fetched {formatRelativeTime(updated)}</span>}
   </p>

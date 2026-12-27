@@ -83,7 +83,7 @@ export const VulnerabilitiesPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ 
   }, [vulns, settings.shownVulnVendors, settings.hiddenVulnVendors]);
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode; count?: number; fresh?: number }[] = [
-    { id: 'kev', label: 'Known exploited (KEV)', icon: <Flame className="w-4 h-4" />, count: kev.length },
+    { id: 'kev', label: 'Known exploited (KEV)', icon: <Flame className="w-4 h-4" />, count: vulns ? kev.length : undefined }, // no "0" while the data is missing
     { id: 'new', label: 'New CVEs', icon: <FilePlus2 className="w-4 h-4" />, count: vulns?.nvd?.total },
     { id: 'patch', label: 'Patch Tuesday', icon: <CalendarCheck className="w-4 h-4" /> },
     { id: 'apple', label: 'Apple', icon: <Apple className="w-4 h-4" /> },
@@ -122,14 +122,14 @@ export const VulnerabilitiesPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ 
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`flex items-center gap-1.5 px-3 py-2 -mb-px border-b-2 border-transparent text-xs font-mono font-bold uppercase tracking-wider whitespace-nowrap transition-colors press ${
+            className={`tap-44 flex items-center gap-1.5 px-3 py-2 -mb-px border-b-2 border-transparent text-xs font-mono font-bold uppercase tracking-wider whitespace-nowrap transition-colors press ${
               tab === t.id ? 'text-theme-text' : 'text-theme-text-muted hover:text-theme-text'
             }`}
           >
             {t.icon}
             <span>{t.label}</span>
             {t.count !== undefined && <span className="px-1.5 rounded-full bg-theme-surface border border-theme-border text-[10px]">{t.count}</span>}
-            {!!t.fresh && <span key={t.fresh} className="badge-pop px-1.5 rounded-full bg-theme-accent text-white text-[10px]" title="New advisories affecting your packages">{t.fresh} new</span>}
+            {!!t.fresh && <span key={t.fresh} className="badge-pop px-1.5 rounded-full bg-theme-accent text-on-accent text-[10px]" title="New advisories affecting your packages">{t.fresh} new</span>}
           </button>
         ))}
         <span ref={ink.inkRef} className="tab-ink" aria-hidden="true" />

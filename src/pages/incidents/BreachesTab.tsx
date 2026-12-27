@@ -31,13 +31,13 @@ export const BreachesTab: React.FC<{ breaches: BreachRecord[] }> = ({ breaches }
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={() => setSort('added')} className={chipClass(sort === 'added')}>Newest</button>
         <button onClick={() => setSort('records')} className={chipClass(sort === 'records')}>Largest</button>
-        <select value={dataClass} onChange={(e) => setDataClass(e.target.value)} className={selectClass} aria-label="Filter by exposed data">
+        <select value={dataClass} onChange={(e) => setDataClass(e.target.value)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Filter by exposed data">
           <option value="">Any exposed data</option>
           {dataClasses.map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
         </select>
-        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 py-1.5 text-xs">
+        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 sm:[@media(pointer:fine)]:py-1.5 text-xs">
           <Search className="w-3.5 h-3.5 text-theme-text-muted" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Company or domain…" className="bg-transparent font-mono text-theme-text focus:outline-none w-40" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Company or domain…" className="bg-transparent font-mono text-theme-text focus:outline-none w-40 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0" />
         </label>
         <span className="text-xs font-mono text-theme-text-muted ml-auto">{shown.length} breaches · {formatCount(total)} accounts</span>
       </div>

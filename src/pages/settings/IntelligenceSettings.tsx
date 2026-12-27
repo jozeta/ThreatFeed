@@ -15,7 +15,7 @@ const heading = (icon: React.ReactNode, title: string, text: string) => (
   </div>
 );
 const toggleClass = (on: boolean) =>
-  `press px-3 py-1.5 rounded border text-xs font-mono transition-colors ${on ? 'bg-theme-accent text-white border-theme-accent font-bold' : 'bg-theme-card border-theme-border text-theme-text-muted hover:text-theme-text'}`;
+  `press min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-1.5 rounded border text-xs font-mono transition-colors ${on ? 'bg-theme-accent text-on-accent border-theme-accent font-bold' : 'bg-theme-card border-theme-border text-theme-text-muted hover:text-theme-text'}`;
 
 export const IntelligenceSettings: React.FC = () => {
   const { settings, updateSettings } = useSettings();
@@ -76,7 +76,7 @@ export const IntelligenceSettings: React.FC = () => {
             // Turning off the only category left on the front page would empty it
             const lastOnFront = on && shownOnFront.length === 1 && shownOnFront[0] === category;
             return (
-              <button key={category} aria-pressed={on} onClick={() => toggleInUse(category)} disabled={last || lastOnFront} className={`${toggleClass(on)} disabled:opacity-60 disabled:cursor-not-allowed`} title={last ? 'At least one category stays on' : lastOnFront ? 'Show another category on the front page first' : on ? 'Click to turn off' : 'Click to turn on'}>
+              <button key={category} aria-pressed={on} onClick={() => toggleInUse(category)} disabled={last || lastOnFront} className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 ${toggleClass(on)} disabled:opacity-60 disabled:cursor-not-allowed`} title={last ? 'At least one category stays on' : lastOnFront ? 'Show another category on the front page first' : on ? 'Click to turn off' : 'Click to turn on'}>
                 {category}
               </button>
             );
@@ -101,7 +101,7 @@ export const IntelligenceSettings: React.FC = () => {
               const shown = !settings.frontPageHiddenCategories.includes(category);
               const last = shown && shownOnFront.length <= 1;
               return (
-                <button key={category} aria-pressed={shown} onClick={() => toggleCategory(category)} disabled={last} className={`${toggleClass(shown)} disabled:opacity-60 disabled:cursor-not-allowed`} title={last ? 'At least one category stays on the front page' : shown ? 'Click to hide from the front page' : 'Click to show on the front page'}>
+                <button key={category} aria-pressed={shown} onClick={() => toggleCategory(category)} disabled={last} className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 ${toggleClass(shown)} disabled:opacity-60 disabled:cursor-not-allowed`} title={last ? 'At least one category stays on the front page' : shown ? 'Click to hide from the front page' : 'Click to show on the front page'}>
                   {category}
                 </button>
               );

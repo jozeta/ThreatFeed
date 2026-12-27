@@ -16,8 +16,8 @@ import { RuleEditor } from './RuleEditor';
 
 const sectionClass = 'bg-theme-surface p-6 rounded-xl border border-theme-border space-y-6';
 const toggleClass = (on: boolean) =>
-  `press px-3 py-1.5 rounded border text-xs font-mono transition-colors ${on ? 'bg-theme-accent text-white border-theme-accent font-bold' : 'bg-theme-card border-theme-border text-theme-text-muted hover:text-theme-text'}`;
-const smallButton = 'px-2 py-1 rounded border border-theme-border bg-theme-card text-xs font-mono text-theme-text-muted hover:text-theme-text transition-colors';
+  `press min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-1.5 rounded border text-xs font-mono transition-colors ${on ? 'bg-theme-accent text-on-accent border-theme-accent font-bold' : 'bg-theme-card border-theme-border text-theme-text-muted hover:text-theme-text'}`;
+const smallButton = 'tap-44 px-2 py-1 rounded border border-theme-border bg-theme-card text-xs font-mono text-theme-text-muted hover:text-theme-text transition-colors';
 
 // Where each built-in rule's list is edited; scrolls to that settings section
 const SOURCE_LABEL: Record<BuiltInRule, { text: string; anchor?: string }> = {
@@ -154,7 +154,7 @@ export const AlertRulesSettings: React.FC = () => {
                   {rule.enabled ? 'Enabled' : 'Disabled'}
                 </button>
                 <button
-                  className={toggleClass(rule.notify)}
+                  className={`${toggleClass(rule.notify)} [@media(pointer:coarse)]:min-w-[44px] max-sm:min-w-[44px]`}
                   onClick={() => toggleNotify(rule)}
                   disabled={!notificationsSupported()}
                   aria-pressed={rule.notify}
@@ -167,7 +167,7 @@ export const AlertRulesSettings: React.FC = () => {
                 {npm ? null : rule.builtIn ? (
                   <button className={smallButton} onClick={() => duplicate(rule)}>Duplicate as custom rule</button>
                 ) : confirmId === rule.id ? (
-                  <button className={`${smallButton} !text-rose-500 !border-rose-500/50`} onClick={() => remove(rule.id)} onBlur={() => setConfirmId(null)} autoFocus>Confirm delete</button>
+                  <button className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 ${smallButton} !text-rose-500 !border-rose-500/50`} onClick={() => remove(rule.id)} onBlur={() => setConfirmId(null)} autoFocus>Confirm delete</button>
                 ) : (
                   <button className={smallButton} onClick={() => setConfirmId(rule.id)}>Delete</button>
                 )}
@@ -230,7 +230,7 @@ export const AlertRulesSettings: React.FC = () => {
           At most one notification every
           <select
             aria-label="Notification gap in hours"
-            className="bg-theme-bg border border-theme-border rounded px-2 py-1 text-theme-text"
+            className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 bg-theme-bg border border-theme-border rounded px-2 py-1 text-theme-text"
             value={settings.alertGapHours}
             onChange={e => updateSettings({ alertGapHours: Number(e.target.value) })}
           >

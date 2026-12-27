@@ -39,7 +39,7 @@ export const IncidentNewsTab: React.FC<{ articles: Article[]; groupNames: string
             <li key={s.id} className="py-2.5">
               <div className="flex items-start gap-2">
                 <SeverityBadge severity={p.severity} score={p.severityScore} />
-                <button onClick={() => onOpenArticle(p, shown.map((x) => x.primaryArticle))} className="text-left font-serif font-bold text-sm text-theme-text hover:text-theme-accent leading-snug">{p.title}</button>
+                <button onClick={() => onOpenArticle(p, shown.map((x) => x.primaryArticle))} className="tap-44-tall text-left font-serif font-bold text-sm text-theme-text hover:text-theme-accent leading-snug">{p.title}</button>
               </div>
               {/* The title opens the article; names in the summary open their panels */}
               {p.description && <p className="text-xs font-serif text-theme-text-muted mt-0.5 pl-1 line-clamp-2"><EntityText text={p.description} context={p.title} /></p>}

@@ -4,8 +4,8 @@ import {
   FormCondition, FormGroup, SEVERITIES, conditionIssue, defaultText, fieldDef, fieldsFor, isFormGroup, newCondition, nextKey,
 } from '../../services/intelligence/ruleForm';
 
-const inputClass = 'bg-theme-bg border border-theme-border rounded px-2 py-1 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent';
-const smallButton = 'px-2 py-1 rounded border border-theme-border bg-theme-card text-xs font-mono text-theme-text-muted hover:text-theme-text transition-colors';
+const inputClass = 'min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 bg-theme-bg border border-theme-border rounded px-2 py-1 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent';
+const smallButton = 'tap-44 px-2 py-1 rounded border border-theme-border bg-theme-card text-xs font-mono text-theme-text-muted hover:text-theme-text transition-colors';
 
 interface ConditionRowProps {
   kind: AlertRuleKind;
@@ -75,7 +75,7 @@ export const ConditionGroupBuilder: React.FC<ConditionGroupBuilderProps> = ({ ki
           <option value="any">any</option>
         </select>
         <span>of the following</span>
-        {onRemove && <button type="button" aria-label="Remove group" className={`${smallButton} ml-auto`} onClick={onRemove}>✕</button>}
+        {onRemove && <button type="button" aria-label="Remove group" className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 ${smallButton} ml-auto`} onClick={onRemove}>✕</button>}
       </div>
       {group.items.length === 0 && <p className="text-xs font-serif text-rose-500">This group is empty. Add a condition.</p>}
       {group.items.map((item, i) => isFormGroup(item)

@@ -317,7 +317,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
             onClick={handleBenchmarkGateways}
             disabled={isPingingGateways}
             title="Probe all CORS gateways to test live latency & availability"
-            className="px-3.5 py-2 rounded bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-text font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+            className="tap-44 px-3.5 py-2 rounded bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-text font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors"
           >
             <Zap className={`w-3.5 h-3.5 text-amber-500 ${isPingingGateways ? 'animate-pulse' : ''}`} />
             <span>{isPingingGateways ? 'Pinging...' : 'Benchmark Gateways'}</span>
@@ -328,7 +328,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
               onClick={() => refreshFailedFeeds()}
               disabled={isRefreshing}
               title="Only retry feeds that timed out or failed"
-              className="px-3.5 py-2 rounded bg-amber-500/10 border border-amber-500/30 text-amber-500 hover:bg-amber-500/20 font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+              className="tap-44 px-3.5 py-2 rounded bg-amber-500/10 border border-amber-500/30 text-amber-500 hover:bg-amber-500/20 font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
               <span>Retry {failedCount} Failed Feeds</span>
@@ -338,7 +338,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
           <button
             onClick={handleCopyDiagnosticsReport}
             title="Copy markdown diagnostic summary to clipboard"
-            className="px-3.5 py-2 rounded bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-text font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+            className="tap-44 px-3.5 py-2 rounded bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-text font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors"
           >
             {copiedReport ? (
               <>
@@ -356,7 +356,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
           <button
             onClick={() => refreshFeeds()}
             disabled={isRefreshing}
-            className="px-4 py-2 rounded bg-theme-accent text-white hover:bg-theme-accent-hover font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-colors shadow-sm"
+            className="tap-44 px-4 py-2 rounded bg-theme-accent text-on-accent hover:bg-theme-accent-hover font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-colors shadow-sm"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>{isRefreshing ? 'Testing Feeds...' : 'Test All Feeds'}</span>
@@ -515,7 +515,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
             <button
               onClick={handleBenchmarkGateways}
               disabled={isPingingGateways}
-              className="text-xs font-mono text-theme-accent hover:underline flex items-center gap-1 font-bold"
+              className="tap-44 text-xs font-mono text-theme-accent hover:underline flex items-center gap-1 font-bold"
             >
               <Zap className="w-3 h-3" />
               <span>Probe Latency</span>
@@ -523,7 +523,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
             <span className="text-theme-border">|</span>
             <button
               onClick={onOpenSettings}
-              className="text-xs font-mono text-theme-text-muted hover:text-theme-text flex items-center gap-1"
+              className="tap-44 text-xs font-mono text-theme-text-muted hover:text-theme-text flex items-center gap-1"
             >
               <Sliders className="w-3 h-3" />
               <span>Proxy Settings</span>
@@ -578,7 +578,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <span className="font-serif font-bold text-xs text-theme-text truncate">{gw.name}</span>
                     {isActive ? (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-theme-accent text-white font-bold">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-theme-accent text-on-accent font-bold">
                         ACTIVE
                       </span>
                     ) : gw.badge ? (
@@ -606,7 +606,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                   {!isActive && (
                     <button
                       onClick={() => updateSettings({ proxyMode: gw.id })}
-                      className="px-2 py-0.5 rounded bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-text text-[10px] uppercase font-bold"
+                      className="tap-44 gap-1 px-2 py-0.5 rounded bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-text text-[10px] uppercase font-bold"
                     >
                       Use Gateway
                     </button>
@@ -622,7 +622,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
       <div className="bg-theme-surface rounded-xl border border-theme-border overflow-hidden">
         {/* Table Toolbar */}
         <div className="p-4 border-b border-theme-border flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-1 max-w-md">
+          <div className="flex items-center gap-2 flex-1 max-w-md md:max-xl:min-w-[14rem]">
             <div className="relative w-full">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-theme-text-muted" />
               <input
@@ -630,7 +630,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search feeds by name, category, or URL..."
-                className="w-full pl-8 pr-3 py-1.5 rounded bg-theme-card border border-theme-border text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
+                className="w-full min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 pl-8 pr-3 py-1.5 rounded bg-theme-card border border-theme-border text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
               />
             </div>
           </div>
@@ -652,9 +652,9 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
               <button
                 key={f.id}
                 onClick={() => setStatusFilter(f.id as any)}
-                className={`px-2.5 py-1 rounded transition-colors ${
+                className={`tap-44 gap-1 px-2.5 py-1 rounded transition-colors ${
                   statusFilter === f.id
-                    ? 'bg-theme-accent text-white font-bold'
+                    ? 'bg-theme-accent text-on-accent font-bold'
                     : 'bg-theme-card text-theme-text-muted hover:text-theme-text border border-theme-border'
                 }`}
               >
@@ -673,7 +673,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                   }
                 }}
                 title={expandedFeedIds.size === filteredFeeds.length ? 'Collapse all feed sources' : 'Expand all feed sources'}
-                className="px-2.5 py-1 rounded bg-theme-card text-theme-text-muted hover:text-theme-text hover:border-theme-accent border border-theme-border font-mono text-xs flex items-center gap-1.5 transition-colors"
+                className="tap-44 px-2.5 py-1 rounded bg-theme-card text-theme-text-muted hover:text-theme-text hover:border-theme-accent border border-theme-border font-mono text-xs flex items-center gap-1.5 transition-colors"
               >
                 <ChevronsUpDown className="w-3.5 h-3.5" />
                 <span>{expandedFeedIds.size === filteredFeeds.length ? 'Collapse All' : 'Expand All'}</span>
@@ -746,9 +746,9 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="font-mono text-[11px] text-theme-text-muted hover:underline hover:text-theme-text inline-flex items-center gap-1 truncate max-w-md mt-0.5"
+                          className="font-mono text-[11px] text-theme-text-muted hover:underline hover:text-theme-text tap-44-tall inline-flex items-center gap-1 min-w-0 max-w-full md:max-w-md mt-0.5"
                         >
-                          <span className="truncate">{feed.url}</span>
+                          <span className="min-w-0 truncate">{feed.url}</span>
                           <ExternalLink className="w-2.5 h-2.5 flex-shrink-0" />
                         </a>
                       </div>
@@ -789,7 +789,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                             </span>
                           );
                         })() : (
-                          <span className="text-theme-text-muted/50">Never</span>
+                          <span className="text-theme-text-muted">Never</span>
                         )}
                       </div>
 
@@ -798,7 +798,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                           onClick={() => refreshFeeds(feed.id)}
                           disabled={isRefreshing}
                           title="Retry fetch for this feed"
-                          className="px-2.5 py-1 rounded bg-theme-card border border-theme-border hover:border-theme-accent text-theme-text transition-colors flex items-center gap-1 text-[11px]"
+                          className="tap-44 px-2.5 py-1 rounded bg-theme-card border border-theme-border hover:border-theme-accent text-theme-text transition-colors flex items-center gap-1 text-[11px]"
                         >
                           <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} />
                           <span>Retry</span>
@@ -861,7 +861,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                               setProbeResult(null);
                             }}
                             title="Open Deep Diagnostics Terminal & Live Probes"
-                            className="px-3 py-1.5 rounded bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-accent transition-colors flex items-center gap-1.5 font-bold text-xs"
+                            className="tap-44 px-3 py-1.5 rounded bg-theme-surface border border-theme-border hover:border-theme-accent text-theme-accent transition-colors flex items-center gap-1.5 font-bold text-xs"
                           >
                             <Bug className="w-3.5 h-3.5" />
                             <span>Debug Feed</span>
@@ -870,7 +870,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                           <button
                             onClick={() => toggleFeedEnabled(feed.id)}
                             title={feed.enabled ? 'Disable feed' : 'Enable feed'}
-                            className={`px-3 py-1.5 rounded text-xs font-bold transition-colors ${
+                            className={`tap-44 gap-1 px-3 py-1.5 rounded text-xs font-bold transition-colors ${
                               feed.enabled
                                 ? 'bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 border border-rose-500/20'
                                 : 'bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 border border-emerald-500/20'
@@ -929,7 +929,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                                     href={article.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="font-serif font-semibold text-xs sm:text-sm text-theme-text hover:text-theme-accent hover:underline flex items-start gap-1.5 leading-snug"
+                                    className="tap-44-tall font-serif font-semibold text-xs sm:text-sm text-theme-text hover:text-theme-accent hover:underline flex items-start gap-1.5 leading-snug"
                                   >
                                     <span className="text-theme-text-muted font-mono text-[11px] flex-shrink-0 mt-0.5">
                                       {idx + 1}.
@@ -992,9 +992,9 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                     href={debugFeed.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono text-xs text-theme-text-muted hover:underline flex items-center gap-1 mt-0.5 truncate max-w-md"
+                    className="font-mono text-xs text-theme-text-muted hover:underline tap-44-tall flex items-center gap-1 mt-0.5 min-w-0 max-w-md"
                   >
-                    <span>{debugFeed.url}</span>
+                    <span className="min-w-0 truncate">{debugFeed.url}</span>
                     <ExternalLink className="w-3 h-3 flex-shrink-0" />
                   </a>
                 </div>
@@ -1002,7 +1002,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
 
               <button
                 onClick={() => setDebugFeed(null)}
-                className="p-1.5 rounded-lg text-theme-text-muted hover:text-theme-text hover:bg-theme-card transition-colors"
+                className="tap-44 gap-1 p-1.5 rounded-lg text-theme-text-muted hover:text-theme-text hover:bg-theme-card transition-colors"
               >
                 ✕
               </button>
@@ -1187,7 +1187,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                         setCopiedSnippet(true);
                         setTimeout(() => setCopiedSnippet(false), 2000);
                       }}
-                      className="text-[11px] text-theme-accent hover:underline flex items-center gap-1 font-bold"
+                      className="tap-44 text-[11px] text-theme-accent hover:underline flex items-center gap-1 font-bold"
                     >
                       {copiedSnippet ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                       <span>{copiedSnippet ? 'Copied' : 'Copy Payload'}</span>
@@ -1207,7 +1207,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
               </span>
               <button
                 onClick={() => setDebugFeed(null)}
-                className="px-4 py-1.5 rounded bg-theme-card border border-theme-border hover:border-theme-accent text-theme-text text-xs font-bold uppercase transition-colors"
+                className="tap-44 gap-1 px-4 py-1.5 rounded bg-theme-card border border-theme-border hover:border-theme-accent text-theme-text text-xs font-bold uppercase transition-colors"
               >
                 Close Debugger
               </button>

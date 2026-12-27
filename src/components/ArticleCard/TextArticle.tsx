@@ -82,15 +82,15 @@ export const TextArticle: React.FC<TextArticleProps> = ({
         </p>
       )}
 
-      {!compact && <div className="mt-auto flex items-center justify-between gap-2">
+      {!compact && <div className="mt-auto flex items-center justify-between gap-2 max-sm:flex-wrap [@media(pointer:coarse)]:flex-wrap">
         <div className="flex items-center gap-1 overflow-hidden">
           {article.tags.slice(0, 2).map((tag) => (
             <TagChip
               key={tag}
               tag={tag}
-              className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-theme-card text-theme-text-muted truncate hover:text-theme-accent"
+              className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-theme-card text-theme-text-muted min-w-0 hover:text-theme-accent"
             >
-              #{tag}
+              <span className="block truncate">#{tag}</span>
             </TagChip>
           ))}
         </div>

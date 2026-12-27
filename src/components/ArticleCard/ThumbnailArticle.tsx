@@ -32,7 +32,7 @@ export const ThumbnailArticle: React.FC<ThumbnailArticleProps> = ({
     return (
       <article
         onClick={onOpen}
-        className={`lift-flat group cursor-pointer flex flex-row gap-3 py-3 ${
+        className={`lift-flat group cursor-pointer flex flex-row max-sm:flex-wrap [@media(pointer:coarse)]:flex-wrap gap-3 py-3 ${
           showBorder ? 'border-b border-theme-border/60' : ''
         } ${article.read ? 'opacity-85' : 'opacity-100'}`}
       >
@@ -48,9 +48,9 @@ export const ThumbnailArticle: React.FC<ThumbnailArticleProps> = ({
           />
         </div>
 
-        {/* Content */}
-        <div className="flex flex-col flex-grow min-w-0 justify-between">
-          <div>
+        {/* Content; on touch its box is dropped so the actions below get the whole card width */}
+        <div className="flex flex-col flex-grow min-w-0 justify-between max-sm:contents [@media(pointer:coarse)]:contents">
+          <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
               <div className="flex flex-wrap items-center gap-1">
                 <SeverityBadge severity={article.severity} />
@@ -71,10 +71,10 @@ export const ThumbnailArticle: React.FC<ThumbnailArticleProps> = ({
             </h4>
           </div>
 
-          <div className="flex items-center justify-between gap-1 pt-1 mt-1">
+          <div className="flex items-center justify-between gap-1 pt-1 mt-1 w-full max-sm:flex-wrap [@media(pointer:coarse)]:flex-wrap">
             {article.tags[0] ? (
-              <TagChip tag={article.tags[0]} className="font-mono text-[9px] uppercase px-1 rounded bg-theme-card text-theme-text-muted hover:text-theme-accent truncate max-w-[80px]">
-                #{article.tags[0]}
+              <TagChip tag={article.tags[0]} className="font-mono text-[9px] uppercase px-1 rounded bg-theme-card text-theme-text-muted hover:text-theme-accent min-w-0 max-w-[80px]">
+                <span className="block truncate">#{article.tags[0]}</span>
               </TagChip>
             ) : (
               <span className="font-mono text-[9px] uppercase px-1 rounded bg-theme-card text-theme-text-muted truncate max-w-[80px]">#Intel</span>
@@ -120,8 +120,8 @@ export const ThumbnailArticle: React.FC<ThumbnailArticleProps> = ({
               </span>
               <span className="text-theme-border font-bold">·</span>
               {article.categories[0] ? (
-                <TagChip tag={article.categories[0]} className="font-mono text-[11px] text-theme-text-muted hover:text-theme-accent truncate">
-                  {article.categories[0]}
+                <TagChip tag={article.categories[0]} className="font-mono text-[11px] text-theme-text-muted hover:text-theme-accent min-w-0">
+                  <span className="block truncate">{article.categories[0]}</span>
                 </TagChip>
               ) : (
                 <span className="font-mono text-[11px] text-theme-text-muted truncate">Security</span>
@@ -148,15 +148,15 @@ export const ThumbnailArticle: React.FC<ThumbnailArticleProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-1 border-t border-theme-border/40">
+        <div className="flex items-center justify-between gap-2 pt-1 border-t border-theme-border/40 max-sm:flex-wrap [@media(pointer:coarse)]:flex-wrap">
           <div className="flex items-center gap-1 overflow-hidden">
             {article.tags.slice(0, 3).map((tag) => (
               <TagChip
                 key={tag}
                 tag={tag}
-                className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-theme-card text-theme-text-muted truncate hover:text-theme-accent"
+                className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-theme-card text-theme-text-muted min-w-0 hover:text-theme-accent"
               >
-                #{tag}
+                <span className="block truncate">#{tag}</span>
               </TagChip>
             ))}
           </div>

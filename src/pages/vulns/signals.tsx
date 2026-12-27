@@ -83,7 +83,7 @@ export const TrendingBadge: React.FC<{ cve: string; signals: CveSignals | null }
       target="_blank"
       rel="noopener noreferrer"
       title={`Trending #${rank} among the CVEs most discussed online, via Intruder cvemon`}
-      className={`${tag} border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 inline-flex items-center gap-0.5 hover:underline`}
+      className={`tap-44-hit ${tag} border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 inline-flex items-center gap-0.5 hover:underline`}
     >
       <TrendingUp className="w-2.5 h-2.5" aria-hidden="true" /> Trending
     </a>
@@ -100,7 +100,7 @@ export const ExploitedSourceChips: React.FC<{ sources: ExploitedEvidence[] }> = 
         target="_blank"
         rel="noopener noreferrer"
         title={`${SOURCE_TITLES[s.source]}${s.date ? ` (${s.date})` : ''}`}
-        className="min-h-[28px] px-2 py-0.5 rounded border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300 text-xs font-mono font-bold hover:underline inline-flex items-center gap-1"
+        className="tap-44 min-h-[44px] sm:[@media(pointer:fine)]:min-h-[28px] px-2 py-0.5 rounded border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300 text-xs font-mono font-bold hover:underline inline-flex items-center gap-1"
       >
         {s.label}{s.date && <span className="font-normal text-theme-text-muted">{s.date}</span>} <ExternalLink className="w-3 h-3" aria-hidden="true" />
       </a>
@@ -125,11 +125,12 @@ export const CveTimelineList: React.FC<{ events: TimelineEvent[]; onOpenArticle:
         <span className={`absolute -left-[5px] top-1 w-2.5 h-2.5 rounded-full ${DOT[e.kind]}`} aria-hidden="true" />
         <span className="text-theme-text-muted mr-2 tabular-nums">{e.date}</span>
         {e.url ? (
-          <a href={e.url} target="_blank" rel="noopener noreferrer" className="text-theme-text hover:text-theme-accent hover:underline">{e.label}</a>
+          <a href={e.url} target="_blank" rel="noopener noreferrer" className="tap-44 !justify-start !items-start text-theme-text hover:text-theme-accent hover:underline">{e.label}</a>
         ) : <span className="text-theme-text">{e.label}</span>}
         {e.detail && (
+          // .tap-44 makes the button an inline-flex box on touch: the wrapper keeps it on its own line
           e.articleId
-            ? <button onClick={() => onOpenArticle(e.articleId!)} className="block text-left font-serif text-theme-text-muted hover:text-theme-accent">{e.detail}</button>
+            ? <div><button onClick={() => onOpenArticle(e.articleId!)} className="tap-44 !justify-start block text-left font-serif text-theme-text-muted hover:text-theme-accent">{e.detail}</button></div>
             : <span className="block font-serif text-theme-text-muted">{e.detail}</span>
         )}
       </li>

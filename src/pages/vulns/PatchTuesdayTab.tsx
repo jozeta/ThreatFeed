@@ -62,7 +62,7 @@ const productList = (products: string[]) =>
   products.slice(0, SHOWN_PRODUCTS).join(', ') + (products.length > SHOWN_PRODUCTS ? ` +${products.length - SHOWN_PRODUCTS} more` : '');
 
 const StackBadge = () => (
-  <span className="px-1 rounded bg-theme-accent text-white text-[9px] font-bold uppercase whitespace-nowrap" title="Matches your stack keywords (Settings)">your stack</span>
+  <span className="px-1 rounded bg-theme-accent text-on-accent text-[9px] font-bold uppercase whitespace-nowrap" title="Matches your stack keywords (Settings)">your stack</span>
 );
 
 /** Horizontal bars of CVEs per impact type; a bar filters the list */

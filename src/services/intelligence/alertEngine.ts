@@ -213,7 +213,10 @@ function ruleHits(rule: AlertRule, lists: RuleLists, d: MatchData, vulnRuleCves:
   return hits;
 }
 
-/** Each change to a watched CVE becomes its own event ID, so it alerts once per KEV listing or removal, EPSS jump or article */
+/**
+ * Each change to a watched CVE becomes its own event ID, so it alerts once per KEV listing or removal, EPSS jump or
+ * article. Listings and removals carry their date: a CVE that is listed again, or removed again, is a new event.
+ */
 function watchEvents(input: CheckInput, vulns: VulnData, before: Record<string, CveWatchState>) {
   const events = new Map<string, WatchEvent[]>();
   const next: Record<string, CveWatchState> = {};
@@ -223,9 +226,13 @@ function watchEvents(input: CheckInput, vulns: VulnData, before: Record<string, 
     const prev = before[cve];
     const state = buildWatchState(cve, vulns, input.cveIntel, input.articles, input.epss, prev, removedSet, localDayKey(input.now));
     const list: WatchEvent[] = [];
+    let removedAt = prev?.kevRemovedAt;
     for (const change of diffCveWatch(cve, prev, state, input.kevRemoved)) {
-      if (change.kind === 'kev') list.push({ id: `${cve}#kev`, text: change.text });
-      else if (change.kind === 'kev-removed') list.push({ id: `${cve}#kev-removed`, text: change.text });
+      if (change.kind === 'kev') list.push({ id: `${cve}#kev${state.kevDateAdded ? `:${state.kevDateAdded}` : ''}`, text: change.text });
+      else if (change.kind === 'kev-removed') {
+        removedAt = input.now.toISOString();
+        list.push({ id: `${cve}#kev-removed:${input.kevRemoved!.get(cve)}`, text: change.text });
+      }
       else if (change.kind === 'epss') list.push({ id: `${cve}#epss:${state.epss}`, text: change.text });
       else {
         const known = new Set(prev?.articleIds);
@@ -239,9 +246,36 @@ function watchEvents(input: CheckInput, vulns: VulnData, before: Record<string, 
     events.set(cve, list);
     // Every watched CVE moves on, not only the changed ones; unwatched ones are dropped. Article IDs accumulate,
     // so an article missing from one check (a partial or empty list) isn't an event when it comes back.
-    next[cve] = { ...state, articleIds: [...new Set([...(prev?.articleIds ?? []), ...state.articleIds])] };
+    next[cve] = {
+      ...state,
+      ...(removedAt ? { kevRemovedAt: removedAt } : {}),
+      articleIds: [...new Set([...(prev?.articleIds ?? []), ...state.articleIds])],
+    };
   }
   return { events, next };
+}
+
+/** Whether a record of `id`, dated or not, was made after `at` */
+const recordedAfter = (handled: Record<string, string>, id: string, at: string) =>
+  Object.entries(handled).some(([key, t]) => (key === id || key.startsWith(`${id}:`)) && t > at);
+
+/**
+ * Whether a matching item has been handled before. A KEV listing is new again once a removal was recorded after it
+ * (CISA can restore it with its old date), and a removal once a listing was. A rule that needs more than the removed
+ * CVE still has never records the removal itself, so the watch state's `removedAt`, shared by every rule, counts too.
+ * Records from before these IDs carried a date stand for whichever listing or removal had happened when they were made.
+ */
+function alreadyHandled(handled: Record<string, string>, itemId: string, cve: string, removedAt = ''): boolean {
+  const listing = `${cve}#kev`;
+  const removal = `${cve}#kev-removed`;
+  for (const [undated, opposite] of [[listing, removal], [removal, listing]]) {
+    if (itemId !== undated && !itemId.startsWith(`${undated}:`)) continue;
+    const relisted = (at: string) => recordedAfter(handled, opposite, at) || (undated === listing && removedAt > at);
+    if (handled[itemId]) return !relisted(handled[itemId]);
+    const at = handled[undated];
+    return !!at && itemId.slice(undated.length + 1) <= at.slice(0, 10) && !relisted(at);
+  }
+  return !!handled[itemId];
 }
 
 /** The package entry of an npm key (`advisoryId|package[@version]`) */
@@ -434,8 +468,9 @@ export function runAlertCheck(input: CheckInput, store: AlertStore): CheckResult
     const handled = { ...prev?.handled };
     const quiet = new Set(prev?.quiet);
     for (const [itemId, hit] of hits) {
-      if (handled[itemId]) continue;
+      if (alreadyHandled(handled, itemId, hit.ref, watch?.next[hit.ref]?.kevRemovedAt)) continue;
       handled[itemId] = stamp;
+      quiet.delete(itemId);
       if (!expected.has(itemId)) {
         quiet.add(itemId);
         continue;
@@ -499,8 +534,10 @@ const pct = (p: number) => `${(p * 100).toFixed(p >= 0.1 ? 0 : 1)}%`;
 /** A readable line for a recorded watched-CVE event, rebuilt from its ID (the change text isn't stored) */
 function eventText(itemId: string, articles: Article[]): string {
   const [, event = ''] = itemId.split('#');
-  if (event === 'kev') return 'added to CISA KEV';
-  if (event === 'kev-removed') return 'removed from CISA KEV';
+  // `kev` and `kev-removed`, with or without a date (records from before listings carried one have none)
+  const [kind] = event.split(':');
+  if (kind === 'kev') return 'added to CISA KEV';
+  if (kind === 'kev-removed') return 'removed from CISA KEV';
   if (event.startsWith('epss:')) {
     const score = Number(event.slice(5));
     return Number.isNaN(score) ? 'EPSS jump' : `EPSS rose to ${pct(score)}`;

@@ -47,7 +47,7 @@ export const GroupIntelSection: React.FC<{ intel?: GroupIntel }> = ({ intel }) =
           <ul className="space-y-1 text-xs">
             {intel.advisories.map((a) => (
               <li key={a.url}>
-                <a href={a.url} target="_blank" rel="noopener noreferrer" className="font-serif font-bold text-theme-text hover:text-theme-accent inline-flex items-center gap-1">
+                <a href={a.url} target="_blank" rel="noopener noreferrer" className="tap-44 !justify-start font-serif font-bold text-theme-text hover:text-theme-accent inline-flex items-center gap-1">
                   {a.title} <ExternalLink className="w-3 h-3 opacity-60" />
                 </a>
                 <span className="ml-2 font-mono text-theme-text-muted">{a.date}</span>
@@ -63,7 +63,7 @@ export const GroupIntelSection: React.FC<{ intel?: GroupIntel }> = ({ intel }) =
           <ul className="space-y-1 text-xs font-mono">
             {intel.cves.map((c) => (
               <li key={c.cve} className="flex flex-wrap items-baseline gap-2">
-                <a href={buildHash('vulnerabilities', 'kev', new URLSearchParams({ cve: c.cve }))} className="font-bold text-theme-accent hover:underline">{c.cve}</a>
+                <a href={buildHash('vulnerabilities', 'kev', new URLSearchParams({ cve: c.cve }))} className="tap-44 !justify-start font-bold text-theme-accent hover:underline">{c.cve}</a>
                 <span className="text-theme-text-muted">{CVE_SOURCES[c.source]}{c.articles && c.articles > 1 ? ` · ${c.articles} articles` : ''}</span>
               </li>
             ))}
@@ -77,14 +77,14 @@ export const GroupIntelSection: React.FC<{ intel?: GroupIntel }> = ({ intel }) =
           <div className="space-y-1">
             {intel.ttps.map((t) => (
               <details key={`${t.id}-${t.name}`} className="group rounded border border-theme-border/60">
-                <summary className="cursor-pointer px-2 py-1.5 text-xs font-mono text-theme-text flex items-center justify-between">
+                <summary className="tap-44-tall cursor-pointer px-2 py-1.5 text-xs font-mono text-theme-text flex items-center justify-between">
                   <span>{t.name} {t.id && <span className="text-theme-text-muted">{t.id}</span>}</span>
                   <span className="text-theme-text-muted">{t.techniques.length}</span>
                 </summary>
                 <ul className="px-2 pb-2 space-y-1.5">
                   {t.techniques.map((x) => (
                     <li key={x.id + x.name} className="text-xs">
-                      <a href={`https://attack.mitre.org/techniques/${x.id.replace('.', '/')}/`} target="_blank" rel="noopener noreferrer" className="font-mono text-theme-accent hover:underline">{x.id}</a>{' '}
+                      <a href={`https://attack.mitre.org/techniques/${x.id.replace('.', '/')}/`} target="_blank" rel="noopener noreferrer" className="tap-44 font-mono text-theme-accent hover:underline">{x.id}</a>{' '}
                       <span className="font-mono text-theme-text">{x.name}</span>
                       {x.details && <p className="font-serif text-theme-text-muted leading-snug">{x.details}</p>}
                     </li>
@@ -114,7 +114,7 @@ export const GroupIntelSection: React.FC<{ intel?: GroupIntel }> = ({ intel }) =
         <div>
           <SectionTitle>MITRE ATT&CK</SectionTitle>
           <p className="text-xs font-mono">
-            <a href={intel.attack.url} target="_blank" rel="noopener noreferrer" className="text-theme-accent hover:underline inline-flex items-center gap-1">
+            <a href={intel.attack.url} target="_blank" rel="noopener noreferrer" className="tap-44 !justify-start text-theme-accent hover:underline inline-flex items-center gap-1">
               {intel.attack.id} {intel.attack.name} <ExternalLink className="w-3 h-3" />
             </a>
             {intel.attack.aliases.length > 0 && <span className="text-theme-text-muted"> · also known as {intel.attack.aliases.join(', ')}</span>}
@@ -122,7 +122,7 @@ export const GroupIntelSection: React.FC<{ intel?: GroupIntel }> = ({ intel }) =
           {intel.attack.software.length > 0 && <p className="text-xs font-mono text-theme-text-muted mt-1">Software: {intel.attack.software.join(', ')}</p>}
           {intel.attack.techniques.length > 0 && (
             <details className="mt-2">
-              <summary className="cursor-pointer text-xs font-mono text-theme-text">{intel.attack.techniques.length} techniques in ATT&CK</summary>
+              <summary className="max-sm:py-3.5 [@media(pointer:coarse)]:py-3.5 cursor-pointer text-xs font-mono text-theme-text">{intel.attack.techniques.length} techniques in ATT&CK</summary>
               <ul className="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 text-[11px] font-mono">
                 {intel.attack.techniques.map((t) => (
                   <li key={t.id}><span className="text-theme-accent">{t.id}</span> <span className="text-theme-text">{t.name}</span></li>
@@ -140,14 +140,14 @@ export const GroupIntelSection: React.FC<{ intel?: GroupIntel }> = ({ intel }) =
           <ul className="space-y-1 text-xs font-mono">
             {intel.references?.map((url) => (
               <li key={url} className="truncate">
-                <a href={url} target="_blank" rel="noopener noreferrer" className="text-theme-accent hover:underline inline-flex items-center gap-1" title={url}>
+                <a href={url} target="_blank" rel="noopener noreferrer" className="tap-44 !justify-start text-theme-accent hover:underline inline-flex items-center gap-1" title={url}>
                   <FileText className="w-3 h-3 shrink-0" /> {host(url)}<span className="text-theme-text-muted truncate">{new URL(url).pathname.replace(/\/$/, '').slice(0, 60)}</span>
                 </a>
               </li>
             ))}
           </ul>
           {intel.malpediaUrl && (
-            <a href={intel.malpediaUrl} target="_blank" rel="noopener noreferrer" className="mt-2 text-xs font-mono text-theme-accent hover:underline inline-flex items-center gap-1">
+            <a href={intel.malpediaUrl} target="_blank" rel="noopener noreferrer" className="tap-44 !justify-start mt-2 text-xs font-mono text-theme-accent hover:underline inline-flex items-center gap-1">
               All references on Malpedia <ExternalLink className="w-3 h-3" />
             </a>
           )}

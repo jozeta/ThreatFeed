@@ -172,7 +172,7 @@ export const ClusterModal: React.FC<ClusterModalProps> = ({
                         onClose();
                         onOpenArticle(article);
                       }}
-                      className="px-2.5 py-1 rounded text-xs font-mono bg-theme-card hover:bg-theme-accent hover:text-white border border-theme-border transition-colors flex items-center gap-1"
+                      className="px-2.5 py-1 rounded text-xs font-mono bg-theme-card hover:bg-theme-accent hover:text-on-accent border border-theme-border transition-colors flex items-center gap-1"
                     >
                       <BookOpen className="w-3 h-3" />
                       <span>Read</span>

@@ -24,7 +24,7 @@ const NEWS_SHOWN = 10;
 const NEW_CVES_SHOWN = 10;
 
 const toggleClass = (on: boolean) =>
-  `press flex items-center gap-1 px-2 py-1 rounded border text-xs font-mono font-bold transition-colors ${on ? 'bg-theme-accent/15 border-theme-accent/40 text-theme-accent' : 'border-theme-border text-theme-text-muted hover:text-theme-text'}`;
+  `press tap-44 flex items-center gap-1 px-2 py-1 rounded border text-xs font-mono font-bold transition-colors ${on ? 'bg-theme-accent/15 border-theme-accent/40 text-theme-accent' : 'border-theme-border text-theme-text-muted hover:text-theme-text'}`;
 
 /** KEV entries per CVSS band as horizontal bars, in the severity colours used across the Vulnerabilities page */
 const BandChart: React.FC<{ bands: VendorSummary['cvssBands'] }> = ({ bands }) => {
@@ -57,7 +57,7 @@ const ArticleList: React.FC<{ articles: Article[]; onOpen: OpenArticle }> = ({ a
   <ul>
     {articles.map((a) => (
       <li key={a.id} className="lift -mx-2 px-2 py-1 rounded">
-        <button onClick={() => onOpen(a, articles)} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
+        <button onClick={() => onOpen(a, articles)} className="tap-44-tall text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
         <p className="text-[11px] font-mono text-theme-text-muted">{a.sourceName} · {formatRelativeTime(a.publishedAt)}</p>
       </li>
     ))}
@@ -82,7 +82,7 @@ const WikiIntro: React.FC<{ vendor: string }> = ({ vendor }) => {
       <div className="min-w-0">
         {wiki.description && <p className="text-[11px] font-mono uppercase tracking-wider text-theme-text-muted">{wiki.description}</p>}
         <p className="text-sm font-serif text-theme-text leading-relaxed line-clamp-6"><EntityText text={wiki.extract} self={{ kind: 'vendor', id: vendor }} /></p>
-        <a href={wiki.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-mono text-theme-accent hover:underline">
+        <a href={wiki.url} target="_blank" rel="noopener noreferrer" className="tap-44 !justify-start mt-1 inline-flex items-center gap-1 text-xs font-mono text-theme-accent hover:underline">
           Wikipedia <ExternalLink className="w-3 h-3" />
         </a>
       </div>
@@ -153,7 +153,7 @@ export const VendorPanel: React.FC<VendorPanelProps> = ({ summary: s, mentions =
                 { label: 'Zero-days', value: s.patchTuesday.exploited, note: `${s.patchTuesday.disclosed} publicly disclosed` },
                 { label: 'RCE', value: s.patchTuesday.rce, note: 'remote code execution' },
               ]} />
-              <button onClick={() => goToPage('vulnerabilities', 'patch')} className="mt-2 text-xs font-mono text-theme-accent hover:underline">Open the Patch Tuesday tab →</button>
+              <button onClick={() => goToPage('vulnerabilities', 'patch')} className="tap-44 !justify-start mt-2 text-xs font-mono text-theme-accent hover:underline">Open the Patch Tuesday tab →</button>
             </div>
           )}
 
@@ -186,7 +186,7 @@ export const VendorPanel: React.FC<VendorPanelProps> = ({ summary: s, mentions =
                       key={`${p.vendor} ${p.product}`}
                       onClick={() => onOpenProduct(p.vendor, p.product)}
                       title={`Show ${p.vendor} ${p.product} in the KEV list`}
-                      className="press px-2 py-1 rounded border border-theme-border bg-theme-surface text-xs font-mono text-theme-text hover:border-theme-accent hover:text-theme-accent"
+                      className="press tap-44 gap-1 px-2 py-1 rounded border border-theme-border bg-theme-surface text-xs font-mono text-theme-text hover:border-theme-accent hover:text-theme-accent"
                     >
                       {/* Products matched through NVD under another catalog vendor (e.g. Android's kernel for Linux) say whose */}
                       {p.vendor.toLowerCase() === s.name.toLowerCase() ? p.product : `${p.vendor} ${p.product}`} <span className="text-theme-text-muted">{p.count}</span>

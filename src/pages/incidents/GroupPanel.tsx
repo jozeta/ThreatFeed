@@ -102,7 +102,7 @@ export const GroupPanel: React.FC<GroupPanelProps> = ({ group, victims, profile,
 
       {(intel?.description || profile?.description) && <p className="text-sm font-serif text-theme-text leading-relaxed"><EntityText text={(intel?.description || profile?.description)!} self={{ kind: 'group', id: group }} /></p>}
       {profile?.url && (
-        <a href={profile.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-mono text-theme-accent hover:underline">
+        <a href={profile.url} target="_blank" rel="noopener noreferrer" className="tap-44 !justify-start inline-flex items-center gap-1 text-xs font-mono text-theme-accent hover:underline">
           Group profile on Ransomware.live <ExternalLink className="w-3 h-3" />
         </a>
       )}
@@ -128,7 +128,7 @@ export const GroupPanel: React.FC<GroupPanelProps> = ({ group, victims, profile,
           <ul>
             {news.map((a) => (
               <li key={a.id} className="lift -mx-2 px-2 py-1 rounded">
-                <button onClick={() => onOpenArticle(a, news)} className="text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
+                <button onClick={() => onOpenArticle(a, news)} className="tap-44-tall text-left font-serif text-sm font-bold text-theme-text hover:text-theme-accent">{a.title}</button>
                 <p className="text-[11px] font-mono text-theme-text-muted">{a.sourceName} · {formatRelativeTime(a.publishedAt)}</p>
               </li>
             ))}

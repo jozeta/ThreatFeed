@@ -31,7 +31,7 @@ const PAGE_SIZE = 50;
 const isCve = (ref: string) => /^CVE-\d{4}-\d{4,}$/i.test(ref); // the other Vulns refs are npm advisory ids
 
 const NewTag: React.FC = () => (
-  <span className="badge-pop px-1.5 py-0.5 rounded bg-theme-accent text-white text-[10px] font-mono font-bold uppercase tracking-wider flex-shrink-0">New</span>
+  <span className="badge-pop px-1.5 py-0.5 rounded bg-theme-accent text-on-accent text-[10px] font-mono font-bold uppercase tracking-wider flex-shrink-0">New</span>
 );
 
 /** Names of the rules behind a row, as small labels */
@@ -76,7 +76,7 @@ export const VulnRow: React.FC<{ row: AlertRow; vulns: VulnData | null; onOpen: 
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onOpen(); }}
-          className="font-mono font-bold text-sm text-theme-accent hover:underline min-h-[44px] sm:min-h-0 text-left"
+          className="font-mono font-bold text-sm text-theme-accent hover:underline min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 text-left"
         >
           {row.ref}
         </button>
@@ -131,14 +131,14 @@ const SavedMatch: React.FC<{ article: Article; onOpen: () => void }> = ({ articl
     className={`lift-flat group cursor-pointer flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-3 px-4 py-3 border-b border-theme-border hover:bg-theme-surface/80 ${article.read ? 'opacity-80' : 'font-medium'}`}
   >
     <h3 className="min-w-0 lg:flex-grow break-words font-serif text-sm sm:text-base text-theme-text group-hover:text-theme-accent transition-colors">{article.title}</h3>
-    <div className="flex items-center justify-between gap-3 lg:flex-shrink-0">
+    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3 lg:flex-shrink-0">
       <div className="flex items-center gap-2 min-w-0 font-mono text-xs text-theme-text-muted">
         {!article.read && <span className="w-2 h-2 rounded-full bg-theme-accent flex-shrink-0" />}
         <time className="flex-shrink-0">{formatRelativeTime(article.publishedAt)}</time>
         <SeverityBadge severity={article.severity} score={article.severityScore} />
         <span className="truncate">{article.sourceName}</span>
       </div>
-      <div className="flex-shrink-0">
+      <div className="flex-shrink-0 ml-auto">
         <ArticleActions article={article} compact onOpenReader={onOpen} />
       </div>
     </div>
@@ -174,7 +174,7 @@ export const SavedSearchSection: React.FC<{ onOpenArticle: OpenArticle }> = ({ o
                 <button type="button" onClick={() => openSearch(q)} className="tap-44 font-mono text-sm font-bold text-theme-accent hover:underline text-left break-all">
                   {q}
                 </button>
-                {badge && <span className="px-1.5 rounded-full bg-theme-accent text-white text-[10px] font-mono font-bold whitespace-nowrap">{badge} new</span>}
+                {badge && <span className="px-1.5 rounded-full bg-theme-accent text-on-accent text-[10px] font-mono font-bold whitespace-nowrap">{badge} new</span>}
               </div>
               {newest?.map((article) => <SavedMatch key={article.id} article={article} onOpen={() => onOpenArticle(article, newest)} />)}
               {newest?.length === 0 && <p className="px-4 py-2 border-b border-theme-border font-serif text-sm text-theme-text-muted">No matches yet</p>}
@@ -228,8 +228,8 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
     { id: 'ransomware', label: 'Ransomware', icon: <Skull className="w-4 h-4" /> },
   ];
   const chipClass = (active: boolean) =>
-    `press px-2.5 py-1 rounded-lg text-xs font-mono transition-all flex-shrink-0 ${
-      active ? 'bg-theme-accent text-white font-bold shadow-sm' : 'bg-theme-surface text-theme-text-muted hover:text-theme-text border border-theme-border'
+    `press tap-44 px-2.5 py-1 rounded-lg text-xs font-mono transition-all flex-shrink-0 ${
+      active ? 'bg-theme-accent text-on-accent font-bold shadow-sm' : 'bg-theme-surface text-theme-text-muted hover:text-theme-text border border-theme-border'
     }`;
 
   return (
@@ -246,14 +246,14 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
           <button
             onClick={() => void feed.markSeen(sub)}
             disabled={feed.newCount[sub] === 0}
-            className="px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent disabled:opacity-50 disabled:hover:border-theme-border transition-colors font-mono text-xs flex items-center gap-1.5"
+            className="tap-44 gap-1 px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent disabled:opacity-50 disabled:hover:border-theme-border transition-colors font-mono text-xs flex items-center gap-1.5"
           >
             <CheckCheck className="w-3.5 h-3.5" />
             <span>Mark all seen</span>
           </button>
           <a
             href={buildHash('settings', 'alert-rules')}
-            className="px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors font-mono text-xs flex items-center gap-1.5"
+            className="tap-44 gap-1 px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors font-mono text-xs flex items-center gap-1.5"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>Manage rules</span>
@@ -270,13 +270,13 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
             role="tab"
             aria-selected={sub === t.id}
             onClick={() => navigate('feed', t.id)}
-            className={`flex items-center gap-1.5 px-3 py-2 -mb-px border-b-2 border-transparent text-xs font-mono font-bold uppercase tracking-wider whitespace-nowrap transition-colors press ${
+            className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 flex items-center gap-1.5 px-3 py-2 -mb-px border-b-2 border-transparent text-xs font-mono font-bold uppercase tracking-wider whitespace-nowrap transition-colors press ${
               sub === t.id ? 'text-theme-text' : 'text-theme-text-muted hover:text-theme-text'
             }`}
           >
             {t.icon}
             <span>{t.label}</span>
-            {feed.newCount[t.id] > 0 && <span key={feed.newCount[t.id]} className="badge-pop px-1.5 rounded-full bg-theme-accent text-white text-[10px]">{feed.newCount[t.id]} new</span>}
+            {feed.newCount[t.id] > 0 && <span key={feed.newCount[t.id]} className="badge-pop px-1.5 rounded-full bg-theme-accent text-on-accent text-[10px]">{feed.newCount[t.id]} new</span>}
           </button>
         ))}
         <span ref={ink.inkRef} className="tab-ink" aria-hidden="true" />

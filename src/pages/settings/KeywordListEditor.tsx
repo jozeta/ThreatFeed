@@ -30,7 +30,7 @@ export const KeywordListEditor: React.FC<KeywordListEditorProps> = ({ label, key
         {keywords.map((kw) => (
           <span key={kw} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-bold border ${chipClassName}`}>
             <span>{kw}</span>
-            <button type="button" onClick={() => onChange(keywords.filter((k) => k !== kw))} className="hover:text-rose-500 rounded p-0.5" title={`Remove ${kw}`}>
+            <button type="button" onClick={() => onChange(keywords.filter((k) => k !== kw))} className="tap-44 hover:text-rose-500 rounded p-0.5" title={`Remove ${kw}`}>
               <X className="w-3 h-3" />
             </button>
           </span>
@@ -45,7 +45,7 @@ export const KeywordListEditor: React.FC<KeywordListEditorProps> = ({ label, key
           placeholder={placeholder}
           className="flex-grow bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
         />
-        <button type="submit" disabled={!draft.trim()} className="px-3 py-2 rounded bg-theme-accent text-white font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity">
+        <button type="submit" disabled={!draft.trim()} className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-2 rounded bg-theme-accent text-on-accent font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:opacity-90 transition-opacity">
           <Plus className="w-3.5 h-3.5" />
           <span>Add</span>
         </button>
