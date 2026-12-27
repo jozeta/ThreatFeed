@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useHashParam } from '../../hooks/useHashRoute';
-import { Article, ExploitInfo, KevEntry } from '../../types';
+import { Article, ExploitInfo, KevEntry, KevRemovedData } from '../../types';
 import {
   ATTACK_VECTORS, CVSS_BANDS, CvssBandId, cvssBand, daysToKev, isRemoteNoAuth, kevPerMonth, median, parseVector, patchPriority,
   TIME_TO_KEV_BUCKETS, timeToKevBucket,
@@ -20,6 +20,8 @@ import { Histogram } from '../../components/charts/Histogram';
 import { sliceTotal } from '../../components/charts/chartData';
 import { epssHistogram, kevByVendor } from '../../services/charts/figures';
 import { CveButton, CweChip, cweLabel, EpssValue, ExploitBadges, SsvcBadge, StatCards } from './shared';
+import { KevChangeStrip } from './KevChangeStrip';
+import { KevDueSoon } from './KevDueSoon';
 import { VendorButton } from '../../components/VendorLink';
 import { EntityLink } from '../../components/EntityText';
 import { Building2, Search, Skull } from 'lucide-react';
@@ -44,6 +46,7 @@ const inStack = (k: KevEntry, keywords: string[]) => {
 
 interface KevTabProps {
   kev: KevEntry[]; // newest first, hidden vendors already removed
+  kevRemoved: KevRemovedData | null; // hidden vendors already removed
   hiddenVendorCount: number;
   news: Map<string, Article[]>;
   exploits: Record<string, ExploitInfo>;
@@ -52,7 +55,7 @@ interface KevTabProps {
   onOpenCve: (cve: string) => void;
 }
 
-export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, exploits, cweNames, stackKeywords, onOpenCve }) => {
+export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, hiddenVendorCount, news, exploits, cweNames, stackKeywords, onOpenCve }) => {
   // Filters live in the URL (#/vulns/kev?kevVendor=…&min=7) so a filtered view can be bookmarked or shared;
   // ?vendor= is the vendor panel, which can open over any page
   const [daysParam, setDaysParam] = useHashParam('days', '90');
@@ -105,6 +108,23 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
       (!q || `${k.cve} ${k.vendor} ${k.product} ${k.name} ${(k.products ?? []).join(' ')}`.toLowerCase().includes(q))
     );
   }, [kev, vendor, product, cwe, band, minCvss, ransomwareOnly, platform, query, av, flagsParam, exploits, edb, stackKeywords]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Removed entries only record vendor, product and name, so only the filters those can answer apply to them
+  const removed = useMemo(() => {
+    if (!kevRemoved) return null;
+    const q = query.toLowerCase();
+    const stackOnly = flagsParam.split(',').includes('stack');
+    return {
+      ...kevRemoved,
+      removed: kevRemoved.removed.filter((r) =>
+        (!vendor || r.vendor === vendor) &&
+        (!product || `${r.vendor} ${r.product}` === product) &&
+        (!platform || cvePlatforms(r).includes(platform)) &&
+        (!stackOnly || stackKeywords.some((kw) => containsTerm(`${r.vendor} ${r.product} ${r.name}`, kw))) &&
+        (!q || `${r.cve} ${r.vendor} ${r.product} ${r.name}`.toLowerCase().includes(q))
+      ),
+    };
+  }, [kevRemoved, vendor, product, platform, query, flagsParam, stackKeywords]);
 
   const today = localDayKey(new Date());
   const since = days ? localDayKey(Date.now() - days * DAY_MS) : '';
@@ -217,6 +237,9 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, hiddenVendorCount, news, ex
         { label: 'Vendors', value: vendors.length, note: hiddenVendorCount ? `${hiddenVendorCount} hidden in Settings` : vendors[0] ? `most: ${vendors[0][0]}` : '' },
         { label: 'Due in 14 days', value: dueSoon, note: 'federal remediation deadline' },
       ]} />
+
+      <KevChangeStrip kev={filtered} removed={removed} now={nowMinute} onOpenCve={onOpenCve} />
+      <KevDueSoon kev={filtered} today={today} onOpenCve={onOpenCve} />
 
       <div className="p-4 rounded-lg bg-theme-surface border border-theme-border">
         <SectionTitle>Added to KEV per month (last 24 months)</SectionTitle>

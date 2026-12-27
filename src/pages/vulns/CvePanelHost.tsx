@@ -5,6 +5,7 @@ import { useVulns } from '../../hooks/useVulns';
 import { useFeeds } from '../../context/FeedContext';
 import { useCveSignals } from '../../hooks/useCveSignals';
 import { usePlatforms } from '../../hooks/usePlatforms';
+import { useKevRemoved } from '../../hooks/useKevRemoved';
 import { articlesByCve } from './shared';
 import { CvePanel } from './CvePanel';
 
@@ -16,6 +17,7 @@ export const CvePanelHost: React.FC<{ cve: string; articles: Article[]; onOpenAr
   const signals = useCveSignals().data;
   const platforms = usePlatforms().data;
   const { msrc } = useFeeds();
+  const kevRemoved = useKevRemoved();
   const { settings, updateSettings } = useSettings();
   const watched = settings.watchedCves;
   const news = useMemo(() => articlesByCve(articles).get(cve) ?? [], [articles, cve]);
@@ -26,6 +28,7 @@ export const CvePanelHost: React.FC<{ cve: string; articles: Article[]; onOpenAr
       signals={signals}
       platforms={platforms}
       msrc={msrc}
+      kevRemoved={kevRemoved}
       news={news}
       watched={watched.includes(cve)}
       onToggleWatch={() => updateSettings({ watchedCves: watched.includes(cve) ? watched.filter((c) => c !== cve) : [...watched, cve] })}

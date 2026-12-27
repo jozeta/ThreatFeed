@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Article, MsrcData, VulnData, OpenArticle } from '../../types';
+import { Article, KevRemovedData, MsrcData, VulnData, OpenArticle } from '../../types';
 import type { CveSignals, PlatformData } from '../../types/signals';
 import { exploitedSources, firstSeenExploited, kevLagDays } from '../../services/intelligence/exploited';
 import { buildCveTimeline } from '../../services/intelligence/cveTimeline';
@@ -23,6 +23,7 @@ interface CvePanelProps {
   signals?: CveSignals | null; // data/cve-signals.json, when loaded
   platforms?: PlatformData | null; // data/platforms.json, when loaded
   msrc?: MsrcData | null; // Patch Tuesday data, when another view loaded it
+  kevRemoved?: KevRemovedData | null; // data/kev-removed.json, when loaded
   news: Article[]; // articles mentioning this CVE, newest first
   watched: boolean;
   onToggleWatch: () => void;
@@ -31,8 +32,9 @@ interface CvePanelProps {
 }
 
 /** Everything the app knows about one CVE: KEV entry, CVSS, EPSS, advisories and news coverage. */
-export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, signals = null, platforms = null, msrc = null, news, watched, onToggleWatch, onOpenArticle, onClose }) => {
+export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, signals = null, platforms = null, msrc = null, kevRemoved = null, news, watched, onToggleWatch, onOpenArticle, onClose }) => {
   const kev = vulns?.kev.find((k) => k.cve === cve);
+  const removedFromKev = kev ? undefined : kevRemoved?.removed.find((r) => r.cve === cve);
   const nvd = vulns?.notable.find((r) => r.id === cve);
   const advisories = vulns?.advisories.filter((a) => a.cve === cve) ?? [];
   const epss = kev?.epss ?? nvd?.epss ?? vulns?.epssTop.find((e) => e.cve === cve)?.epss;
@@ -90,6 +92,7 @@ export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, signals = null, 
       ['Added to KEV', kev.dateAdded] as [string, React.ReactNode],
       ['Federal due date', kev.dueDate ?? '—'] as [string, React.ReactNode],
     ] : []),
+    ...(removedFromKev ? [['KEV', `Removed from KEV on ${removedFromKev.removedOn}`] as [string, React.ReactNode]] : []),
     ...(cwes.length ? [['Weakness', <span>{cwes.map((c) => (
       <span key={c} className="block"><CweChip cwe={c} name={vulns?.cweNames?.[c]} />{vulns?.cweNames?.[c] && <span className="text-theme-text-muted"> {vulns.cweNames[c]}</span>}</span>
     ))}</span>] as [string, React.ReactNode]] : []),
