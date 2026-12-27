@@ -554,3 +554,20 @@ export interface ThreatData {
   zeroDays7d: number;
   recentZeroDays: { cve: string; platform: ZeroDayPlatform; date: string }[];
 }
+
+/** A CVE CISA took out of the KEV catalog, as recorded by the snapshot job */
+export interface KevRemovedEntry {
+  cve: string;
+  vendor: string;
+  product: string;
+  name: string;
+  dateAdded: string; // YYYY-MM-DD it was added to KEV
+  removedOn: string; // YYYY-MM-DD (UTC) of the run that found it gone
+}
+
+/** data/kev-removed.json: KEV removals of the last 90 days, newest first */
+export interface KevRemovedData {
+  version: 1;
+  generatedAt: string;
+  removed: KevRemovedEntry[];
+}

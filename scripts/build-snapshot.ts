@@ -43,6 +43,10 @@ const { readPrevious, decodePreviousSnapshot, decodePreviousIntel, decodePreviou
 const { npmHighImpact, npmTopDependents, npmTopDownloads } = await import('npm-high-impact');
 const { loadPlatforms } = await import('./sources/platforms');
 const { runCveSignals } = await import('./sources/cveSignals');
+const { diffKevRemovals, mergeKevRemoved, parseKevRemoved } = await import('../src/services/intelligence/kevRemoved');
+const { zeroDayLedger } = await import('../src/services/intelligence/zeroDays');
+const { threatLevel } = await import('../src/services/intelligence/threatLevel');
+const { parsePlatformData } = await import('../src/services/platforms');
 const { missingFeeds, missingFeedsWarning } = await import('../src/services/snapshotCoverage');
 type Feed = import('../src/types').Feed;
 type FeedHealth = import('../src/types').FeedHealth;
@@ -58,6 +62,11 @@ type DataSourceStatus = import('../src/types').DataSourceStatus;
 type NvdCache = import('../src/services/intelligence/vulns').NvdCache;
 type RansomwareIntel = import('../src/types').RansomwareIntel;
 type GroupIntel = import('../src/types').GroupIntel;
+type ThreatData = import('../src/types').ThreatData;
+type KevRemovedData = import('../src/types').KevRemovedData;
+type KevRemovedEntry = import('../src/types').KevRemovedEntry;
+type AppleRelease = import('../src/types/signals').AppleRelease;
+type PreviousRead<T> = import('../src/services/snapshotCarryOver').PreviousRead<T>;
 type PublicAttack = import('../src/types').PublicAttack;
 type ExploitInfo = import('../src/types').ExploitInfo;
 type MsrcData = import('../src/types').MsrcData;
@@ -150,11 +159,11 @@ async function snapshotFeed(feed: Feed): Promise<{ articles: Article[]; health: 
 }
 
 /**
- * The CISA KEV catalog. When it can't be read, the published vulns.json's list is used; with neither, `write` is
- * false and vulns.json isn't written (an empty list would show every CVE as not exploited), so the workflow keeps
- * the published one.
+ * The CISA KEV catalog. When it can't be read, the published vulns.json's list (`previousKev`, read every run for
+ * the removal check) is used; with neither, `write` is false and vulns.json isn't written (an empty list would show
+ * every CVE as not exploited), so the workflow keeps the published one.
  */
-async function loadKev(): Promise<{ entries: KevEntry[]; write: boolean }> {
+async function loadKev(previousKev: Promise<PreviousRead<KevEntry[]>>): Promise<{ entries: KevEntry[]; source: 'fresh' | 'previous' | 'none'; write: boolean }> {
   const label = 'CISA KEV catalog';
   let error: string;
   try {
@@ -167,7 +176,7 @@ async function loadKev(): Promise<{ entries: KevEntry[]; write: boolean }> {
   } catch (err) {
     error = errorText(err);
   }
-  const previous = await readPrevious(url => getJson(url, 60000), PREVIOUS_BASE && `${PREVIOUS_BASE}vulns.json`, decodePreviousKev);
+  const previous = await previousKev;
   const pick = pickKev(null, previous);
   report(pick.source === 'previous'
     ? { id: 'kev', label, status: 'cached', count: pick.entries.length, detail: `${error}; kept the published list` }
@@ -848,7 +857,11 @@ const previousShardsPromise = PREVIOUS_BASE
   : Promise.resolve({ shards: new Map<string, Record<string, string>>(), failed: [] });
 const dailyPromise = Promise.all([rlPromise, previousActorsPromise])
   .then(([rl, previousActors]) => loadDailySources(previousIntel, rl.updates, !previousActors?.actors.length));
-const kevLoad = await loadKev();
+// The published vulns.json's KEV list: the fallback when CISA can't be read, and what this run's catalog is diffed
+// against to find KEV removals
+const previousKevPromise = readPrevious(url => getJson(url, 60000), PREVIOUS_BASE && `${PREVIOUS_BASE}vulns.json`, decodePreviousKev);
+const previousKevRemovedPromise = readPrevious(url => getJson(url, 60000), PREVIOUS_BASE && `${PREVIOUS_BASE}kev-removed.json`, parseKevRemoved);
+const kevLoad = await loadKev(previousKevPromise);
 const kevEntries = kevLoad.entries;
 const vulnSourcesPromise = Promise.all([loadNvdData(new Set(kevEntries.map(k => k.cve))), loadAdvisories(), loadEpssTop()]);
 const npmPromise = fetchAdvisories('npm');
@@ -1123,6 +1136,66 @@ const generatedAt = new Date().toISOString();
 // Exploited flags besides CISA KEV (EUVD, VulnCheck KEV, Microsoft, Chrome), Exploit-DB IDs and cvemon trending: the CVE views
 const cveSignals = await runCveSignals({ previousUrl: PREVIOUS_BASE && `${PREVIOUS_BASE}cve-signals.json`, cachedText: readCachedFile(process.env.PREVIOUS_CVE_SIGNALS_FILE), msrc: await msrcPromise, articles, kevCves: kevEntries.map(k => k.cve), report, vulncheckKey: process.env.VULNCHECK_API_KEY });
 if (cveSignals.json) writeFileSync(resolve(root, 'public/data/cve-signals.json'), cveSignals.json);
+
+// KEV removals: CVEs in the published catalog that this run's fresh CISA catalog no longer has, kept 90 days in
+// data/kev-removed.json. Built on the newer of the published copy and the Action cache's; with neither readable (and
+// not a 404) the file isn't written, so the workflow restores it rather than dropping the recorded removals
+const kevRemovedLabel = 'KEV removals';
+const previousKevRemoved = await previousKevRemovedPromise;
+let cachedKevRemoved: KevRemovedData | null;
+try {
+  const text = readCachedFile(process.env.PREVIOUS_KEV_REMOVED_FILE);
+  cachedKevRemoved = text === null ? null : parseKevRemoved(JSON.parse(text));
+} catch {
+  cachedKevRemoved = null; // a broken cache counts as none
+}
+const kevRemovedBase = pickPreviousTrends(cachedKevRemoved, previousKevRemoved);
+let kevRemoved: KevRemovedData | null = null;
+let kevRemovedNew = 0;
+if (!kevRemovedBase.write) {
+  report({ id: 'kev-removed', label: kevRemovedLabel, status: 'failed', detail: `previous file unreadable (${previousKevRemoved.error}), not written` });
+} else {
+  let removed: KevRemovedEntry[] = [];
+  if (kevLoad.source === 'fresh') {
+    const previousKev = await previousKevPromise;
+    if (previousKev.data) {
+      const diff = diffKevRemovals(previousKev.data, kevEntries, generatedAt.slice(0, 10));
+      if (diff.suspect) {
+        report({ id: 'kev-removed', label: kevRemovedLabel, status: 'cached', detail: `catalog of ${kevEntries.length} vs ${previousKev.data.length} published looks truncated; no removals recorded` });
+      }
+      removed = diff.removed;
+    } else if (previousKev.error) {
+      report({ id: 'kev-removed', label: kevRemovedLabel, status: 'cached', detail: `published KEV list unreadable (${previousKev.error}); removals not checked this run` });
+    }
+  }
+  kevRemovedNew = removed.length;
+  kevRemoved = mergeKevRemoved(kevRemovedBase.base, removed, new Set(kevEntries.map(k => k.cve)), Date.parse(generatedAt));
+  writeFileSync(resolve(root, 'public/data/kev-removed.json'), JSON.stringify(kevRemoved));
+}
+
+// The threat level: KEV additions and zero-days (each CVE once, dated by its earliest evidence) in the last 7 days,
+// from this run's KEV list, CVE signals and Apple releases. Not written without a KEV list
+let threat: ThreatData | null = null;
+if (kevLoad.source !== 'none') {
+  // platforms.json as this run wrote it (fresh or carried over); none when it wasn't written
+  const apple: AppleRelease[] = platforms.json ? parsePlatformData(JSON.parse(platforms.json))?.apple ?? [] : [];
+  const ledger = zeroDayLedger({ kev: kevEntries, signals: cveSignals.signals, apple });
+  const firstSeen = new Map<string, string>();
+  for (const e of ledger.entries) {
+    const seen = firstSeen.get(e.cve);
+    if (!seen || e.date < seen) firstSeen.set(e.cve, e.date);
+  }
+  const now = Date.parse(generatedAt);
+  const level = threatLevel({ kevDates: kevEntries.map(k => k.dateAdded), zeroDayDates: [...firstSeen.values()], now });
+  const recentFrom = new Date(now - 30 * DAY_MS).toISOString().slice(0, 10);
+  threat = {
+    version: 1,
+    generatedAt,
+    ...level,
+    recentZeroDays: ledger.entries.filter(e => e.date >= recentFrom).map(({ cve, platform, date }) => ({ cve, platform, date })),
+  };
+  writeFileSync(resolve(root, 'public/data/threat.json'), JSON.stringify(threat));
+}
 // Article text goes to per-day content shards: the previous run's shards with this run's text on top, days
 // older than MAX_AGE_DAYS dropped. The directory is rewritten whole. If a previous shard couldn't be read the
 // directory is left empty, and the deploy workflow keeps the published shards. The snapshot keeps the list
@@ -1257,5 +1330,11 @@ console.log(platforms.summary);
 console.log(cveSignals.signals
   ? `CVE signals: ${Object.keys(cveSignals.signals.exploited).length} CVEs flagged exploited besides KEV, ${Object.keys(cveSignals.signals.exploitDb).length} with Exploit-DB IDs, ${cveSignals.signals.trending.length} trending, ${(cveSignals.json!.length / 1024).toFixed(0)} KB, ${gzKb(cveSignals.json!).toFixed(0)} KB gzipped`
   : 'CVE signals: not written (the previous file couldn\'t be read)');
+console.log(kevRemoved
+  ? `KEV removals: ${kevRemovedNew} new this run, ${kevRemoved.removed.length} in the last 90 days`
+  : 'KEV removals: not written (the previous file couldn\'t be read)');
+console.log(threat
+  ? `Threat level: ${threat.level} (${threat.kev7d} KEV additions, ${threat.zeroDays7d} zero-days in 7 days, ${threat.recentZeroDays.length} zero-day entries in 30 days)`
+  : 'Threat level: not written (no KEV list)');
 console.log(`Sources: ${sources.map(x => `${x.id}=${x.status}`).join(' ')}`);
 for (const r of results.filter(r => r.health.status !== 'healthy')) console.log(`  ✗ ${r.health.feedId}: ${r.health.status} ${r.health.errorMessage ?? ''}`);

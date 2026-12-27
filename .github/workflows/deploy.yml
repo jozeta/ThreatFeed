@@ -46,6 +46,11 @@ jobs:
           path: .cache/cve-signals.json
           key: cve-signals-${{ github.run_id }}
           restore-keys: cve-signals-
+      - uses: actions/cache/restore@v6
+        with:
+          path: .cache/kev-removed.json
+          key: kev-removed-${{ github.run_id }}
+          restore-keys: kev-removed-
       # A second copy of the published RSS feeds and their ledger, for runs that can't read the published ones
       - uses: actions/cache/restore@v6
         with:
@@ -87,6 +92,9 @@ jobs:
           # The exploited flags from Microsoft and Chrome accumulate in cve-signals.json (their sources cover only the
           # last months); its cached copy, used when the published one can't be read or is older
           PREVIOUS_CVE_SIGNALS_FILE: .cache/cve-signals.json
+          # The CVEs CISA took out of KEV in the last 90 days accumulate in kev-removed.json; its cached copy, used
+          # when the published one can't be read or is older
+          PREVIOUS_KEV_REMOVED_FILE: .cache/kev-removed.json
           # Optional (repo secret): a free NVD API key allows 10x the request rate. Empty is fine.
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
           # Raises the GitHub Advisory Database API limit from 60 to 1000+ requests an hour (read-only use)
@@ -156,6 +164,27 @@ jobs:
           if [ "$code" = 404 ]; then echo "No cve-signals.json published yet"; exit 0; fi
           echo "::error::cve-signals.json is missing and the published copy couldn't be fetched (HTTP $code); not deploying, so the exploited flags aren't lost"
           exit 1
+      # kev-removed.json accumulates the CVEs CISA took out of KEV (90 days) and exists only in the published site and
+      # the cache. If the snapshot didn't write it, put the published (or cached) copy back; if neither is there and the
+      # site isn't simply without one yet (404), stop before deploying, or the next run would start over without them.
+      - name: Keep the KEV removals
+        run: |
+          f=public/data/kev-removed.json
+          valid() { [ -s "$1" ] && node -e "const d=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));if(!d||typeof d.generatedAt!=='string'||!Array.isArray(d.removed))process.exit(1)" "$1" 2>/dev/null; }
+          if valid "$f"; then exit 0; fi
+          mkdir -p public/data
+          code=000
+          for i in 1 2 3; do
+            code=$(curl -sS -L -o "$f.tmp" -w '%{http_code}' --max-time 60 https://jozeta.github.io/ThreatFeed/data/kev-removed.json) || true
+            if [ "$code" = 200 ] && valid "$f.tmp"; then mv "$f.tmp" "$f"; echo "Restored the published kev-removed.json"; exit 0; fi
+            [ "$code" = 404 ] && break
+            sleep 15
+          done
+          rm -f "$f.tmp" "$f"
+          if valid .cache/kev-removed.json; then cp .cache/kev-removed.json "$f"; echo "Restored kev-removed.json from the Action cache"; exit 0; fi
+          if [ "$code" = 404 ]; then echo "No kev-removed.json published yet"; exit 0; fi
+          echo "::error::kev-removed.json is missing and the published copy couldn't be fetched (HTTP $code); not deploying, so the recorded removals aren't lost"
+          exit 1
       # If a failed snapshot left snapshot.json, ransomware.json, vulns.json, nvd-cache.json, msrc.json, actors.json, entities.json, the npm and other
       # ecosystems' advisory files, npm-malware.json or popular-packages.json missing or empty, deploy the published copies rather than a site without
       # them. The snapshot also leaves snapshot.json and ransomware.json unwritten on purpose when it couldn't read their published copies (their
@@ -165,7 +194,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p public/data
-          for name in snapshot ransomware vulns nvd-cache msrc actors entities npm-advisories npm-malware advisories-pypi advisories-maven advisories-go advisories-nuget advisories-cargo popular-packages platforms; do
+          for name in snapshot ransomware vulns nvd-cache msrc actors entities npm-advisories npm-malware advisories-pypi advisories-maven advisories-go advisories-nuget advisories-cargo popular-packages platforms threat; do
             f=public/data/$name.json
             [ -s "$f" ] && continue
             if curl -sS -fL --retry 3 --retry-delay 15 --max-time 120 -o "$f.tmp" "https://jozeta.github.io/ThreatFeed/data/$name.json" && [ -s "$f.tmp" ]; then
@@ -256,6 +285,14 @@ jobs:
         with:
           path: .cache/cve-signals.json
           key: cve-signals-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Copy the KEV removals for the cache
+        if: hashFiles('public/data/kev-removed.json') != ''
+        run: mkdir -p .cache && cp public/data/kev-removed.json .cache/kev-removed.json
+      - uses: actions/cache/save@v6
+        if: hashFiles('public/data/kev-removed.json') != ''
+        with:
+          path: .cache/kev-removed.json
+          key: kev-removed-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Copy the RSS feeds for the cache
         if: hashFiles('public/data/feeds/seen.json') != ''
         run: mkdir -p .cache/feeds && cp public/data/feeds/seen.json public/data/feeds/*.xml .cache/feeds/
