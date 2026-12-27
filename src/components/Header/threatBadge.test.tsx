@@ -42,6 +42,7 @@ afterEach(() => {
   cleanup?.();
   cleanup = undefined;
   loaded = null;
+  vi.useRealTimers();
 });
 
 describe('ThreatBadge', () => {
@@ -60,6 +61,7 @@ describe('ThreatBadge', () => {
   });
 
   it('opens a popover with the numbers, rules, time and links, and moves focus into it', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 27, 18, 0) });
     const host = badge({ threat: orange });
     open(host);
     const pop = dialog(host)!;
@@ -78,6 +80,18 @@ describe('ThreatBadge', () => {
     expect(pop.textContent).toContain('As of 13:05');
     expect(pop.querySelector('a[href="#/vulns/kev"]')?.textContent).toBe('KEV list');
     expect(pop.querySelector('a[href="#/vulns/epss"]')?.textContent).toBe('Zero-day ledger');
+  });
+
+  it('dates the "as of" line when the data is not from today', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 28, 0, 30) });
+    const host = badge({ threat: orange });
+    open(host);
+    expect(dialog(host)!.textContent).toContain('As of 27 Dec 13:05');
+  });
+
+  it('keeps "THREAT · " on the same line as the level on wider bars', () => {
+    const host = badge({ threat: orange });
+    expect(button(host).querySelector('.sr-only')!.classList.contains('sm:whitespace-nowrap')).toBe(true);
   });
 
   it('closes on Escape and returns focus to the button', () => {

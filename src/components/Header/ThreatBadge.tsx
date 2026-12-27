@@ -67,7 +67,11 @@ export function ThreatBadge({ threat, collapsed = false }: ThreatBadgeProps) {
   if (!threat) return null;
 
   const recent = threat.recentZeroDays.slice(0, RECENT_SHOWN);
-  const asOf = new Date(threat.generatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const generated = new Date(threat.generatedAt);
+  const time = generated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const asOf = generated.toDateString() === new Date().toDateString()
+    ? time
+    : `${generated.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${time}`;
 
   return (
     <div
@@ -87,7 +91,7 @@ export function ThreatBadge({ threat, collapsed = false }: ThreatBadgeProps) {
         title="Threat level: the numbers behind it"
         className="tap-44 p-1.5 rounded hover:bg-theme-card hover:text-theme-text transition-colors flex items-center font-semibold"
       >
-        <ThreatLabel level={threat.level} prefixClassName="sr-only sm:not-sr-only" />
+        <ThreatLabel level={threat.level} prefixClassName="sr-only sm:not-sr-only sm:whitespace-nowrap" />
       </button>
 
       {open && (
@@ -120,8 +124,8 @@ export function ThreatBadge({ threat, collapsed = false }: ThreatBadgeProps) {
           </div>
           <p className="text-theme-text-muted">As of {asOf}</p>
           <div className="flex gap-4">
-            <a href={buildHash('vulnerabilities', 'kev')} onClick={close} className="tap-44 underline text-theme-accent">KEV list</a>
-            <a href={buildHash('vulnerabilities', 'epss')} onClick={close} className="tap-44 underline text-theme-accent">Zero-day ledger</a>
+            <a href={buildHash('vulnerabilities', 'kev')} onClick={close} className="tap-44 underline text-accent-readable">KEV list</a>
+            <a href={buildHash('vulnerabilities', 'epss')} onClick={close} className="tap-44 underline text-accent-readable">Zero-day ledger</a>
           </div>
         </div>
       )}

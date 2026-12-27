@@ -98,7 +98,11 @@ export const Header: React.FC<HeaderProps> = ({
 
   useEffect(() => {
     // React skips the re-render when the value is unchanged, so this is cheap on every scroll event
-    const onScroll = () => setCollapsed(window.scrollY > COLLAPSE_AFTER_PX);
+    const onScroll = () => {
+      // A popover up there that holds focus (the threat level) keeps the masthead: collapsing would hide and inert it
+      const held = mastheadRef.current?.querySelector('[role="dialog"]')?.contains(document.activeElement);
+      setCollapsed(!held && window.scrollY > COLLAPSE_AFTER_PX);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -285,14 +289,14 @@ export const Header: React.FC<HeaderProps> = ({
                     })}
                     title={isSaved ? 'Remove from saved searches' : 'Save this search (shown in the Filter panel and in My Feed)'}
                     aria-label={isSaved ? 'Remove saved search' : 'Save search'}
-                    className={isSaved ? 'text-theme-accent' : 'text-theme-text-muted hover:text-theme-text'}
+                    className={`tap-44 ${isSaved ? 'text-theme-accent' : 'text-theme-text-muted hover:text-theme-text'}`}
                   >
                     <Star className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
                   </button>
                   <button
                     onClick={() => updateFilter('searchQuery', '')}
                     aria-label="Clear search"
-                    className="text-theme-text-muted hover:text-theme-text"
+                    className="tap-44 text-theme-text-muted hover:text-theme-text"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>

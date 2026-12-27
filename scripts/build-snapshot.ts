@@ -1184,7 +1184,9 @@ let threat: ThreatData | null = null;
 let threatSkipped = '';
 // platforms.json as this run wrote it (fresh or carried over); none when it wasn't written
 const threatApple: AppleRelease[] = platforms.json ? parsePlatformData(JSON.parse(platforms.json))?.apple ?? [] : [];
+const threatPreviousKev = kevLoad.source === 'fresh' ? (await previousKevPromise).data : null;
 if (kevLoad.source === 'none') threatSkipped = 'no KEV list';
+else if (threatPreviousKev && diffKevRemovals(threatPreviousKev, kevEntries, generatedAt.slice(0, 10)).suspect) threatSkipped = 'KEV catalog looked truncated';
 else if (!cveSignals.signals) threatSkipped = 'no CVE signals';
 else if (!threatApple.length) threatSkipped = 'no Apple releases';
 if (threatSkipped) {
