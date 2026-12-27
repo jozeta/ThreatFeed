@@ -19,4 +19,11 @@ describe('DeepLinkNotice', () => {
     expect(render('javascript:alert(1)')).toBeNull();
     expect(render('')).toBeNull();
   });
+
+  it('sits above the home indicator, and at its usual height where there is none', () => {
+    const html = renderToStaticMarkup(createElement(DeepLinkNotice, { notice: { kind: 'victim', src: '' }, onDismiss: () => {} }));
+    const banner = new DOMParser().parseFromString(html, 'text/html').querySelector('[role="status"]');
+    expect(banner?.classList).toContain('bottom-[max(1rem,env(safe-area-inset-bottom))]');
+    expect(banner?.classList).not.toContain('bottom-4');
+  });
 });

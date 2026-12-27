@@ -14,7 +14,7 @@ export const DeepLinkNotice: React.FC<{ notice: DeepLinkNoticeState; onDismiss: 
   // A crafted link can carry any http(s) URL, so the notice names where it goes
   const host = original ? new URL(original).hostname : '';
   return (
-    <div role="status" className="fixed bottom-4 inset-x-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:max-w-xl z-[80] flex items-start gap-3 p-4 rounded-lg bg-theme-surface border border-theme-border shadow-lg">
+    <div role="status" className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] inset-x-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:max-w-xl z-[80] flex items-start gap-3 p-4 rounded-lg bg-theme-surface border border-theme-border shadow-lg">
       <div className="flex-1 text-sm font-serif text-theme-text">
         <p>{TEXT[notice.kind]}</p>
         {original && (
