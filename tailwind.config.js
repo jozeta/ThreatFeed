@@ -1,3 +1,10 @@
+// A theme colour that takes opacity modifiers (border-theme-border/60). The colours are CSS variables, which
+// Tailwind can't split into channels, so a modifier mixes with transparent; plain classes stay the bare variable.
+const themeColor = (variable) => ({ opacityValue }) =>
+  opacityValue === undefined || String(opacityValue).startsWith('var(')
+    ? `var(${variable})`
+    : `color-mix(in srgb, var(${variable}) calc(${opacityValue} * 100%), transparent)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -14,16 +21,16 @@ export default {
       },
       colors: {
         theme: {
-          bg: 'var(--color-bg)',
-          surface: 'var(--color-surface)',
-          card: 'var(--color-card)',
-          border: 'var(--color-border)',
-          'border-strong': 'var(--color-border-strong)',
-          text: 'var(--color-text)',
-          'text-muted': 'var(--color-text-muted)',
-          accent: 'var(--color-accent)',
-          'accent-hover': 'var(--color-accent-hover)',
-          'accent-subtle': 'var(--color-accent-subtle)',
+          bg: themeColor('--color-bg'),
+          surface: themeColor('--color-surface'),
+          card: themeColor('--color-card'),
+          border: themeColor('--color-border'),
+          'border-strong': themeColor('--color-border-strong'),
+          text: themeColor('--color-text'),
+          'text-muted': themeColor('--color-text-muted'),
+          accent: themeColor('--color-accent'),
+          'accent-hover': themeColor('--color-accent-hover'),
+          'accent-subtle': themeColor('--color-accent-subtle'),
         }
       }
     },
