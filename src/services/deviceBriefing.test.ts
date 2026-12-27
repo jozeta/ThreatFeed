@@ -13,6 +13,7 @@ const platforms: PlatformData = {
     release('26.3', ['CVE-2026-3', 'CVE-2026-4']),
     release('26.2', ['CVE-2026-2'], ['CVE-2026-2']),
     release('26.1', ['CVE-2026-1']),
+    { ...release('26.0', []), os: 'macOS' },
   ],
   android: [{ month: '2026-12', url: 'https://example.com', cves: [{ id: 'CVE-2026-9', spl: '2026-12-05' }] }],
   eol: [],
@@ -35,12 +36,21 @@ describe('deviceBriefingLines', () => {
     expect(line(device('26.3'))).toMatchObject({ tone: 'ok', text: 'Phone · iOS 26.3 — up to date ✓' });
   });
 
-  it('is unknown for a version line that is not in the data', () => {
-    expect(line(device('12.0'))).toMatchObject({ tone: 'unknown', text: 'Phone · iOS 12.0 — version not recognised' });
+  it('calls a version line without releases likely unsupported', () => {
+    expect(line(device('12.0'))).toMatchObject({ tone: 'behind', text: 'Phone · iOS 12.0 — no security updates for this version in 2 years: likely unsupported' });
+  });
+
+  it('is unknown for a version that does not read', () => {
+    expect(line(device('latest'))).toMatchObject({ tone: 'unknown', text: 'Phone · iOS latest — version not recognised' });
+  });
+
+  it('says an update is available when it lists no CVEs', () => {
+    const data = { ...platforms, apple: [release('26.4', []), ...platforms.apple] };
+    expect(line(device('26.3'), [], data)).toMatchObject({ tone: 'behind', text: 'Phone · iOS 26.3 — update available (26.4)' });
   });
 
   it('names macOS and Android, the latter by patch level', () => {
-    expect(line(device('26.0', 'macos', 'Mac')).text).toBe('Mac · macOS 26.0 — version not recognised');
+    expect(line(device('26.0', 'macos', 'Mac')).text).toBe('Mac · macOS 26.0 — up to date ✓');
     expect(line(device('2026-11-05', 'android', 'Droid')).text).toBe('Droid · Android 2026-11-05 — 1 security fix missing (latest 2026-12-05)');
     expect(line(device('2026-11-05', 'android', 'Droid'), ['CVE-2026-9'])).toMatchObject({ tone: 'urgent', text: 'Droid · Android 2026-11-05 — 1 exploited CVE fixed in 2026-12-05: update' });
     expect(line(device('2026-12-05', 'android', 'Droid')).tone).toBe('ok');
