@@ -45,9 +45,9 @@ export const PublicReportsTab: React.FC<{ attacks: PublicAttack[] }> = ({ attack
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={() => setClaimedOnly(!claimedOnly)} className={chipClass(claimedOnly)}>Claimed by a group</button>
         {country && <button onClick={() => setCountry('')} className={chipClass(true)}><CountryCode code={country} /> {countryName(country)} ×</button>}
-        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 py-1.5 text-xs">
+        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 sm:[@media(pointer:fine)]:py-1.5 text-xs">
           <Search className="w-3.5 h-3.5 text-theme-text-muted" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Organisation, group…" className="bg-transparent font-mono text-theme-text focus:outline-none w-40" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Organisation, group…" className="bg-transparent font-mono text-theme-text focus:outline-none w-40 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0" />
         </label>
       </div>
 

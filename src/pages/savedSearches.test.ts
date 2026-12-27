@@ -89,6 +89,14 @@ describe('Saved searches in My Feed', () => {
     unmount();
   });
 
+  it('gives the article actions of a match 44 px touch targets', async () => {
+    settingsOver = { savedSearches: ['ransomware'] };
+    const { host, unmount } = await render(createElement(SavedSearchSection, { onOpenArticle: vi.fn() }));
+    const action = host.querySelector('article button[aria-label="Bookmark article"]')!;
+    expect(action.classList.contains('tap-44')).toBe(true);
+    unmount();
+  });
+
   it('shows each match with its whole title above the source line', async () => {
     settingsOver = { savedSearches: ['ransomware'], mutedKeywords: ['deal'] };
     const { host, unmount } = await render(createElement(SavedSearchSection, { onOpenArticle: vi.fn() }));

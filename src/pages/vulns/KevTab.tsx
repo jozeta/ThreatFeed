@@ -200,18 +200,18 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, kevRemovedFaile
         <button onClick={() => setRansomwareOnly(!ransomwareOnly)} className={chipClass(ransomwareOnly)}>
           <Skull className="w-3 h-3 inline -mt-0.5" /> Ransomware-linked
         </button>
-        <select value={vendor} onChange={(e) => setVendor(e.target.value)} className={selectClass} aria-label="Filter by vendor">
+        <select value={vendor} onChange={(e) => setVendor(e.target.value)} className={`${selectClass} min-h-[44px] sm:[@media(pointer:fine)]:min-h-0`} aria-label="Filter by vendor">
           <option value="">All vendors ({allVendors.length})</option>
           {allVendors.map(([v, n]) => <option key={v} value={v}>{v} ({n})</option>)}
         </select>
-        <label className="flex items-center gap-2 bg-theme-card border border-theme-border rounded px-2 py-1.5 text-xs font-mono text-theme-text-muted" title="Hide vulnerabilities with a CVSS score below this value">
+        <label className="flex items-center gap-2 bg-theme-card border border-theme-border rounded px-2 sm:[@media(pointer:fine)]:py-1.5 text-xs font-mono text-theme-text-muted" title="Hide vulnerabilities with a CVSS score below this value">
           CVSS ≥
-          <input type="range" min={0} max={10} step={0.5} value={minCvss} onChange={(e) => setMinCvss(Number(e.target.value))} className="w-24 accent-theme-accent" aria-label="Minimum CVSS score" />
+          <input type="range" min={0} max={10} step={0.5} value={minCvss} onChange={(e) => setMinCvss(Number(e.target.value))} className="w-24 accent-theme-accent min-h-[44px] sm:[@media(pointer:fine)]:min-h-0" aria-label="Minimum CVSS score" />
           <span className="w-7 text-theme-text font-bold">{minCvss === 0 ? 'any' : minCvss.toFixed(1)}</span>
         </label>
-        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 py-1.5 text-xs">
+        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 text-xs sm:[@media(pointer:fine)]:py-1.5">
           <Search className="w-3.5 h-3.5 text-theme-text-muted" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="CVE, product…" className="bg-transparent font-mono text-theme-text focus:outline-none w-36" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="CVE, product…" className="bg-transparent font-mono text-theme-text focus:outline-none w-36 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0" />
         </label>
       </div>
 
@@ -321,7 +321,7 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, kevRemovedFaile
             <SectionTitle>Vendors</SectionTitle>
             <BarList rows={vendors.slice(0, 10).map(([v, n]) => ({
               key: v, label: v, value: n, active: vendor === v, onClick: () => toggle(vendor, v, setVendor),
-              action: <VendorButton name={v} label={`${v} vendor page`} className="p-0.5 text-theme-text-muted shrink-0"><Building2 className="w-3 h-3" aria-hidden="true" /></VendorButton>,
+              action: <VendorButton name={v} label={`${v} vendor page`} className="tap-44 p-0.5 text-theme-text-muted shrink-0"><Building2 className="w-3 h-3" aria-hidden="true" /></VendorButton>,
             }))} />
           </div>
           <div>

@@ -1,7 +1,7 @@
 import React from 'react';
 
 export const chipClass = (on: boolean) =>
-  `press px-2.5 py-1.5 rounded border text-xs font-mono transition-colors ${on ? 'bg-theme-accent text-white border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`;
+  `press tap-44 gap-1 px-2.5 py-1.5 rounded border text-xs font-mono transition-colors ${on ? 'bg-theme-accent text-white border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`;
 
 export const selectClass =
   'bg-theme-card border border-theme-border rounded px-2 py-1.5 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent';
@@ -39,7 +39,7 @@ export const BarList: React.FC<{
         return (
           <li key={r.key} className={r.action ? 'flex items-center gap-1' : undefined}>
             {r.onClick ? (
-              <button onClick={r.onClick} className={`w-full flex items-center gap-2 hover:text-theme-accent ${r.active ? 'text-theme-accent font-bold' : 'text-theme-text'}`}>
+              <button onClick={r.onClick} className={`tap-44 !justify-start w-full flex items-center gap-2 hover:text-theme-accent ${r.active ? 'text-theme-accent font-bold' : 'text-theme-text'}`}>
                 {content}
               </button>
             ) : (

@@ -27,7 +27,7 @@ const ENTRANCE_MS = 240;
 
 /** The panel's ✕, closing with the exit animation like Escape and the backdrop do */
 export const PanelCloseButton: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <button onClick={useContext(CloseContext)} className={`p-1 text-theme-text-muted hover:text-theme-text shrink-0 ${className}`} aria-label="Close">
+  <button onClick={useContext(CloseContext)} className={`tap-44 p-1 text-theme-text-muted hover:text-theme-text shrink-0 ${className}`} aria-label="Close">
     <X className="w-5 h-5" />
   </button>
 );
