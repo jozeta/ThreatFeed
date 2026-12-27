@@ -31,11 +31,12 @@ export const ListArticle: React.FC<ListArticleProps> = ({
   return (
     <article
       onClick={onOpen}
-      className={`lift-flat group cursor-pointer flex flex-wrap sm:[@media(pointer:fine)]:flex-nowrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3 px-4 py-3 border-b border-theme-border/60 hover:bg-theme-surface/80 ${
+      className={`lift-flat group cursor-pointer flex flex-wrap sm:[@media(pointer:fine)]:flex-nowrap xl:flex-nowrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3 px-4 py-3 border-b border-theme-border/60 hover:bg-theme-surface/80 ${
         article.read ? 'opacity-80' : 'opacity-100 font-medium'
       }`}
     >
-      <div className="flex items-center gap-3 min-w-0 flex-grow">
+      {/* On phones the headline takes the first line; time and badges go under it */}
+      <div className="flex max-sm:flex-wrap items-center gap-3 max-sm:gap-y-1 min-w-0 flex-grow">
         {/* Read / Freshness Indicator */}
         <span
           className={`w-2 h-2 rounded-full flex-shrink-0 ${
@@ -44,19 +45,19 @@ export const ListArticle: React.FC<ListArticleProps> = ({
         />
 
         {/* Time Stamp */}
-        <time className="font-mono text-xs text-theme-text-muted flex-shrink-0 w-16 text-right">
+        <time className="font-mono text-xs text-theme-text-muted flex-shrink-0 w-16 text-right max-sm:order-2 max-sm:w-auto max-sm:ml-5">
           {formatRelativeTime(article.publishedAt)}
         </time>
 
         {/* Badges */}
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className="flex items-center gap-1.5 flex-shrink-0 max-sm:order-2">
           <SeverityBadge severity={article.severity} score={article.severityScore} />
           <StackBadge article={article} />
           {watchlistMatch.matched && <WatchlistBadge terms={watchlistMatch.matchedTerms} />}
         </div>
 
         {/* Headline */}
-        <div className="min-w-0 flex-grow flex items-center gap-2">
+        <div className="min-w-0 flex-grow flex items-center gap-2 max-sm:order-1 max-sm:basis-[calc(100%-1.25rem)]">
           <h4 className="font-serif text-sm sm:text-base text-theme-text group-hover:text-theme-accent transition-colors truncate">
             {article.title}
           </h4>
@@ -86,8 +87,8 @@ export const ListArticle: React.FC<ListArticleProps> = ({
 
       {/* Actions */}
       {/* Five 44 px buttons would leave a phone or tablet no room for the headline: their own line there */}
-      <div className="flex-shrink-0 flex justify-end w-full sm:[@media(pointer:fine)]:w-auto lg:w-auto">
-        <ArticleActions article={article} compact touch onOpenReader={onOpen} />
+      <div className="flex-shrink-0 flex justify-end w-full sm:[@media(pointer:fine)]:w-auto xl:w-auto">
+        <ArticleActions article={article} compact onOpenReader={onOpen} />
       </div>
     </article>
   );

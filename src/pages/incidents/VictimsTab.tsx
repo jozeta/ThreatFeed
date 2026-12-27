@@ -144,9 +144,9 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
           <option value="">All sectors ({allSectors.length})</option>
           {allSectors.map(([s, n]) => <option key={s} value={s}>{s} ({n})</option>)}
         </select>
-        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 py-1.5 text-xs">
+        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 sm:[@media(pointer:fine)]:py-1.5 text-xs">
           <Search className="w-3.5 h-3.5 text-theme-text-muted" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Victim, domain…" className="bg-transparent font-mono text-theme-text focus:outline-none w-36" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Victim, domain…" className="bg-transparent font-mono text-theme-text focus:outline-none w-36 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0" />
         </label>
       </div>
 

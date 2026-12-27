@@ -7,13 +7,11 @@ interface ArticleActionsProps {
   article: Article;
   onOpenReader?: () => void;
   compact?: boolean;
-  touch?: boolean; // 44 px buttons on phones and touch screens (list rows; cards are too narrow for five)
 }
 
-export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenReader, compact = false, touch = false }) => {
+export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenReader, compact = false }) => {
   const { toggleBookmark, toggleRead } = useFeeds();
   const [copied, setCopied] = useState(false);
-  const tap = touch ? 'tap-44 ' : '';
 
   const handleShare = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -55,13 +53,14 @@ export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenR
   };
 
   return (
-    <div className={`flex items-center gap-1 ${compact ? 'text-xs' : 'text-sm'} text-theme-text-muted`}>
+    // On touch five 44 px buttons may not fit beside the tags: the row wraps, to the right
+    <div className={`flex items-center justify-end gap-1 max-sm:ml-auto max-sm:flex-wrap [@media(pointer:coarse)]:ml-auto [@media(pointer:coarse)]:flex-wrap ${compact ? 'text-xs' : 'text-sm'} text-theme-text-muted`}>
       {/* Read Status Toggle */}
       <button
         onClick={handleToggleRead}
         title={article.read ? 'Mark as unread' : 'Mark as read'}
         aria-label={article.read ? 'Mark as unread' : 'Mark as read'}
-        className={`${tap}p-1.5 rounded hover:bg-theme-card transition-colors ${
+        className={`tap-44 p-1.5 rounded hover:bg-theme-card transition-colors ${
           article.read ? 'text-theme-text-muted hover:text-theme-text' : 'text-theme-accent font-medium'
         }`}
       >
@@ -73,7 +72,7 @@ export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenR
         onClick={handleBookmark}
         title={article.bookmarked ? 'Remove bookmark' : 'Bookmark article'}
         aria-label={article.bookmarked ? 'Remove bookmark' : 'Bookmark article'}
-        className={`${tap}p-1.5 rounded hover:bg-theme-card transition-colors ${
+        className={`tap-44 p-1.5 rounded hover:bg-theme-card transition-colors ${
           article.bookmarked ? 'text-theme-accent fill-current' : 'text-theme-text-muted hover:text-theme-text'
         }`}
       >
@@ -85,7 +84,7 @@ export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenR
         onClick={handleShare}
         title={copied ? 'Link copied!' : 'Share article'}
         aria-label="Share article"
-        className={`${tap}p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors relative`}
+        className={`tap-44 p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors relative`}
       >
         {copied ? (
           <span className="text-[10px] font-mono text-emerald-500 font-bold px-1">COPIED</span>
@@ -99,7 +98,7 @@ export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenR
         onClick={handleExternalOpen}
         title="Open original website"
         aria-label="Open original website"
-        className={`${tap}p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors`}
+        className={`tap-44 p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors`}
       >
         <ExternalLink className="w-3.5 h-3.5" />
       </button>
@@ -113,7 +112,7 @@ export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenR
           }}
           title="Open in Reader view"
           aria-label="Open in Reader view"
-          className={`${tap}p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-accent transition-colors ml-auto flex items-center gap-1 font-mono text-[11px]`}
+          className={`tap-44 p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-accent transition-colors ml-auto flex items-center gap-1 font-mono text-[11px]`}
         >
           <Eye className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">READ</span>

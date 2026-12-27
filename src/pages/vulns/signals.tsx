@@ -129,7 +129,7 @@ export const CveTimelineList: React.FC<{ events: TimelineEvent[]; onOpenArticle:
         ) : <span className="text-theme-text">{e.label}</span>}
         {e.detail && (
           e.articleId
-            ? <button onClick={() => onOpenArticle(e.articleId!)} className="block text-left font-serif text-theme-text-muted hover:text-theme-accent">{e.detail}</button>
+            ? <button onClick={() => onOpenArticle(e.articleId!)} className="tap-44 !justify-start block text-left font-serif text-theme-text-muted hover:text-theme-accent">{e.detail}</button>
             : <span className="block font-serif text-theme-text-muted">{e.detail}</span>
         )}
       </li>

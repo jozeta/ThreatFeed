@@ -204,9 +204,9 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, kevRemovedFaile
           <option value="">All vendors ({allVendors.length})</option>
           {allVendors.map(([v, n]) => <option key={v} value={v}>{v} ({n})</option>)}
         </select>
-        <label className="flex items-center gap-2 bg-theme-card border border-theme-border rounded px-2 py-1.5 text-xs font-mono text-theme-text-muted" title="Hide vulnerabilities with a CVSS score below this value">
+        <label className="flex items-center gap-2 bg-theme-card border border-theme-border rounded px-2 sm:[@media(pointer:fine)]:py-1.5 text-xs font-mono text-theme-text-muted" title="Hide vulnerabilities with a CVSS score below this value">
           CVSS ≥
-          <input type="range" min={0} max={10} step={0.5} value={minCvss} onChange={(e) => setMinCvss(Number(e.target.value))} className="w-24 accent-theme-accent" aria-label="Minimum CVSS score" />
+          <input type="range" min={0} max={10} step={0.5} value={minCvss} onChange={(e) => setMinCvss(Number(e.target.value))} className="w-24 accent-theme-accent min-h-[44px] sm:[@media(pointer:fine)]:min-h-0" aria-label="Minimum CVSS score" />
           <span className="w-7 text-theme-text font-bold">{minCvss === 0 ? 'any' : minCvss.toFixed(1)}</span>
         </label>
         <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 text-xs sm:[@media(pointer:fine)]:py-1.5">

@@ -132,9 +132,9 @@ describe('44 px touch targets in article list rows', () => {
     const actions = ['Mark as read', 'Bookmark article', 'Share article', 'Open original website', 'Open in Reader view']
       .map((label) => host.querySelector(`button[aria-label="${label}"]`)!);
     expectTap(actions);
-    // One line again from lg, and from sm with a mouse (where the buttons stay small)
+    // One line again from xl, and from sm with a mouse (where the buttons stay small)
     const classes = host.querySelector('article')!.className.split(' ');
-    for (const c of ['flex-wrap', 'sm:[@media(pointer:fine)]:flex-nowrap', 'lg:flex-nowrap']) expect(classes).toContain(c);
+    for (const c of ['flex-wrap', 'sm:[@media(pointer:fine)]:flex-nowrap', 'xl:flex-nowrap']) expect(classes).toContain(c);
     expect(classes).not.toContain('sm:flex-nowrap');
   });
 });

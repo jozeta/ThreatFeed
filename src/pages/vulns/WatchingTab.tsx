@@ -74,7 +74,7 @@ export const WatchingTab: React.FC<WatchingTabProps> = ({ watched, vulns, cveInt
       <div className="flex flex-wrap items-center justify-between gap-3">
         <form onSubmit={add} className="flex gap-2">
           <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="CVE-2026-12345" aria-label="CVE to watch"
-            className="bg-theme-card border border-theme-border rounded px-3 py-1.5 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent w-44" />
+            className="bg-theme-card border border-theme-border rounded px-3 py-1.5 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent w-44 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0" />
           <button type="submit" disabled={!isCveId(draft.trim().toUpperCase())} className="px-3 py-1.5 rounded bg-theme-accent text-white font-mono text-xs font-bold disabled:opacity-50 flex items-center gap-1">
             <Plus className="w-3.5 h-3.5" /> Watch
           </button>
@@ -128,7 +128,7 @@ export const WatchingTab: React.FC<WatchingTabProps> = ({ watched, vulns, cveInt
                         : <span className="text-theme-text-muted">no change</span>}
                     </td>
                     <td className="py-2 pr-3 text-right">
-                      <button onClick={() => onUnwatch(cve)} className="p-1 text-theme-text-muted hover:text-rose-500" title={`Stop watching ${cve}`} aria-label={`Stop watching ${cve}`}>
+                      <button onClick={() => onUnwatch(cve)} className="tap-44 p-1 text-theme-text-muted hover:text-rose-500" title={`Stop watching ${cve}`} aria-label={`Stop watching ${cve}`}>
                         <StarOff className="w-3.5 h-3.5" />
                       </button>
                     </td>

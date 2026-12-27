@@ -139,7 +139,7 @@ const SavedMatch: React.FC<{ article: Article; onOpen: () => void }> = ({ articl
         <span className="truncate">{article.sourceName}</span>
       </div>
       <div className="flex-shrink-0 ml-auto">
-        <ArticleActions article={article} compact touch onOpenReader={onOpen} />
+        <ArticleActions article={article} compact onOpenReader={onOpen} />
       </div>
     </div>
   </article>
@@ -228,7 +228,7 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
     { id: 'ransomware', label: 'Ransomware', icon: <Skull className="w-4 h-4" /> },
   ];
   const chipClass = (active: boolean) =>
-    `press px-2.5 py-1 rounded-lg text-xs font-mono transition-all flex-shrink-0 ${
+    `press tap-44 px-2.5 py-1 rounded-lg text-xs font-mono transition-all flex-shrink-0 ${
       active ? 'bg-theme-accent text-white font-bold shadow-sm' : 'bg-theme-surface text-theme-text-muted hover:text-theme-text border border-theme-border'
     }`;
 

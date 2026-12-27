@@ -82,9 +82,9 @@ export const GroupsTab: React.FC<{ victims: LeakSiteVictim[]; intel: RansomwareI
           {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
         <button onClick={() => setActiveOnly(!activeOnly)} className={chipClass(activeOnly)}>Active in the last 30 days</button>
-        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 py-1.5 text-xs">
+        <label className="flex items-center gap-1.5 bg-theme-card border border-theme-border rounded px-2 sm:[@media(pointer:fine)]:py-1.5 text-xs">
           <Search className="w-3.5 h-3.5 text-theme-text-muted" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Group, alias, Storm-…" className="bg-transparent font-mono text-theme-text focus:outline-none w-40" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Group, alias, Storm-…" className="bg-transparent font-mono text-theme-text focus:outline-none w-40 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0" />
         </label>
       </div>
 
