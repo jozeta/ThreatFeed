@@ -427,7 +427,7 @@ export const SettingsPage: React.FC = () => {
             <select
               value={settings.imageBehavior}
               onChange={(e) => updateSettings({ imageBehavior: e.target.value as ImageBehavior })}
-              className="w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
+              className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
             >
               <option value="large">Large Panoramic Imagery</option>
               <option value="normal">Normal (Standard Aspect Ratios)</option>
@@ -443,7 +443,7 @@ export const SettingsPage: React.FC = () => {
             <select
               value={settings.layout}
               onChange={(e) => updateSettings({ layout: e.target.value as LayoutMode })}
-              className="w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
+              className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
             >
               <option value="newspaper">Newspaper (Asymmetric Editorial Hierarchy)</option>
               <option value="list-thumbnails">List + Thumbnails (Modern Feed)</option>
@@ -516,7 +516,7 @@ export const SettingsPage: React.FC = () => {
                 key={p.name}
                 onClick={() => updateSettings({ accentColor: p.color })}
                 title={p.name}
-                className="w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-110 relative border-2"
+                className="tap-44 w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-110 relative border-2"
                 style={{
                   backgroundColor: p.color,
                   borderColor: settings.accentColor.toLowerCase() === p.color.toLowerCase() ? '#ffffff' : 'transparent',
@@ -534,7 +534,7 @@ export const SettingsPage: React.FC = () => {
                 type="color"
                 value={settings.accentColor}
                 onChange={(e) => updateSettings({ accentColor: e.target.value })}
-                className="w-8 h-8 rounded cursor-pointer border border-theme-border bg-transparent"
+                className="w-8 h-8 [@media(pointer:coarse)]:w-11 [@media(pointer:coarse)]:h-11 max-sm:w-11 max-sm:h-11 rounded cursor-pointer border border-theme-border bg-transparent"
                 title="Custom color"
               />
               <span className="font-mono text-xs text-theme-text-muted uppercase">
@@ -579,7 +579,7 @@ export const SettingsPage: React.FC = () => {
             id="tv-interval"
             value={settings.tvIntervalSeconds}
             onChange={(e) => updateSettings({ tvIntervalSeconds: Number(e.target.value) })}
-            className="w-full sm:w-64 bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
+            className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full sm:w-64 bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
           >
             {TV_INTERVAL_STEPS.map((s) => (
               <option key={s} value={s}>{formatTvInterval(s)}</option>
@@ -762,7 +762,7 @@ export const SettingsPage: React.FC = () => {
             <select
               value={settings.autoRefreshMinutes}
               onChange={(e) => updateSettings({ autoRefreshMinutes: Number(e.target.value) as any })}
-              className="w-full sm:w-64 bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
+              className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full sm:w-64 bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
             >
               <option value={0}>Manual Only (No Auto-Refresh)</option>
               <option value={15}>Every 15 Minutes</option>
@@ -782,7 +782,7 @@ export const SettingsPage: React.FC = () => {
             <select
               value={settings.autoRefreshFeedCooldownHours ?? 4}
               onChange={(e) => updateSettings({ autoRefreshFeedCooldownHours: Number(e.target.value) })}
-              className="w-full sm:w-64 bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
+              className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full sm:w-64 bg-theme-card border border-theme-border rounded px-3 py-2 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
             >
               <option value={1}>1h (Default)</option>
               <option value={2}>2h</option>

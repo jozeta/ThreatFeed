@@ -238,7 +238,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
           <button
             onClick={handleOpenAddModal}
-            className="px-3 py-2 rounded bg-theme-accent text-on-accent hover:bg-theme-accent-hover transition-colors flex items-center gap-1.5 font-bold"
+            className="tap-44 px-3 py-2 rounded bg-theme-accent text-on-accent hover:bg-theme-accent-hover transition-colors flex items-center gap-1.5 font-bold"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Custom Feed</span>
@@ -246,7 +246,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
 
           <button
             onClick={handleOpenMonitorModal}
-            className="px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5"
+            className="tap-44 px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5"
             title="Follow a keyword or phrase via Google News"
           >
             <Search className="w-3.5 h-3.5" />
@@ -255,7 +255,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
 
           <button
             onClick={handleExportOPML}
-            className="px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5"
+            className="tap-44 px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5"
             title="Export feeds as standard OPML 2.0"
           >
             <Download className="w-3.5 h-3.5" />
@@ -270,7 +270,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
 
           <button
             onClick={resetFeedsToDefault}
-            className="px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text-muted hover:text-rose-500 hover:border-rose-500 transition-colors flex items-center gap-1.5"
+            className="tap-44 px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text-muted hover:text-rose-500 hover:border-rose-500 transition-colors flex items-center gap-1.5"
             title="Reset subscriptions to default curated security feeds"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -438,7 +438,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                 setIsAddModalOpen(false);
                 setEditingFeed(null);
               }}
-              className="absolute top-4 right-4 text-theme-text-muted hover:text-theme-text"
+              className="tap-44 gap-1 absolute top-4 right-4 text-theme-text-muted hover:text-theme-text"
             >
               <X className="w-5 h-5" />
             </button>
@@ -485,7 +485,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                 <select
                   value={formCategory}
                   onChange={(e) => setFormCategory(e.target.value)}
-                  className="w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent"
+                  className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent"
                 >
                   <option value="Security News">Security News</option>
                   <option value="Vulnerabilities">Vulnerabilities</option>
@@ -518,13 +518,13 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                     setIsAddModalOpen(false);
                     setEditingFeed(null);
                   }}
-                  className="px-4 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:bg-theme-surface"
+                  className="tap-44 gap-1 px-4 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:bg-theme-surface"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded bg-theme-accent text-on-accent font-bold hover:bg-theme-accent-hover"
+                  className="tap-44 gap-1 px-4 py-2 rounded bg-theme-accent text-on-accent font-bold hover:bg-theme-accent-hover"
                 >
                   {editingFeed ? 'Update Feed' : 'Add Feed'}
                 </button>
@@ -544,7 +544,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
           <div className="glass-modal w-full max-w-lg rounded-xl p-6 relative">
             <button
               onClick={() => setIsMonitorModalOpen(false)}
-              className="absolute top-4 right-4 text-theme-text-muted hover:text-theme-text"
+              className="tap-44 gap-1 absolute top-4 right-4 text-theme-text-muted hover:text-theme-text"
             >
               <X className="w-5 h-5" />
             </button>
@@ -578,7 +578,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                 <select
                   value={monitorLocale}
                   onChange={(e) => setMonitorLocale(Number(e.target.value))}
-                  className="w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent"
+                  className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent"
                 >
                   {MONITOR_LOCALES.map((l, i) => (
                     <option key={l.lang} value={i}>{l.label}</option>
@@ -594,13 +594,13 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                 <button
                   type="button"
                   onClick={() => setIsMonitorModalOpen(false)}
-                  className="px-4 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:bg-theme-surface"
+                  className="tap-44 gap-1 px-4 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:bg-theme-surface"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded bg-theme-accent text-on-accent font-bold hover:bg-theme-accent-hover"
+                  className="tap-44 gap-1 px-4 py-2 rounded bg-theme-accent text-on-accent font-bold hover:bg-theme-accent-hover"
                 >
                   Add Monitor
                 </button>

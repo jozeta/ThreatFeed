@@ -59,6 +59,12 @@ describe('44 px touch targets on the KEV tab', () => {
     <KevTab kev={[entry]} kevRemoved={null} hiddenVendorCount={0} news={new Map()} exploits={{}} cweNames={{}} stackKeywords={[]} onOpenCve={() => {}} />
   );
 
+  it('the table box shows a cue while it scrolls sideways', async () => {
+    const box = (await render(tab())).querySelector('table')!.parentElement!;
+    expect(box.classList.contains('overflow-x-auto')).toBe(true);
+    expect(box.classList.contains('scroll-shadow-x')).toBe(true);
+  });
+
   it('CVE ids in the table, the cards and Patch first', async () => {
     const host = await render(tab());
     expectTap(buttons(host.querySelector('tbody')!, entry.cve));

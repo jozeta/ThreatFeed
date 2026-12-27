@@ -172,7 +172,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
                 key={sp.id}
                 onClick={() => setSpan(sp.id, true)}
                 aria-pressed={(sp.id === 'week') === weekly}
-                className={`px-2.5 py-1.5 rounded border transition-colors ${(sp.id === 'week') === weekly ? 'bg-theme-accent text-on-accent border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
+                className={`tap-44 gap-1 px-2.5 py-1.5 rounded border transition-colors ${(sp.id === 'week') === weekly ? 'bg-theme-accent text-on-accent border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
               >
                 {sp.label}
               </button>
@@ -182,24 +182,24 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
             <button
               key={w.hours}
               onClick={() => setWindowHours(w.hours)}
-              className={`px-2.5 py-1.5 rounded border transition-colors ${windowHours === w.hours ? 'bg-theme-accent text-on-accent border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
+              className={`tap-44 gap-1 px-2.5 py-1.5 rounded border transition-colors ${windowHours === w.hours ? 'bg-theme-accent text-on-accent border-theme-accent font-bold' : 'bg-theme-surface border-theme-border text-theme-text-muted hover:text-theme-text'}`}
             >
               {w.label}
             </button>
           ))}
-          <button onClick={handleCopy} className="px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
+          <button onClick={handleCopy} className="tap-44 px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Copied' : 'Copy Markdown'}</span>
           </button>
-          <button onClick={handleDownload} className="px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
+          <button onClick={handleDownload} className="tap-44 px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
             <Download className="w-3.5 h-3.5" />
             <span>Download .md</span>
           </button>
-          <button onClick={handleCopyRich} className="px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
+          <button onClick={handleCopyRich} className="tap-44 px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
             {copiedRich ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <FileText className="w-3.5 h-3.5" />}
             <span>{copiedRich ? 'Copied' : 'Copy rich text'}</span>
           </button>
-          <button onClick={handleDownloadHtml} className="px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
+          <button onClick={handleDownloadHtml} className="tap-44 px-3 py-1.5 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5">
             <Download className="w-3.5 h-3.5" />
             <span>Download .html</span>
           </button>
@@ -376,7 +376,7 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
               <ul className="space-y-1.5 text-xs font-mono">
                 {briefing.trending.map((t) => (
                   <li key={`${t.kind}:${t.name}`}>
-                    <button onClick={() => void openTrending(t)} className="w-full flex items-center gap-2 hover:text-theme-accent transition-colors text-left" title={`${t.name}: click to ${clickHint(t)}`}>
+                    <button onClick={() => void openTrending(t)} className="tap-44 !justify-start w-full flex items-center gap-2 hover:text-theme-accent transition-colors text-left" title={`${t.name}: click to ${clickHint(t)}`}>
                       <span className="flex-1 truncate text-theme-text">{t.name}</span>
                       <span className="text-[10px] uppercase text-theme-text-muted">{t.kind}</span>
                       <Sparkline values={t.daily} className="text-theme-accent" />

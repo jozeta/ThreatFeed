@@ -73,8 +73,8 @@ export const ThumbnailArticle: React.FC<ThumbnailArticleProps> = ({
 
           <div className="flex items-center justify-between gap-1 pt-1 mt-1 w-full max-sm:flex-wrap [@media(pointer:coarse)]:flex-wrap">
             {article.tags[0] ? (
-              <TagChip tag={article.tags[0]} className="font-mono text-[9px] uppercase px-1 rounded bg-theme-card text-theme-text-muted hover:text-theme-accent truncate max-w-[80px]">
-                #{article.tags[0]}
+              <TagChip tag={article.tags[0]} className="font-mono text-[9px] uppercase px-1 rounded bg-theme-card text-theme-text-muted hover:text-theme-accent min-w-0 max-w-[80px]">
+                <span className="block truncate">#{article.tags[0]}</span>
               </TagChip>
             ) : (
               <span className="font-mono text-[9px] uppercase px-1 rounded bg-theme-card text-theme-text-muted truncate max-w-[80px]">#Intel</span>
@@ -109,7 +109,7 @@ export const ThumbnailArticle: React.FC<ThumbnailArticleProps> = ({
       <div className="flex flex-col flex-grow min-w-0 justify-between">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-            <div className="flex flex-wrap items-center gap-1.5 truncate">
+            <div className="flex flex-wrap items-center gap-1.5 truncate [@media(pointer:coarse)]:py-3 [@media(pointer:coarse)]:-mt-3 [@media(pointer:coarse)]:-mb-3">
               <SeverityBadge severity={article.severity} />
               <StackBadge article={article} />
               {watchlistMatch.matched && (
@@ -120,8 +120,8 @@ export const ThumbnailArticle: React.FC<ThumbnailArticleProps> = ({
               </span>
               <span className="text-theme-border font-bold">·</span>
               {article.categories[0] ? (
-                <TagChip tag={article.categories[0]} className="font-mono text-[11px] text-theme-text-muted hover:text-theme-accent truncate">
-                  {article.categories[0]}
+                <TagChip tag={article.categories[0]} className="font-mono text-[11px] text-theme-text-muted hover:text-theme-accent min-w-0">
+                  <span className="block truncate">{article.categories[0]}</span>
                 </TagChip>
               ) : (
                 <span className="font-mono text-[11px] text-theme-text-muted truncate">Security</span>
@@ -149,14 +149,14 @@ export const ThumbnailArticle: React.FC<ThumbnailArticleProps> = ({
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1 border-t border-theme-border/40 max-sm:flex-wrap [@media(pointer:coarse)]:flex-wrap">
-          <div className="flex items-center gap-1 overflow-hidden">
+          <div className="flex items-center gap-1 overflow-hidden [@media(pointer:coarse)]:py-3.5 [@media(pointer:coarse)]:-my-3.5">
             {article.tags.slice(0, 3).map((tag) => (
               <TagChip
                 key={tag}
                 tag={tag}
-                className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-theme-card text-theme-text-muted truncate hover:text-theme-accent"
+                className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-theme-card text-theme-text-muted min-w-0 hover:text-theme-accent"
               >
-                #{tag}
+                <span className="block truncate">#{tag}</span>
               </TagChip>
             ))}
           </div>

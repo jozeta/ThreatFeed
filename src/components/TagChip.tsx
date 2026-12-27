@@ -28,7 +28,7 @@ export const TagChip: React.FC<{ tag: string; className?: string; title?: string
     // A card's own key handling (Enter opens the article) must not see the chip's Enter
     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }}
     title={title ?? (/^[#+]?cve-\d/i.test(tag.trim()) ? `Open ${cleanTag(tag)}` : `Everything tagged ${cleanTag(tag)}`)}
-    className={`tag-chip ${className}`}
+    className={`tag-chip tap-44-hit ${className}`}
   >
     {children ?? tag}
   </button>

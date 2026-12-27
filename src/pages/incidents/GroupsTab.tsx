@@ -115,7 +115,7 @@ export const GroupsTab: React.FC<{ victims: LeakSiteVictim[]; intel: RansomwareI
               <tr key={r.key} className="align-top">
                 <td className="py-2 pr-3 text-theme-text-muted">{r.rank}</td>
                 <td className="py-2 pr-3">
-                  <button onClick={() => onOpenGroup(r.key)} className="text-rose-500 font-bold hover:underline text-left">{groupDisplayName(r.name)}</button>
+                  <button onClick={() => onOpenGroup(r.key)} className="tap-44 !justify-start text-rose-500 font-bold hover:underline text-left">{groupDisplayName(r.name)}</button>
                   {(r.info?.altNames?.length || r.info?.attribution?.length) ? (
                     <span className="block text-[10px] text-theme-text-muted truncate max-w-[14rem]">{[...(r.info?.attribution ?? []), ...(r.info?.altNames ?? [])].slice(0, 3).join(', ')}</span>
                   ) : null}

@@ -203,7 +203,7 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
               <ul className="space-y-1 text-xs font-mono">
                 {newGroups.slice(0, 8).map((g) => (
                   <li key={g.key} className="flex items-center gap-2">
-                    <button onClick={() => setOpenGroup(g.key)} className="text-rose-500 font-bold hover:underline truncate">{groupDisplayName(g.name)}</button>
+                    <button onClick={() => setOpenGroup(g.key)} className="tap-44 !justify-start min-w-0 text-rose-500 font-bold hover:underline"><span className="truncate">{groupDisplayName(g.name)}</span></button>
                     <span className="text-theme-text-muted ml-auto whitespace-nowrap">since {g.firstSeen}</span>
                   </li>
                 ))}
@@ -216,7 +216,7 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
               <ul className="space-y-1 text-xs font-mono">
                 {quietGroups.slice(0, 8).map((g) => (
                   <li key={g.key} className="flex items-center gap-2">
-                    <button onClick={() => setOpenGroup(g.key)} className="text-theme-text hover:underline truncate">{groupDisplayName(g.key)}</button>
+                    <button onClick={() => setOpenGroup(g.key)} className="tap-44 !justify-start min-w-0 text-theme-text hover:underline"><span className="truncate">{groupDisplayName(g.key)}</span></button>
                     <span className="text-theme-text-muted ml-auto whitespace-nowrap">{g.count} earlier, none in 30d</span>
                   </li>
                 ))}
@@ -242,11 +242,11 @@ export const VictimsTab: React.FC<VictimsTabProps> = ({ victims, structured, int
                   className={v.id === targetId ? 'align-top ring-2 ring-inset ring-theme-accent bg-theme-accent/10' : 'align-top'}>
                   <td className="py-2 pr-3 whitespace-nowrap text-theme-text-muted" title={v.attackedAt ? `Attack date: ${v.attackedAt.slice(0, 10)}` : undefined}>{formatRelativeTime(v.discoveredAt)}</td>
                   <td className="py-2 pr-3 whitespace-nowrap">
-                    <button onClick={() => setOpenGroup(v.group)} className="text-rose-500 font-bold hover:underline">{groupDisplayName(v.group)}</button>
+                    <button onClick={() => setOpenGroup(v.group)} className="tap-44 !justify-start text-rose-500 font-bold hover:underline">{groupDisplayName(v.group)}</button>
                   </td>
                   <td className="py-2 pr-3 text-theme-text">
                     {v.url ? (
-                      <a href={v.url} target="_blank" rel="noopener noreferrer" title={v.description} className="hover:text-theme-accent inline-flex items-center gap-1">
+                      <a href={v.url} target="_blank" rel="noopener noreferrer" title={v.description} className="tap-44 !justify-start hover:text-theme-accent inline-flex items-center gap-1">
                         {v.victim} <ExternalLink className="w-3 h-3 opacity-60" />
                       </a>
                     ) : <span title={v.description}>{v.victim}</span>}

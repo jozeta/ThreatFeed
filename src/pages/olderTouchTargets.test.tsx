@@ -104,8 +104,8 @@ describe('44 px touch targets on the remaining small controls', () => {
     for (const s of selects) has(s, ...TOUCH_HEIGHT);
   });
 
-  it('CWE chips', async () => {
-    has((await render(<CweChip cwe="CWE-79" />)).querySelector('button'), 'tap-44');
+  it('CWE chips: a small chip with a 44 px hit area', async () => {
+    has((await render(<CweChip cwe="CWE-79" />)).querySelector('button'), 'tap-44-hit');
   });
 
   it('the CVSS slider', async () => {

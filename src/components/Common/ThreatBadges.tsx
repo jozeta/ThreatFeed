@@ -174,7 +174,7 @@ export const CveChip: React.FC<CveChipProps> = ({ cve, onClick }) => {
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       title={details}
-      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 transition-colors"
+      className="tap-44-hit inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 transition-colors"
     >
       {intel?.kev && <span className="px-1 rounded bg-rose-600 text-white text-[9px] font-black">KEV</span>}
       <span>{cve}</span>
@@ -203,7 +203,7 @@ export const ClusterPill: React.FC<ClusterPillProps> = ({ count, sources, onClic
         onClick?.(e);
       }}
       title={`Also covered by ${others} other ${noun}${sources.length ? `: ${sources.join(', ')}` : ''}`}
-      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono text-theme-text-muted hover:text-theme-text bg-theme-surface hover:bg-theme-card border border-theme-border hover:border-theme-accent transition-colors"
+      className="tap-44-hit inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono text-theme-text-muted hover:text-theme-text bg-theme-surface hover:bg-theme-card border border-theme-border hover:border-theme-accent transition-colors"
     >
       <span className="w-1.5 h-1.5 rounded-full bg-theme-accent"></span>
       <span className="font-semibold text-theme-text">+{others} {noun}</span>

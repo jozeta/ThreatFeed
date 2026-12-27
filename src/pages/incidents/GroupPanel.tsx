@@ -102,7 +102,7 @@ export const GroupPanel: React.FC<GroupPanelProps> = ({ group, victims, profile,
 
       {(intel?.description || profile?.description) && <p className="text-sm font-serif text-theme-text leading-relaxed"><EntityText text={(intel?.description || profile?.description)!} self={{ kind: 'group', id: group }} /></p>}
       {profile?.url && (
-        <a href={profile.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-mono text-theme-accent hover:underline">
+        <a href={profile.url} target="_blank" rel="noopener noreferrer" className="tap-44 !justify-start inline-flex items-center gap-1 text-xs font-mono text-theme-accent hover:underline">
           Group profile on Ransomware.live <ExternalLink className="w-3 h-3" />
         </a>
       )}

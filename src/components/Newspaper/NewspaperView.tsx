@@ -511,7 +511,7 @@ export const NewspaperView: React.FC<NewspaperViewProps> = ({
             ? 'Disable sections to view all articles in strict chronological order'
             : 'Enable editorial section grouping'
         }
-        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded transition-colors text-xs font-mono font-bold ${
+        className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 inline-flex items-center gap-1.5 px-3 py-1 rounded transition-colors text-xs font-mono font-bold ${
           !isSectionsActive
             ? 'bg-theme-accent text-on-accent shadow-sm'
             : 'bg-theme-surface text-theme-text hover:bg-theme-card border border-theme-border hover:border-theme-accent'
@@ -525,7 +525,7 @@ export const NewspaperView: React.FC<NewspaperViewProps> = ({
       <button
         onClick={toggleClustering}
         title="Toggle multi-source story clustering"
-        className={`${inSheet ? 'inline-flex' : 'hidden md:inline-flex'} items-center gap-1 px-2.5 py-1 rounded transition-colors ${
+        className={`${inSheet ? 'inline-flex' : 'hidden md:inline-flex'} items-center gap-1 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-2.5 py-1 rounded transition-colors ${
           modes.clustering
             ? 'bg-theme-surface text-theme-accent border border-theme-accent/40 font-bold'
             : 'text-theme-text-muted hover:text-theme-text hover:bg-theme-surface border border-theme-border'

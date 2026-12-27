@@ -216,22 +216,22 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Control Bar */}
-        <header className="sticky top-0 z-20 bg-theme-surface/95 backdrop-blur-md border-b border-theme-border px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-bold text-theme-accent uppercase tracking-wider flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5" />
-              {article.sourceName}
+        <header className="sticky top-0 z-20 bg-theme-surface/95 backdrop-blur-md border-b border-theme-border px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1 basis-24">
+            <span className="font-mono text-xs font-bold text-theme-accent uppercase tracking-wider flex items-center gap-1.5 min-w-0">
+              <Shield className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{article.sourceName}</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-2 ml-auto">
             {/* Previous / Next buttons */}
             <div className="flex items-center border border-theme-border/70 rounded mr-2">
               <button
                 onClick={onPrev}
                 disabled={!hasPrev}
                 title="Previous article (k or ←)"
-                className="p-1.5 hover:bg-theme-card text-theme-text-muted hover:text-theme-text disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                className="tap-44 p-1.5 hover:bg-theme-card text-theme-text-muted hover:text-theme-text disabled:opacity-30 disabled:pointer-events-none transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -240,7 +240,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                 onClick={onNext}
                 disabled={!hasNext}
                 title="Next article (j or →)"
-                className="p-1.5 hover:bg-theme-card text-theme-text-muted hover:text-theme-text disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                className="tap-44 p-1.5 hover:bg-theme-card text-theme-text-muted hover:text-theme-text disabled:opacity-30 disabled:pointer-events-none transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -250,7 +250,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
             <button
               onClick={() => toggleRead(article.id)}
               title={article.read ? 'Mark as unread (m)' : 'Mark as read (m)'}
-              className={`p-2 rounded hover:bg-theme-card transition-colors ${
+              className={`tap-44 p-2 rounded hover:bg-theme-card transition-colors ${
                 article.read ? 'text-theme-text-muted' : 'text-theme-accent'
               }`}
             >
@@ -262,7 +262,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
               <button
                 onClick={() => toggleBookmark(article.id)}
                 title="Bookmark article (b)"
-                className={`p-2 rounded hover:bg-theme-card transition-colors ${
+                className={`tap-44 p-2 rounded hover:bg-theme-card transition-colors ${
                   article.bookmarked ? 'text-theme-accent fill-current' : 'text-theme-text-muted'
                 }`}
               >
@@ -274,7 +274,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
                   <button
                     onClick={() => setShowFolderMenu(!showFolderMenu)}
                     title="Change Bookmark Folder"
-                    className="ml-1 px-2 py-1 rounded bg-theme-card border border-theme-border hover:border-theme-accent text-[11px] font-mono flex items-center gap-1 text-theme-text transition-colors"
+                    className="tap-44 gap-1 ml-1 px-2 py-1 rounded bg-theme-card border border-theme-border hover:border-theme-accent text-[11px] font-mono flex items-center gap-1 text-theme-text transition-colors"
                   >
                     <Folder className="w-3 h-3 text-theme-accent" />
                     <span className="truncate max-w-[85px]">{article.bookmarkFolder || 'General'}</span>
@@ -351,7 +351,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
             <button
               onClick={handleShare}
               title={copied ? 'Link copied!' : 'Share article'}
-              className="p-2 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors"
+              className="tap-44 p-2 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors"
             >
               {copied ? <span className="font-mono text-[10px] text-emerald-500 font-bold">COPIED</span> : <Share2 className="w-4 h-4" />}
             </button>
@@ -360,7 +360,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
             <button
               onClick={handlePrint}
               title="Print article"
-              className="p-2 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors hidden sm:inline-flex"
+              className="p-2 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors hidden sm:inline-flex [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] justify-center items-center"
             >
               <Printer className="w-4 h-4" />
             </button>
@@ -369,7 +369,7 @@ export const ReaderModal: React.FC<ReaderModalProps> = ({
             <button
               onClick={onClose}
               title="Close reader (Esc)"
-              className="p-2 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors ml-1"
+              className="tap-44 p-2 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors ml-1"
             >
               <X className="w-5 h-5" />
             </button>

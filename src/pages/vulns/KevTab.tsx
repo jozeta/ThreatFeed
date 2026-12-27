@@ -343,7 +343,7 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, kevRemovedFaile
           <p className="text-[10px] font-mono text-theme-text-muted">Click a bar to filter the list; click it again to clear. <Building2 className="w-3 h-3 inline -mt-0.5" /> opens the vendor page.</p>
         </aside>
 
-        <div className="lg:col-span-3 overflow-x-auto">
+        <div className="lg:col-span-3 overflow-x-auto scroll-shadow-x">
           {/* Phones get cards; the table needs more width than a phone has */}
           <ul className="md:hidden divide-y divide-theme-border/60 text-xs">
             {inRange.slice(0, visibleCount).map((k) => (
@@ -369,7 +369,7 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, kevRemovedFaile
               </li>
             ))}
           </ul>
-          <table className="hidden md:table w-full text-xs font-mono">
+          <table className="hidden md:table w-full text-xs font-mono md:max-lg:[&_td]:pr-1.5 md:max-lg:[&_th]:pr-1.5">
             <thead>
               <tr className="text-left text-theme-text-muted uppercase tracking-wider border-b border-theme-border">
                 <th className="py-2 pr-3 font-semibold">Added</th>

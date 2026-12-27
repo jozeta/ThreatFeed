@@ -31,7 +31,7 @@ export const ListArticle: React.FC<ListArticleProps> = ({
   return (
     <article
       onClick={onOpen}
-      className={`lift-flat group cursor-pointer flex flex-wrap sm:[@media(pointer:fine)]:flex-nowrap xl:flex-nowrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3 px-4 py-3 border-b border-theme-border/60 hover:bg-theme-surface/80 ${
+      className={`list-row lift-flat group cursor-pointer flex flex-wrap sm:[@media(pointer:fine)]:flex-nowrap xl:flex-nowrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3 px-4 py-3 border-b border-theme-border/60 hover:bg-theme-surface/80 ${
         article.read ? 'opacity-80' : 'opacity-100 font-medium'
       }`}
     >
@@ -80,7 +80,7 @@ export const ListArticle: React.FC<ListArticleProps> = ({
           <span className="text-theme-accent truncate">{article.sourceName}</span>
           <span className="text-theme-border">·</span>
           {article.categories[0]
-            ? <TagChip tag={article.categories[0]} className="truncate hover:text-theme-accent">{article.categories[0]}</TagChip>
+            ? <TagChip tag={article.categories[0]} className="min-w-0 hover:text-theme-accent"><span className="block truncate">{article.categories[0]}</span></TagChip>
             : <span className="truncate">Security</span>}
         </div>
       </div>

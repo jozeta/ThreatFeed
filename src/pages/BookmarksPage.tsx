@@ -145,7 +145,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
         {savedArticles.length > 0 && (
           <button
             onClick={handleExportBookmarks}
-            className="px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors font-mono text-xs flex items-center gap-1.5 self-start md:self-auto"
+            className="tap-44 px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors font-mono text-xs flex items-center gap-1.5 self-start md:self-auto"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Bookmarks JSON</span>
@@ -157,7 +157,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
       <div className="mt-6 flex flex-wrap items-center gap-2 pb-2">
         <button
           onClick={() => setSelectedFolder('all')}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all flex-shrink-0 ${
+          className={`tap-44 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all flex-shrink-0 ${
             selectedFolder === 'all'
               ? 'bg-theme-accent text-on-accent shadow-sm font-bold'
               : 'bg-theme-surface text-theme-text-muted hover:text-theme-text border border-theme-border'
@@ -176,7 +176,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
             <div key={folder} className="inline-flex items-center flex-shrink-0">
               <button
                 onClick={() => setSelectedFolder(folder)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all ${
+                className={`tap-44 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all ${
                   isSelected
                     ? 'bg-theme-accent text-on-accent shadow-sm font-bold'
                     : 'bg-theme-surface text-theme-text-muted hover:text-theme-text border border-theme-border'
@@ -191,7 +191,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
               {isSelected && folder.toLowerCase() !== 'general' && (
                 <button
                   onClick={() => handleDeleteFolder(folder)}
-                  className="ml-1 p-1 text-theme-text-muted hover:text-rose-500 rounded transition-colors"
+                  className="tap-44 gap-1 ml-1 p-1 text-theme-text-muted hover:text-rose-500 rounded transition-colors"
                   title={`Delete folder "${folder}"`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -214,7 +214,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
             />
             <button
               type="submit"
-              className="p-1.5 rounded bg-theme-accent text-on-accent hover:opacity-90"
+              className="tap-44 gap-1 p-1.5 rounded bg-theme-accent text-on-accent hover:opacity-90"
               title="Save Folder"
             >
               <Check className="w-3.5 h-3.5" />
@@ -222,7 +222,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
             <button
               type="button"
               onClick={() => setIsCreatingFolder(false)}
-              className="p-1.5 rounded text-theme-text-muted hover:text-theme-text"
+              className="tap-44 gap-1 p-1.5 rounded text-theme-text-muted hover:text-theme-text"
               title="Cancel"
             >
               <X className="w-3.5 h-3.5" />
@@ -231,7 +231,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
         ) : (
           <button
             onClick={() => setIsCreatingFolder(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-mono text-theme-text-muted hover:text-theme-text border border-dashed border-theme-border hover:border-theme-accent transition-colors flex-shrink-0"
+            className="tap-44 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-mono text-theme-text-muted hover:text-theme-text border border-dashed border-theme-border hover:border-theme-accent transition-colors flex-shrink-0"
             title="Create new folder"
           >
             <FolderPlus className="w-3.5 h-3.5" />
@@ -282,7 +282,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
                   <button
                     key={tag}
                     onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
-                    className={`font-mono text-xs px-2 py-1 rounded transition-colors ${
+                    className={`tap-44 gap-1 font-mono text-xs px-2 py-1 rounded transition-colors ${
                       selectedTag === tag
                         ? 'bg-theme-accent text-on-accent font-bold'
                         : 'bg-theme-surface text-theme-text-muted border border-theme-border hover:text-theme-text'
@@ -334,7 +334,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
                         <select
                           value={currentFolder}
                           onChange={(e) => setBookmarkFolder(article.id, e.target.value)}
-                          className="bg-theme-card border border-theme-border rounded px-2 py-1 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
+                          className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 bg-theme-card border border-theme-border rounded px-2 py-1 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent"
                         >
                           {folders.map((f) => (
                             <option key={f} value={f}>
@@ -351,7 +351,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
                             setEditingNoteArticleId(article.id);
                             setTempNoteText(article.bookmarkNotes || '');
                           }}
-                          className="inline-flex items-center gap-1 text-theme-text-muted hover:text-theme-accent transition-colors"
+                          className="tap-44 inline-flex items-center gap-1 text-theme-text-muted hover:text-theme-accent transition-colors"
                         >
                           <Edit3 className="w-3 h-3" />
                           <span>{article.bookmarkNotes ? 'Edit Note' : '+ Add Note'}</span>
@@ -373,14 +373,14 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({ onOpenArticle }) =
                           <button
                             type="button"
                             onClick={() => setEditingNoteArticleId(null)}
-                            className="px-2.5 py-1 rounded hover:bg-theme-surface text-theme-text-muted"
+                            className="tap-44 gap-1 px-2.5 py-1 rounded hover:bg-theme-surface text-theme-text-muted"
                           >
                             Cancel
                           </button>
                           <button
                             type="button"
                             onClick={() => handleSaveNote(article.id)}
-                            className="px-3 py-1 rounded bg-theme-accent text-on-accent font-semibold flex items-center gap-1"
+                            className="tap-44 px-3 py-1 rounded bg-theme-accent text-on-accent font-semibold flex items-center gap-1"
                           >
                             <Check className="w-3 h-3" />
                             <span>Save Note</span>

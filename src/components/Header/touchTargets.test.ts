@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
 
+const filters = vi.hoisted(() => ({ searchQuery: '' }));
 vi.mock('../../context/FeedContext', () => ({
   useFeeds: () => ({
     articles: [],
@@ -20,7 +21,7 @@ vi.mock('../../context/FeedContext', () => ({
   }),
 }));
 vi.mock('../../context/FilterContext', () => ({
-  useFilter: () => ({ filters: {}, updateFilter: vi.fn(), resetFilters: vi.fn(), hasActiveFilters: false }),
+  useFilter: () => ({ filters, updateFilter: vi.fn(), resetFilters: vi.fn(), hasActiveFilters: false }),
 }));
 vi.mock('../../context/SettingsContext', async (importActual) => {
   const actual = await importActual<typeof import('../../context/SettingsContext')>();
@@ -62,12 +63,20 @@ describe('44 px touch targets', () => {
     unmount();
   });
 
-  it('the search box leaves room for its 44 px save and clear buttons', () => {
+  it.each([
+    ['ransomware', true],
+    ['', false],
+  ])('the search box leaves room for its 44 px save and clear buttons only when they show (query "%s")', (query, padded) => {
+    filters.searchQuery = query;
     const { host, unmount } = mount(createElement(Header, {
       onOpenSettings: () => {}, onOpenShortcuts: () => {}, onToggleFilterDrawer: () => {},
       isFilterOpen: false, activeTab: 'newspaper', onSelectTab: () => {},
     }));
-    expect(host.querySelector('#global-search-input')?.classList.contains('search-input-pad')).toBe(true);
+    const input = host.querySelector('#global-search-input')!;
+    expect(input.classList.contains('search-input-pad')).toBe(padded);
+    expect(input.classList.contains('pr-3')).toBe(!padded);
+    expect(input.classList.contains('min-h-[44px]')).toBe(true);
+    filters.searchQuery = '';
     unmount();
   });
 

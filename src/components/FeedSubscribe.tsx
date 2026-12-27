@@ -53,7 +53,7 @@ export const FeedSubscribe: React.FC = () => {
               aria-label={`Copy ${label} feed URL`}
               className="shrink-0 self-start sm:self-center px-3 py-2 rounded bg-theme-card border border-theme-border text-theme-text hover:border-theme-accent transition-colors flex items-center gap-1.5 font-mono text-xs"
             >
-              {copied === name ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied === name ? <Check className="w-3.5 h-3.5" /> : <Copy className="tap-44 w-3.5 h-3.5" />}
               {copied === name ? 'Copied' : 'Copy'}
             </button>
           </li>

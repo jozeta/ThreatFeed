@@ -4,8 +4,8 @@ import {
   FormCondition, FormGroup, SEVERITIES, conditionIssue, defaultText, fieldDef, fieldsFor, isFormGroup, newCondition, nextKey,
 } from '../../services/intelligence/ruleForm';
 
-const inputClass = 'bg-theme-bg border border-theme-border rounded px-2 py-1 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent';
-const smallButton = 'px-2 py-1 rounded border border-theme-border bg-theme-card text-xs font-mono text-theme-text-muted hover:text-theme-text transition-colors';
+const inputClass = 'min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 bg-theme-bg border border-theme-border rounded px-2 py-1 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent';
+const smallButton = 'tap-44 px-2 py-1 rounded border border-theme-border bg-theme-card text-xs font-mono text-theme-text-muted hover:text-theme-text transition-colors';
 
 interface ConditionRowProps {
   kind: AlertRuleKind;

@@ -74,7 +74,7 @@
   margin-bottom: 1.5rem !important;
   gap: 1rem !important;
 }
-.spacing-mode-compact article:not(.tv-tile) {
+.spacing-mode-compact article:not(.tv-tile, .list-row) {
   padding-bottom: 0.75rem !important;
   margin-bottom: 0.75rem !important;
 }
@@ -83,7 +83,7 @@
   margin-bottom: 2.75rem !important;
   gap: 2rem !important;
 }
-.spacing-mode-comfortable article:not(.tv-tile) {
+.spacing-mode-comfortable article:not(.tv-tile, .list-row) {
   padding-bottom: 1.25rem !important;
   margin-bottom: 1.25rem !important;
 }
@@ -92,7 +92,7 @@
   margin-bottom: 4rem !important;
   gap: 2.75rem !important;
 }
-.spacing-mode-spacious article:not(.tv-tile) {
+.spacing-mode-spacious article:not(.tv-tile, .list-row) {
   padding-bottom: 2rem !important;
   margin-bottom: 2rem !important;
 }
@@ -170,7 +170,53 @@ body {
       align-items: center;
       justify-content: center;
     }
+    /* Chips and links that would look wrong grown to 44 px: the look stays, an unseen box around it takes the tap */
+    :where(.tap-44-hit) {
+      position: relative;
+    }
+    .tap-44-hit::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
   }
+}
+
+/* iOS zooms into a focused field with text under 16 px */
+@media (max-width: 639px), (pointer: coarse) {
+  body :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range'], [type='color']) {
+    font-size: 16px;
+  }
+}
+
+/* A scrolling row that fades out on the side it continues past (data-fade from useOverflowFade); the padding keeps
+   a tab scrolled into view clear of the fade */
+.fade-overflow-x {
+  scroll-padding-inline: 2rem;
+}
+.fade-overflow-x[data-fade='end'] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+.fade-overflow-x[data-fade='start'] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+}
+.fade-overflow-x[data-fade='both'] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+}
+
+/* A wide table's box: a shadow on the right edge while there is more to scroll to (the page-coloured cover scrolls
+   with the content and hides the shadow once the end is reached) */
+.scroll-shadow-x {
+  background:
+    linear-gradient(to right, transparent, var(--color-bg) 70%) right / 48px 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--color-text) 30%, transparent), transparent) right / 16px 100% no-repeat scroll;
 }
 
 /* Phones: the icon buttons and the threat badge fill the status bar, so the edition name makes way once the badge is there */
@@ -416,6 +462,16 @@ button.tag-chip {
 @keyframes modal-in {
   from { opacity: 0; transform: scale(0.98); }
   to { opacity: 1; transform: scale(1); }
+}
+
+/* Phones: the panel fills the screen, and the clear glass would let the page's text show through the panel's own */
+@media (max-width: 639px) {
+  .side-panel.glass-panel {
+    background: color-mix(in srgb, var(--color-surface) 97%, transparent);
+  }
+  .panel-backdrop {
+    right: 0;
+  }
 }
 
 /* Delays too, which the global .reduce-motion rule leaves in place */

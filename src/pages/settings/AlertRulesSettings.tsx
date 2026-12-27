@@ -17,7 +17,7 @@ import { RuleEditor } from './RuleEditor';
 const sectionClass = 'bg-theme-surface p-6 rounded-xl border border-theme-border space-y-6';
 const toggleClass = (on: boolean) =>
   `press px-3 py-1.5 rounded border text-xs font-mono transition-colors ${on ? 'bg-theme-accent text-on-accent border-theme-accent font-bold' : 'bg-theme-card border-theme-border text-theme-text-muted hover:text-theme-text'}`;
-const smallButton = 'px-2 py-1 rounded border border-theme-border bg-theme-card text-xs font-mono text-theme-text-muted hover:text-theme-text transition-colors';
+const smallButton = 'tap-44 px-2 py-1 rounded border border-theme-border bg-theme-card text-xs font-mono text-theme-text-muted hover:text-theme-text transition-colors';
 
 // Where each built-in rule's list is edited; scrolls to that settings section
 const SOURCE_LABEL: Record<BuiltInRule, { text: string; anchor?: string }> = {
@@ -230,7 +230,7 @@ export const AlertRulesSettings: React.FC = () => {
           At most one notification every
           <select
             aria-label="Notification gap in hours"
-            className="bg-theme-bg border border-theme-border rounded px-2 py-1 text-theme-text"
+            className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 bg-theme-bg border border-theme-border rounded px-2 py-1 text-theme-text"
             value={settings.alertGapHours}
             onChange={e => updateSettings({ alertGapHours: Number(e.target.value) })}
           >

@@ -79,7 +79,7 @@ export const CweChip: React.FC<{ cwe: string; name?: string }> = ({ cwe, name })
   <TagChip
     tag={cwe}
     title={`${cwe}${name ? ` ${name}` : ''}: every CVE with this weakness`}
-    className="tap-44 inline-block px-1 rounded border border-sky-500/30 bg-sky-500/10 text-[10px] font-mono font-semibold text-sky-600 dark:text-sky-400 hover:border-sky-500 whitespace-nowrap"
+    className="inline-block px-1 rounded border border-sky-500/30 bg-sky-500/10 text-[10px] font-mono font-semibold text-sky-600 dark:text-sky-400 hover:border-sky-500 whitespace-nowrap"
   >
     {cwe}
   </TagChip>

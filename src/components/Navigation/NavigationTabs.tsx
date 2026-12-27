@@ -6,6 +6,7 @@ import { useFilter } from '../../context/FilterContext';
 import { useSettings } from '../../context/SettingsContext';
 import { useAlertFeed } from '../../hooks/useAlertFeed';
 import { useTabInk } from '../../hooks/useTabInk';
+import { useOverflowFade } from '../../hooks/useOverflowFade';
 import {
   Newspaper,
   Inbox,
@@ -108,6 +109,11 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
   const moreBadge = mobileMore.reduce((sum, t) => sum + (t.badge ?? 0), 0);
   const [moreOpen, setMoreOpen] = useState(false);
   const ink = useTabInk(activeTab);
+  // The row can be narrower than its tabs: keep the active one in view
+  useEffect(() => {
+    ink.listRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
+  }, [activeTab, unreadCount, feedNewCount, bookmarkedCount, ink.listRef]); // the badges widen the tabs
+  useOverflowFade(ink.listRef, `${activeTab} ${unreadCount} ${feedNewCount} ${bookmarkedCount}`);
   useEffect(() => {
     if (!moreOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMoreOpen(false);
@@ -138,7 +144,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
               there only the active tab shows its label (the others have it as a tooltip); the row scrolls
               rather than overflow if it still doesn't fit. The underline (useTabInk) slides to the active tab
               and scrolls with the row */}
-          <div ref={ink.listRef} className="relative flex items-center gap-1 min-w-0 overflow-x-auto scrollbar-none">
+          <div ref={ink.listRef} className="relative flex items-center gap-1 min-w-0 overflow-x-auto scrollbar-none fade-overflow-x">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -184,7 +190,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
                 id="nav-category-select"
                 value={filters.selectedCategory || 'All'}
                 onChange={(e) => handleCategoryChange(e.target.value)}
-                className="bg-theme-card border border-theme-border rounded px-2.5 py-1 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent transition-colors max-w-[170px] sm:max-w-[210px] truncate min-h-[44px] sm:[@media(pointer:fine)]:min-h-0"
+                className="bg-theme-card border border-theme-border rounded px-2.5 py-1 text-xs font-mono text-theme-text focus:outline-none focus:border-theme-accent transition-colors max-w-[170px] sm:max-w-[9rem] lg:max-w-[210px] truncate min-h-[44px] sm:[@media(pointer:fine)]:min-h-0"
               >
                 <option value="All">All Categories</option>
                 {categories
@@ -201,7 +207,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
             <button
               onClick={handleWatchlistToggle}
               title="Show only articles matching your watchlist keywords"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-mono transition-all uppercase tracking-wider font-bold ${
+              className={`tap-44 inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-mono transition-all uppercase tracking-wider font-bold ${
                 filters.watchlistOnly
                   ? 'bg-amber-500 text-black shadow-sm'
                   : 'text-amber-500 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30'
@@ -244,7 +250,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
 
         <button
           onClick={handleWatchlistToggle}
-          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono font-bold uppercase ${
+          className={`tap-44 inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono font-bold uppercase ${
             filters.watchlistOnly
               ? 'bg-amber-500 text-black'
               : 'text-amber-500 bg-amber-500/10 border border-amber-500/30'

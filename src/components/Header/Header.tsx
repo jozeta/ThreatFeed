@@ -287,7 +287,7 @@ export const Header: React.FC<HeaderProps> = ({
               value={filters.searchQuery}
               onChange={(e) => updateFilter('searchQuery', e.target.value)}
               placeholder="Search security news... (f)"
-              className="search-input-pad w-full pl-9 pr-14 py-1.5 text-xs font-mono bg-theme-card border border-theme-border rounded-md text-theme-text placeholder:text-theme-text-muted focus:outline-none focus:border-theme-accent transition-colors"
+              className={`${filters.searchQuery ? 'search-input-pad pr-14' : 'pr-3'} w-full pl-9 min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 placeholder:text-xs py-1.5 text-xs font-mono bg-theme-card border border-theme-border rounded-md text-theme-text placeholder:text-theme-text-muted focus:outline-none focus:border-theme-accent transition-colors`}
             />
             {filters.searchQuery && (() => {
               const query = filters.searchQuery.trim();
@@ -319,7 +319,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Filter Toggle Button */}
           <button
             onClick={onToggleFilterDrawer}
-            className={`px-3 py-1.5 rounded-md text-xs font-mono flex items-center gap-1.5 transition-colors border ${
+            className={`tap-44 px-3 py-1.5 rounded-md text-xs font-mono flex items-center gap-1.5 transition-colors border ${
               isFilterOpen || hasActiveFilters
                 ? 'bg-theme-accent-subtle text-theme-accent border-theme-accent/40 font-bold'
                 : 'bg-theme-card border-theme-border text-theme-text-muted hover:text-theme-text'
