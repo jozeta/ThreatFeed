@@ -83,7 +83,7 @@ export const VulnerabilitiesPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ 
   }, [vulns, settings.shownVulnVendors, settings.hiddenVulnVendors]);
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode; count?: number; fresh?: number }[] = [
-    { id: 'kev', label: 'Known exploited (KEV)', icon: <Flame className="w-4 h-4" />, count: kev.length },
+    { id: 'kev', label: 'Known exploited (KEV)', icon: <Flame className="w-4 h-4" />, count: vulns ? kev.length : undefined }, // no "0" while the data is missing
     { id: 'new', label: 'New CVEs', icon: <FilePlus2 className="w-4 h-4" />, count: vulns?.nvd?.total },
     { id: 'patch', label: 'Patch Tuesday', icon: <CalendarCheck className="w-4 h-4" /> },
     { id: 'apple', label: 'Apple', icon: <Apple className="w-4 h-4" /> },
