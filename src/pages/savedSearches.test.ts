@@ -39,6 +39,7 @@ vi.mock('../services/storage/indexeddb', async (importActual) => ({
 
 const { SavedSearchSection } = await import('./MyFeedPage');
 const { FilterBar } = await import('../components/FilterBar/FilterBar');
+const { resetSavedSearchSeen } = await import('../hooks/useSavedSearchSeen');
 
 async function render(element: React.ReactElement) {
   const host = document.createElement('div');
@@ -51,6 +52,7 @@ const button = (host: HTMLElement, text: string) => [...host.querySelectorAll('b
 afterEach(() => {
   settingsOver = {};
   stored = null;
+  resetSavedSearchSeen();
   extra = [];
   updateFilter.mockReset();
   window.location.hash = '';

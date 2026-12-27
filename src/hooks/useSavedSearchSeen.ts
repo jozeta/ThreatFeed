@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useFeeds } from '../context/FeedContext';
 import { useSettings } from '../context/SettingsContext';
 import { INITIAL_FILTERS } from '../context/FilterContext';
@@ -11,25 +11,50 @@ const KEY = 'savedSearchSeen';
 
 type Seen = Record<string, string>;
 
+// One store for every user of the hook, so opening a search in one place clears its count everywhere
+let state: { seen: Seen; loaded: boolean } = { seen: {}, loaded: false };
+let loading = false;
+const listeners = new Set<() => void>();
+
+const setState = (next: typeof state) => {
+  state = next;
+  listeners.forEach((notify) => notify());
+};
+
+const load = () => {
+  if (loading) return;
+  loading = true;
+  getStoredValue<Seen>(KEY)
+    // a search opened while loading stays opened
+    .then((stored) => setState({ seen: { ...stored, ...state.seen }, loaded: true }))
+    .catch((err) => {
+      loading = false; // the next user of the hook tries again
+      console.error('Failed to load when searches were opened:', err);
+    });
+};
+
+const subscribe = (notify: () => void) => {
+  listeners.add(notify);
+  load();
+  return () => { listeners.delete(notify); };
+};
+
+const getState = () => state;
+
+/** Tests only: forgets what was loaded, as a page load would */
+export function resetSavedSearchSeen() {
+  state = { seen: {}, loaded: false };
+  loading = false;
+}
+
 /** When each saved search was last opened on this device */
 export function useSavedSearchSeen(): { seen: Seen; loaded: boolean; markSeen: (q: string) => void } {
-  const [seen, setSeen] = useState<Seen>({});
-  const [loaded, setLoaded] = useState(false);
+  const { seen, loaded } = useSyncExternalStore(subscribe, getState);
   const { settings: { savedSearches } } = useSettings();
-
-  useEffect(() => {
-    let active = true;
-    void getStoredValue<Seen>(KEY).then((stored) => {
-      if (!active) return;
-      setSeen((current) => ({ ...stored, ...current })); // a search opened while loading stays opened
-      setLoaded(true);
-    });
-    return () => { active = false; };
-  }, []);
 
   const markSeen = useCallback((q: string) => {
     const at = new Date().toISOString();
-    setSeen((current) => ({ ...current, [q]: at }));
+    setState({ ...state, seen: { ...state.seen, [q]: at } });
     // Times of searches that have since been removed are dropped here
     const kept = (stored: Seen | null) => Object.entries(stored ?? {}).filter(([k]) => savedSearches.includes(k));
     updateStoredValue<Seen>(KEY, (stored) => ({ ...Object.fromEntries(kept(stored)), [q]: at }))
