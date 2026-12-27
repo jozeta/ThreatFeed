@@ -1156,30 +1156,41 @@ if (!kevRemovedBase.write) {
   report({ id: 'kev-removed', label: kevRemovedLabel, status: 'failed', detail: `previous file unreadable (${previousKevRemoved.error}), not written` });
 } else {
   let removed: KevRemovedEntry[] = [];
+  let warned = false;
   if (kevLoad.source === 'fresh') {
     const previousKev = await previousKevPromise;
     if (previousKev.data) {
       const diff = diffKevRemovals(previousKev.data, kevEntries, generatedAt.slice(0, 10));
       if (diff.suspect) {
+        warned = true;
         report({ id: 'kev-removed', label: kevRemovedLabel, status: 'cached', detail: `catalog of ${kevEntries.length} vs ${previousKev.data.length} published looks truncated; no removals recorded` });
       }
       removed = diff.removed;
     } else if (previousKev.error) {
+      warned = true;
       report({ id: 'kev-removed', label: kevRemovedLabel, status: 'cached', detail: `published KEV list unreadable (${previousKev.error}); removals not checked this run` });
     }
   }
   kevRemovedNew = removed.length;
   kevRemoved = mergeKevRemoved(kevRemovedBase.base, removed, new Set(kevEntries.map(k => k.cve)), Date.parse(generatedAt));
   writeFileSync(resolve(root, 'public/data/kev-removed.json'), JSON.stringify(kevRemoved));
+  if (!warned) report({ id: 'kev-removed', label: kevRemovedLabel, status: 'ok', count: kevRemoved.removed.length });
 }
 
 // The threat level: KEV additions and zero-days (each CVE once, dated by its earliest evidence) in the last 7 days,
-// from this run's KEV list, CVE signals and Apple releases. Not written without a KEV list
+// from this run's KEV list, CVE signals and Apple releases. Not written without a KEV list, and not without CVE
+// signals or Apple releases either (a KEV-only count would understate it): the workflow then keeps the published one
 let threat: ThreatData | null = null;
-if (kevLoad.source !== 'none') {
-  // platforms.json as this run wrote it (fresh or carried over); none when it wasn't written
-  const apple: AppleRelease[] = platforms.json ? parsePlatformData(JSON.parse(platforms.json))?.apple ?? [] : [];
-  const ledger = zeroDayLedger({ kev: kevEntries, signals: cveSignals.signals, apple });
+let threatSkipped = '';
+// platforms.json as this run wrote it (fresh or carried over); none when it wasn't written
+const threatApple: AppleRelease[] = platforms.json ? parsePlatformData(JSON.parse(platforms.json))?.apple ?? [] : [];
+if (kevLoad.source === 'none') threatSkipped = 'no KEV list';
+else if (!cveSignals.signals) threatSkipped = 'no CVE signals';
+else if (!threatApple.length) threatSkipped = 'no Apple releases';
+if (threatSkipped) {
+  report({ id: 'threat', label: 'Threat level', status: 'cached', detail: `${threatSkipped} this run; kept the published threat level` });
+} else {
+  const ledger = zeroDayLedger({ kev: kevEntries, signals: cveSignals.signals, apple: threatApple });
   const firstSeen = new Map<string, string>();
   for (const e of ledger.entries) {
     const seen = firstSeen.get(e.cve);
@@ -1335,6 +1346,6 @@ console.log(kevRemoved
   : 'KEV removals: not written (the previous file couldn\'t be read)');
 console.log(threat
   ? `Threat level: ${threat.level} (${threat.kev7d} KEV additions, ${threat.zeroDays7d} zero-days in 7 days, ${threat.recentZeroDays.length} zero-day entries in 30 days)`
-  : 'Threat level: not written (no KEV list)');
+  : `Threat level: not written (${threatSkipped})`);
 console.log(`Sources: ${sources.map(x => `${x.id}=${x.status}`).join(' ')}`);
 for (const r of results.filter(r => r.health.status !== 'healthy')) console.log(`  ✗ ${r.health.feedId}: ${r.health.status} ${r.health.errorMessage ?? ''}`);

@@ -26,6 +26,10 @@ describe('diffKevRemovals', () => {
     expect(MAX_REMOVALS_PER_RUN).toBe(25);
   });
 
+  it('treats more than 25 removals as suspect even when the catalog barely shrank', () => {
+    expect(diffKevRemovals(many(1400), many(1400).slice(26), '2026-12-27')).toEqual({ removed: [], suspect: true });
+  });
+
   it('is not suspect for up to 25 removals from a full catalog', () => {
     const out = diffKevRemovals(many(1400), many(1400).slice(25), '2026-12-27');
     expect(out.suspect).toBe(false);
