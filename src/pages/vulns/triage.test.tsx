@@ -7,6 +7,7 @@ import type { CveTriage, KevEntry, UserSettings, VulnData } from '../../types';
 import type { PlatformData } from '../../types/signals';
 
 let settingsOver: Partial<UserSettings> = {};
+const updateSettings = vi.fn();
 
 vi.mock('../../services/intelligence/cvss', async (actual) => ({ ...(await actual<object>()), fetchCveDescription: vi.fn(async () => null) }));
 vi.mock('../../services/intelligence/cveWatch', async (actual) => ({
@@ -17,9 +18,12 @@ vi.mock('../../services/intelligence/cveWatch', async (actual) => ({
   saveWatchStore: vi.fn(async () => {}),
 }));
 vi.mock('../../context/FeedContext', () => ({ useFeeds: () => ({ kevRemoved: null, ensureKevRemoved: vi.fn() }) }));
+vi.mock('../../hooks/useVulns', () => ({ useVulns: () => null }));
+vi.mock('../../hooks/usePlatforms', () => ({ usePlatforms: () => ({ data: null }) }));
+vi.mock('../../hooks/useCveSignals', () => ({ useCveSignals: () => ({ data: null }) }));
 vi.mock('../../context/SettingsContext', async (importActual) => {
   const actual = await importActual<typeof import('../../context/SettingsContext')>();
-  return { ...actual, useSettings: () => ({ settings: { ...actual.DEFAULT_SETTINGS, ...settingsOver }, updateSettings: () => {} }) };
+  return { ...actual, useSettings: () => ({ settings: { ...actual.DEFAULT_SETTINGS, ...settingsOver }, updateSettings }) };
 });
 
 const { TriageControl } = await import('./TriageControl');
@@ -28,6 +32,7 @@ const { KevTab } = await import('./KevTab');
 const { WatchingTab } = await import('./WatchingTab');
 const { DeviceResult } = await import('./MyDevicesTab');
 const { CvePanel } = await import('./CvePanel');
+const { CvePanelHost } = await import('./CvePanelHost');
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -44,6 +49,7 @@ afterEach(() => {
   root = null;
   document.body.innerHTML = '';
   settingsOver = {};
+  updateSettings.mockReset();
   window.location.hash = '';
 });
 
@@ -140,6 +146,18 @@ describe('CvePanel triage', () => {
   });
 });
 
+describe('CvePanelHost triage', () => {
+  it('writes under the upper-cased CVE and keeps the others', async () => {
+    const other = set('investigating');
+    settingsOver = { cveTriage: { 'CVE-2026-0009': other } };
+    await render(<CvePanelHost cve="cve-2026-0001" articles={[]} onOpenArticle={() => {}} onClose={() => {}} />);
+    act(() => button(document.body, 'Patched')!.click());
+    expect(updateSettings).toHaveBeenCalledWith({
+      cveTriage: { 'CVE-2026-0009': other, 'CVE-2026-0001': { status: 'patched', updatedAt: expect.stringMatching(ISO) } },
+    });
+  });
+});
+
 const today = localDayKey(Date.now());
 const entry = (cve: string): KevEntry => ({ cve, vendor: 'Acme', product: 'Widget', name: cve, dateAdded: today, ransomware: false, cwes: [] });
 const triaged: Record<string, CveTriage> = { 'CVE-2026-0001': set('patched'), 'CVE-2026-0002': set('cleared') };
@@ -172,6 +190,32 @@ describe('KevTab triage', () => {
   });
 });
 
+describe('KevTab triage filters', () => {
+  const gone = (cve: string) => ({ cve, vendor: 'Acme', product: 'Widget', name: 'gone', dateAdded: today, removedOn: today });
+  const tab = () => (
+    <KevTab kev={[]} kevRemoved={{ version: 1, generatedAt: '', removed: [gone('CVE-2026-0001'), gone('CVE-2026-0003')] }}
+      hiddenVendorCount={0} news={new Map()} exploits={{}} cweNames={{}} stackKeywords={['acme']} onOpenCve={() => {}} />
+  );
+
+  it('applies ?only=untriaged to the removed list', async () => {
+    settingsOver = { cveTriage: triaged };
+    window.location.hash = '#/vulns/kev?only=untriaged';
+    const host = await render(tab());
+    act(() => button(host, '\u22121 removed')!.click());
+    expect(host.textContent).toContain('CVE-2026-0003');
+    expect(host.textContent).not.toContain('CVE-2026-0001');
+  });
+
+  it('gives the filter chips a 44 px touch target', async () => {
+    const host = await render(tab());
+    for (const label of ['Public exploit', 'Remote \u00b7 no login \u00b7 no click', 'Automatable', 'My stack', 'Not triaged', 'All platforms']) {
+      expect(button(host, label)!.classList.contains('tap-44'), label).toBe(true);
+    }
+    const platforms = host.querySelectorAll('[aria-label="Platform"] button');
+    expect([...platforms].every((b) => b.classList.contains('tap-44'))).toBe(true);
+  });
+});
+
 describe('WatchingTab triage', () => {
   const tab = () => (
     <WatchingTab watched={['CVE-2026-0001', 'CVE-2026-0003']} vulns={null} cveIntel={{}} articles={[]} onWatch={() => {}} onUnwatch={() => {}} onOpenCve={() => {}} />
@@ -193,6 +237,7 @@ describe('WatchingTab triage', () => {
     window.location.hash = '#/vulns/watching?only=untriaged';
     const host = await render(tab());
     expect(host.textContent).toContain('Every watched CVE has a status.');
+    expect(host.querySelector('table')).toBeNull();
     expect(button(host, 'Not triaged')).toBeDefined();
   });
   it('marks only the changes on screen as seen', async () => {

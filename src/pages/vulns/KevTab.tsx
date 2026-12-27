@@ -213,18 +213,18 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, hiddenVendorCou
       </div>
 
       <div className="flex flex-wrap items-center gap-2 -mt-3">
-        <button onClick={() => toggleFlag('exploit')} className={chipClass(flags.has('exploit'))} title="Metasploit module, Nuclei template, proof-of-concept code on GitHub or an Exploit-DB entry">Public exploit</button>
-        <button onClick={() => toggleFlag('remote')} className={chipClass(flags.has('remote'))} title="CVSS: network attack vector, no privileges, no user interaction">Remote · no login · no click</button>
-        <button onClick={() => toggleFlag('auto')} className={chipClass(flags.has('auto'))} title="CISA SSVC: exploitation can be automated">Automatable</button>
+        <button onClick={() => toggleFlag('exploit')} className={`${chipClass(flags.has('exploit'))} tap-44`} title="Metasploit module, Nuclei template, proof-of-concept code on GitHub or an Exploit-DB entry">Public exploit</button>
+        <button onClick={() => toggleFlag('remote')} className={`${chipClass(flags.has('remote'))} tap-44`} title="CVSS: network attack vector, no privileges, no user interaction">Remote · no login · no click</button>
+        <button onClick={() => toggleFlag('auto')} className={`${chipClass(flags.has('auto'))} tap-44`} title="CISA SSVC: exploitation can be automated">Automatable</button>
         {stackKeywords.length > 0 && (
-          <button onClick={() => toggleFlag('stack')} className={chipClass(flags.has('stack'))} title="Matches your My Stack products (vendor, product or NVD's affected products)">My stack</button>
+          <button onClick={() => toggleFlag('stack')} className={`${chipClass(flags.has('stack'))} tap-44`} title="Matches your My Stack products (vendor, product or NVD's affected products)">My stack</button>
         )}
-        <button onClick={() => toggleFlag('untriaged')} aria-pressed={flags.has('untriaged')} className={chipClass(flags.has('untriaged'))} title="CVEs you haven't set a triage status on">Not triaged</button>
+        <button onClick={() => toggleFlag('untriaged')} aria-pressed={flags.has('untriaged')} className={`${chipClass(flags.has('untriaged'))} tap-44`} title="CVEs you haven't set a triage status on">Not triaged</button>
         <span className="mx-1 text-theme-border">|</span>
         <div role="group" aria-label="Platform" className="flex flex-wrap items-center gap-2">
-          <button onClick={() => setPlatform('')} aria-pressed={!platform} className={chipClass(!platform)}>All platforms</button>
+          <button onClick={() => setPlatform('')} aria-pressed={!platform} className={`${chipClass(!platform)} tap-44`}>All platforms</button>
           {PLATFORMS.map((p) => (
-            <button key={p.id} onClick={() => setPlatform(platform === p.id ? '' : p.id)} aria-pressed={platform === p.id} className={chipClass(platform === p.id)} title={`${p.label} entries (from the catalog's vendor and product)`}>{p.label}</button>
+            <button key={p.id} onClick={() => setPlatform(platform === p.id ? '' : p.id)} aria-pressed={platform === p.id} className={`${chipClass(platform === p.id)} tap-44`} title={`${p.label} entries (from the catalog's vendor and product)`}>{p.label}</button>
           ))}
         </div>
       </div>

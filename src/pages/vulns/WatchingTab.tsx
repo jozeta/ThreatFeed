@@ -96,45 +96,47 @@ export const WatchingTab: React.FC<WatchingTabProps> = ({ watched, vulns, cveInt
           <SectionTitle>Watched CVEs ({watched.length})</SectionTitle>
           <button onClick={() => setFlagsParam(untriagedOnly ? '' : 'untriaged')} aria-pressed={untriagedOnly} className={`${chipClass(untriagedOnly)} tap-44 mb-3`} title="CVEs you haven't set a triage status on">Not triaged</button>
           {shown.length === 0 && <p className="py-2 text-xs font-serif italic text-theme-text-muted">Every watched CVE has a status.</p>}
-          <table className="w-full text-xs font-mono">
-            <thead>
-              <tr className="text-left text-theme-text-muted uppercase tracking-wider border-b border-theme-border">
-                <th className="py-2 pr-3 font-semibold">CVE</th>
-                <th className="py-2 pr-3 font-semibold">KEV</th>
-                <th className="py-2 pr-3 font-semibold">EPSS</th>
-                <th className="py-2 pr-3 font-semibold">News</th>
-                <th className="py-2 pr-3 font-semibold">Since you last looked</th>
-                <th className="py-2 pr-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-theme-border/60">
-              {shown.map(({ cve, now, changes }) => (
-                <tr key={cve} className={`align-top ${changes.length ? 'bg-amber-500/5' : ''}`}>
-                  <td className="py-2 pr-3"><CveButton cve={cve} onOpen={onOpenCve} /><span className="block mt-0.5"><TriageChip triage={activeTriage(triage, cve)} /></span></td>
-                  <td className="py-2 pr-3">
-                    {now.kev
-                      ? <span className="px-1 rounded bg-rose-600 text-white text-[9px] font-bold uppercase">KEV {now.kevDateAdded ?? ''}</span>
-                      : exploitedElsewhere(cve, signals, ssvcOf(cve))
-                        ? <ExploitedFlag cve={cve} signals={signals} ssvc={ssvcOf(cve)} inKev={false} />
-                        : <span className="text-theme-text-muted">—</span>}
-                    <span className="block mt-0.5"><TrendingBadge cve={cve} signals={signals} /></span>
-                  </td>
-                  <td className="py-2 pr-3"><EpssValue epss={now.epss} /></td>
-                  <td className="py-2 pr-3 text-theme-text-muted">{now.articleIds.length || ''}</td>
-                  <td className="py-2 pr-3">
-                    {changes.length
-                      ? <ul className="space-y-0.5">{changes.map((c) => <li key={c.kind} className="text-amber-600 dark:text-amber-400 font-bold">{c.text}</li>)}</ul>
-                      : <span className="text-theme-text-muted">no change</span>}
-                  </td>
-                  <td className="py-2 pr-3 text-right">
-                    <button onClick={() => onUnwatch(cve)} className="p-1 text-theme-text-muted hover:text-rose-500" title={`Stop watching ${cve}`} aria-label={`Stop watching ${cve}`}>
-                      <StarOff className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
+          {shown.length > 0 && (
+            <table className="w-full text-xs font-mono">
+              <thead>
+                <tr className="text-left text-theme-text-muted uppercase tracking-wider border-b border-theme-border">
+                  <th className="py-2 pr-3 font-semibold">CVE</th>
+                  <th className="py-2 pr-3 font-semibold">KEV</th>
+                  <th className="py-2 pr-3 font-semibold">EPSS</th>
+                  <th className="py-2 pr-3 font-semibold">News</th>
+                  <th className="py-2 pr-3 font-semibold">Since you last looked</th>
+                  <th className="py-2 pr-3" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-theme-border/60">
+                {shown.map(({ cve, now, changes }) => (
+                  <tr key={cve} className={`align-top ${changes.length ? 'bg-amber-500/5' : ''}`}>
+                    <td className="py-2 pr-3"><CveButton cve={cve} onOpen={onOpenCve} /><span className="block mt-0.5"><TriageChip triage={activeTriage(triage, cve)} /></span></td>
+                    <td className="py-2 pr-3">
+                      {now.kev
+                        ? <span className="px-1 rounded bg-rose-600 text-white text-[9px] font-bold uppercase">KEV {now.kevDateAdded ?? ''}</span>
+                        : exploitedElsewhere(cve, signals, ssvcOf(cve))
+                          ? <ExploitedFlag cve={cve} signals={signals} ssvc={ssvcOf(cve)} inKev={false} />
+                          : <span className="text-theme-text-muted">—</span>}
+                      <span className="block mt-0.5"><TrendingBadge cve={cve} signals={signals} /></span>
+                    </td>
+                    <td className="py-2 pr-3"><EpssValue epss={now.epss} /></td>
+                    <td className="py-2 pr-3 text-theme-text-muted">{now.articleIds.length || ''}</td>
+                    <td className="py-2 pr-3">
+                      {changes.length
+                        ? <ul className="space-y-0.5">{changes.map((c) => <li key={c.kind} className="text-amber-600 dark:text-amber-400 font-bold">{c.text}</li>)}</ul>
+                        : <span className="text-theme-text-muted">no change</span>}
+                    </td>
+                    <td className="py-2 pr-3 text-right">
+                      <button onClick={() => onUnwatch(cve)} className="p-1 text-theme-text-muted hover:text-rose-500" title={`Stop watching ${cve}`} aria-label={`Stop watching ${cve}`}>
+                        <StarOff className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       )}
     </div>
