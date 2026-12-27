@@ -130,4 +130,14 @@ describe('unconfirmed KEV absence expires', () => {
     expect(cleanWatchStates(stored)).toEqual({ a: stored.a, b: listed, c: listed, d: listed });
     expect(cleanWatchStates(undefined)).toEqual({});
   });
+
+  it('keeps a stored removal time only when it is a real time', () => {
+    const state = { kev: false, articleIds: [] };
+    const at = '2026-10-30T12:00:00.000Z';
+    expect(cleanWatchStates({
+      a: { ...state, kevRemovedAt: at },
+      b: { ...state, kevRemovedAt: 'soon' },
+      c: { ...state, kevRemovedAt: 5 as unknown as string },
+    })).toEqual({ a: { ...state, kevRemovedAt: at }, b: state, c: state });
+  });
 });

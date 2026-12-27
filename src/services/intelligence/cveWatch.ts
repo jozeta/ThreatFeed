@@ -7,6 +7,7 @@ export interface CveWatchState {
   kev: boolean;
   kevDateAdded?: string;
   kevGoneSince?: string; // local day (YYYY-MM-DD) a carried KEV listing was first missing without a confirmed removal
+  kevRemovedAt?: string; // ISO time of the alert check that last saw a KEV removal confirmed
   epss?: number;
   articleIds: string[];
 }
@@ -40,6 +41,8 @@ const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
 const isDay = (day: unknown): day is string =>
   typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(dayNumber(day)) &&
   new Date(`${day}T00:00:00Z`).toISOString().startsWith(day);
+const isTime = (time: unknown): time is string =>
+  typeof time === 'string' && !Number.isNaN(Date.parse(time)) && new Date(time).toISOString() === time;
 
 const pct = (p: number) => `${(p * 100).toFixed(p >= 0.1 ? 0 : 1)}%`;
 
@@ -124,12 +127,13 @@ export function ageSeenBaseline(
   return { ...rest, kevDateAdded, ...(now.kevGoneSince ? { kevGoneSince: now.kevGoneSince } : {}) };
 }
 
-/** Stored baselines, with a `kevGoneSince` that isn't a real day dropped */
+/** Stored baselines, with a `kevGoneSince` that isn't a real day, or a `kevRemovedAt` that isn't a real time, dropped */
 export function cleanWatchStates(states: Record<string, CveWatchState> | undefined): Record<string, CveWatchState> {
   return Object.fromEntries(Object.entries(states ?? {}).map(([cve, state]) => {
-    if (state.kevGoneSince === undefined || isDay(state.kevGoneSince)) return [cve, state];
-    const { kevGoneSince: _invalid, ...rest } = state;
-    return [cve, rest];
+    const clean = { ...state };
+    if (clean.kevGoneSince !== undefined && !isDay(clean.kevGoneSince)) delete clean.kevGoneSince;
+    if (clean.kevRemovedAt !== undefined && !isTime(clean.kevRemovedAt)) delete clean.kevRemovedAt;
+    return [cve, clean];
   }));
 }
 

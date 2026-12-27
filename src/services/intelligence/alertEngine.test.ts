@@ -274,6 +274,32 @@ describe('runAlertCheck', () => {
       });
     });
 
+    describe('a restored listing, for rules that also need something the removed CVE no longer has', () => {
+      const epss = new Map([[CVE, 0.02]]);
+      const listed = vulnData([kev(CVE, 'Acme', 'Router', { dateAdded: '2026-10-30', cvss: 9 })]);
+      // Removed, the CVE is a minimal item: not in KEV and without a CVSS score, so neither rule matches the removal
+      const rules = [
+        ['watched AND kev', rule('w-kev', 'vulns', vulnsRoot({ field: 'watched' }, { field: 'kev' }))],
+        ['watched AND cvss≥8', rule('w-cvss', 'vulns', vulnsRoot({ field: 'watched' }, { field: 'cvss', min: 8 }))],
+      ] as const;
+
+      it.each(rules)('%s alerts again after a confirmed removal, with the old date', (_name, r) => {
+        const step = (store: AlertStore, hours: number, vulns: VulnData, removedOn?: string) =>
+          runAlertCheck(input({ rules: [r], vulns, epss, now: later(hours * HOUR), kevRemoved: removedOn ? new Map([[CVE, removedOn]]) : new Map() }, settings), store);
+        const baseline = step({ ...emptyAlertStore(NOW), watch: { [CVE]: { kev: false, epss: 0.02, articleIds: [] } } }, 0, vulnData([]));
+        const added = step(baseline.store, 1, listed);
+        expect(ids(added.notify)).toEqual([`${CVE}#kev:2026-10-30`]);
+        expect(step(added.store, 2, listed).notify).toEqual([]);
+        const removed = step(added.store, 3, vulnData([]), '2026-10-30');
+        expect(removed.notify).toEqual([]);
+        // Kept through later checks, also ones without vulns.json
+        const after = step(removed.store, 4, vulnData([]), '2026-10-30');
+        const readded = step(after.store, 5, listed);
+        expect(ids(readded.notify)).toEqual([`${CVE}#kev:2026-10-30`]);
+        expect(step(readded.store, 6, listed).notify).toEqual([]);
+      });
+    });
+
     describe('records stored by 1.2.0', () => {
       const epss = new Map([[CVE, 0.02]]);
       const listed = vulnData([kev(CVE, 'Acme', 'Router', { dateAdded: '2026-10-20', cvss: 9 })]);
