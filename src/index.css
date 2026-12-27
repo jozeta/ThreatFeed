@@ -987,11 +987,52 @@ button.tag-chip {
 .tv-map-top b { color: #c084fc; margin-left: 0.3em; }
 .tv-map-in { animation: tv-fade-in calc(600ms * var(--k, 1)) ease both; animation-delay: calc(min(var(--j, 0), 12) * 60ms * var(--k, 1)); }
 
-/* Accent-coloured text at 4.5:1 or more: the accent itself is too dim on the dark surfaces and, just, on the light page */
-.text-accent-readable { color: color-mix(in srgb, var(--color-accent) 90%, black); }
-.dark .text-accent-readable { color: color-mix(in srgb, var(--color-accent) 65%, white); }
+/* Accent-coloured text at 4.5:1 or more: the accent itself is too dim on the dark surfaces and, just, on the light
+   page. SettingsContext computes the two colours for the chosen accent; the mixes cover the time before that. */
+.text-accent-readable { color: var(--color-accent-text-light, color-mix(in srgb, var(--color-accent) 90%, black)); }
+.dark .text-accent-readable { color: var(--color-accent-text-dark, color-mix(in srgb, var(--color-accent) 65%, white)); }
 
 /* The header search's save and clear buttons grow to 44 px on phones and touch screens (.tap-44): keep typed text clear of them */
 @media (max-width: 639px), (pointer: coarse) {
   .search-input-pad { padding-right: 104px; }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   IPHONE SAFE AREAS (viewport-fit=cover; env() is 0 elsewhere)
+   ───────────────────────────────────────────────────────────── */
+/* Page content keeps clear of the notch in landscape, and ends above the home indicator */
+#root {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* The status bar strip stays covered, also while the collapsed header has slid its masthead up into it */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top);
+  background-color: var(--color-surface);
+  z-index: 35;
+}
+.safe-area-top { padding-top: env(safe-area-inset-top); }
+/* For fixed bars outside #root; --safe-px and --safe-pb carry the padding the element has without an inset */
+.safe-area-x {
+  padding-left: max(var(--safe-px, 0px), env(safe-area-inset-left));
+  padding-right: max(var(--safe-px, 0px), env(safe-area-inset-right));
+}
+.safe-area-pb { padding-bottom: max(var(--safe-pb, 0px), env(safe-area-inset-bottom)); }
+
+/* Full-height overlays: side panels, and the reader's sheet with its sticky top and bottom bars */
+.side-panel {
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+}
+.modal-backdrop > .glass-modal:has(> header) {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.modal-backdrop > .glass-modal > header { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+.modal-backdrop > .glass-modal > footer { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }

@@ -789,7 +789,7 @@ export const FeedHealthPage: React.FC<FeedHealthPageProps> = ({ onOpenSettings }
                             </span>
                           );
                         })() : (
-                          <span className="text-theme-text-muted/50">Never</span>
+                          <span className="text-theme-text-muted">Never</span>
                         )}
                       </div>
 
