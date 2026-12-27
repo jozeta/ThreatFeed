@@ -6,6 +6,7 @@ import { cleanPackageList } from '../npm/packageList';
 import { cleanEcosystemList } from '../packages/entries';
 import { cleanTyposquatDismissed } from '../packages/typosquat';
 import { cleanMyDevices } from '../deviceCheck';
+import { cleanCveTriage, mergeCveTriage } from '../triage';
 import { keepBookmarkText } from '../articles/merge';
 import { FEED_LOG_KEY, feedLogAfterDelete, feedLogAfterSave, feedLogForImport, feedsToDropOnSync } from '../sync/feedSync';
 import { cleanEvents, mergeEvents, type Events } from '../sync/syncLog';
@@ -404,6 +405,7 @@ function cleanWatchedCves(raw: unknown): string[] {
  * a fromSync import keeps this device's current value (off when there is none).
  */
 export function cleanImportedSettings(imported: any, current: Partial<UserSettings> | undefined, fromSync: boolean) {
+  const now = Date.now();
   return {
     ...imported,
     npmPackages: cleanPackageList(imported.npmPackages),
@@ -413,6 +415,9 @@ export function cleanImportedSettings(imported: any, current: Partial<UserSettin
     npmOsvLookup: fromSync ? current?.npmOsvLookup === true : imported.npmOsvLookup === true,
     // Saved devices stay on this device: a restore brings them back, a synced import keeps this device's own list
     myDevices: cleanMyDevices(fromSync ? current?.myDevices : imported.myDevices),
+    // Triage merges with this device's: newest per CVE wins, so a backup or sync never undoes a newer local status
+    // (synced data already carries the merged map; one without the field leaves the current map as it is)
+    cveTriage: mergeCveTriage(cleanCveTriage(current?.cveTriage, now), cleanCveTriage(imported.cveTriage, now)),
   };
 }
 

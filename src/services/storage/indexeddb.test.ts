@@ -59,3 +59,27 @@ describe('cleanImportedSettings: watchedCves', () => {
     expect(cleanImportedSettings({ watchedCves: 'CVE-2024-1234' }, undefined, true).watchedCves).toEqual([]);
   });
 });
+
+describe('cleanImportedSettings: cveTriage', () => {
+  const recent = new Date(Date.now() - 3_600_000).toISOString();
+  const older = new Date(Date.now() - 86_400_000).toISOString();
+  it('a backup merges its cleaned triage with the current map, newest per CVE', () => {
+    const current = { cveTriage: { 'CVE-2026-1000': { status: 'patched', updatedAt: recent }, 'CVE-2026-1001': { status: 'patched', updatedAt: older } } } as never;
+    const imported = JSON.parse(`{ "cveTriage": {
+      "CVE-2026-1000": { "status": "investigating", "updatedAt": "${older}" },
+      "CVE-2026-1001": { "status": "exploited", "updatedAt": "${recent}" },
+      "CVE-2026-1002": { "status": "pwned", "updatedAt": "${recent}" },
+      "__proto__": { "status": "patched", "updatedAt": "${recent}" }
+    } }`);
+    expect(cleanImportedSettings(imported, current, false).cveTriage).toEqual({
+      'CVE-2026-1000': { status: 'patched', updatedAt: recent },
+      'CVE-2026-1001': { status: 'exploited', updatedAt: recent },
+    });
+  });
+  it('an old backup or synced data without cveTriage keeps the current map', () => {
+    const current = { cveTriage: { 'CVE-2026-1000': { status: 'patched', updatedAt: recent } } } as never;
+    expect(cleanImportedSettings({}, current, false).cveTriage).toEqual({ 'CVE-2026-1000': { status: 'patched', updatedAt: recent } });
+    expect(cleanImportedSettings({ cveTriage: 'garbage' }, current, true).cveTriage).toEqual({ 'CVE-2026-1000': { status: 'patched', updatedAt: recent } });
+    expect(cleanImportedSettings({}, undefined, false).cveTriage).toEqual({});
+  });
+});

@@ -12,6 +12,7 @@ import { cleanTyposquatDismissed } from '../services/packages/typosquat';
 import { cleanSyncLog, recordListChanges } from '../services/sync/syncLog';
 import { cleanMyDevices } from '../services/deviceCheck';
 import { CVE_ID } from '../services/cveSignals';
+import { cleanCveTriage } from '../services/triage';
 
 export const DEFAULT_BOOKMARK_FOLDERS: string[] = [
   'General',
@@ -121,6 +122,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   alertGapHours: 1,
   noRemoteImages: false,
   myDevices: [],
+  cveTriage: {},
 };
 
 /** Cleans and validates settings read from IndexedDB (or a restored backup) and runs the changed-defaults migrations */
@@ -174,6 +176,7 @@ export function loadSavedSettings(saved: UserSettings): UserSettings {
     syncLog: cleanSyncLog(saved.syncLog),
     noRemoteImages: saved.noRemoteImages === true,
     myDevices: cleanMyDevices(saved.myDevices),
+    cveTriage: cleanCveTriage(saved.cveTriage, Date.now()),
   };
   // Changed defaults move only settings still at the old default; a missing version (old install, backup) counts as 0
   const savedDefaultsVersion = typeof saved.defaultsVersion === 'number' ? saved.defaultsVersion : 0;

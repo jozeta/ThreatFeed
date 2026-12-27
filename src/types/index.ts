@@ -1,3 +1,5 @@
+import type { CveTriage } from '../services/triage';
+
 export interface Feed {
   id: string;
   name: string;
@@ -477,6 +479,7 @@ export interface UserSettings {
   noRemoteImages: boolean; // no article images or other pictures from third-party hosts (also no requests to them)
   syncLog?: SyncLog; // when list items were last added/removed, so Gist sync can propagate deletions
   myDevices: MyDevice[]; // devices for the "Is my device patched?" check; kept on this device (backups, not Gist sync)
+  cveTriage: Record<string, CveTriage>; // per-CVE triage status by CVE ID; synced (cleared entries are tombstones)
 }
 
 export type SyncCollection = 'watchlistKeywords' | 'stackKeywords' | 'mutedKeywords' | 'savedSearches' | 'bookmarkFolders' | 'npmPackages' | 'ecosystemPackages' | 'typosquatDismissed' | 'alertRules';
