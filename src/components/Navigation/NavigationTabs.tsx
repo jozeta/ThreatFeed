@@ -259,7 +259,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
           collapse transform make `position: fixed` relative to the header, it would sit under it instead
           of at the bottom of the screen. */}
       {createPortal(<>
-        <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-theme-surface/95 backdrop-blur-md border-t border-theme-border flex items-center justify-around py-1.5 px-2 safe-area-pb">
+        <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-theme-surface/95 backdrop-blur-md border-t border-theme-border flex items-center justify-around py-1.5 px-2 safe-area-pb safe-area-x [--safe-pb:0.375rem] [--safe-px:0.5rem]">
           {mobilePrimary.map((tab) => (
             <MobileNavButton key={tab.id} label={tab.label} icon={tab.icon} badge={tab.badge} badgeColor={tab.badgeColor} active={activeTab === tab.id} onClick={() => onSelectTab(tab.id)} />
           ))}
@@ -275,7 +275,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onSel
         </nav>
         {moreOpen && (
           <div className="sm:hidden fixed inset-0 z-50 flex items-end modal-backdrop" onClick={() => setMoreOpen(false)} role="dialog" aria-modal="true" aria-label="More pages">
-            <div className="w-full glass-modal rounded-t-xl !border-x-0 !border-b-0 p-3 pb-6 safe-area-pb" onClick={(e) => e.stopPropagation()}>
+            <div className="w-full glass-modal rounded-t-xl !border-x-0 !border-b-0 p-3 pb-6 safe-area-pb safe-area-x [--safe-pb:1.5rem] [--safe-px:0.75rem]" onClick={(e) => e.stopPropagation()}>
               <ul className="grid grid-cols-3 gap-2">
                 {mobileMore.map((tab) => (
                   <li key={tab.id}>
