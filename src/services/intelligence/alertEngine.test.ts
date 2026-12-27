@@ -189,7 +189,7 @@ describe('runAlertCheck', () => {
       const store = start();
       const listed = vulnData([kev(CVE, 'Acme', 'Router', { dateAdded: '2026-10-30' })]);
       const kevCheck = runAlertCheck(input({ rules: [watched], vulns: listed, epss: new Map([[CVE, 0.02]]), now: later(HOUR) }, settings), store);
-      expect(ids(kevCheck.notify)).toEqual([`${CVE}#kev`]);
+      expect(ids(kevCheck.notify)).toEqual([`${CVE}#kev:2026-10-30`]);
       expect(kevCheck.notify[0].ref).toBe(CVE);
       expect(kevCheck.notify[0].title).toBe(`${CVE} Acme Router: added to CISA KEV on 2026-10-30`);
 
@@ -224,12 +224,53 @@ describe('runAlertCheck', () => {
       expect(missing.store.watch[CVE].kev).toBe(true);
       const removed = new Map([[CVE, '2026-12-20']]);
       const gone = runAlertCheck(input({ rules: [watched], vulns: vulnData([]), kevRemoved: removed, epss: new Map([[CVE, 0.02]]), now: later(2 * HOUR) }, settings), missing.store);
-      expect(ids(gone.notify)).toEqual([`${CVE}#kev-removed`]);
+      expect(ids(gone.notify)).toEqual([`${CVE}#kev-removed:2026-12-20`]);
       expect(gone.notify[0].title).toBe(`${CVE}: removed from CISA KEV on 2026-12-20`);
-      const row = feedMatches(input({ rules: [watched], vulns: vulnData([]) }, settings), gone.store).find(m => m.itemId === `${CVE}#kev-removed`);
+      const row = feedMatches(input({ rules: [watched], vulns: vulnData([]) }, settings), gone.store).find(m => m.itemId === `${CVE}#kev-removed:2026-12-20`);
       expect(row!.title).toBe(`${CVE}: removed from CISA KEV`);
       const repeat = runAlertCheck(input({ rules: [watched], vulns: vulnData([]), kevRemoved: removed, epss: new Map([[CVE, 0.02]]), now: later(3 * HOUR) }, settings), gone.store);
       expect(repeat.notify).toEqual([]);
+    });
+
+    describe('a CVE that leaves KEV and comes back', () => {
+      const epss = new Map([[CVE, 0.02]]);
+      const listedOn = (dateAdded: string) => vulnData([kev(CVE, 'Acme', 'Router', { dateAdded })]);
+      const step = (store: AlertStore, hours: number, vulns: VulnData, removedOn?: string, extra: Partial<CheckInput> = {}) =>
+        runAlertCheck(input({ rules: [watched], vulns, epss, now: later(hours * HOUR), kevRemoved: removedOn ? new Map([[CVE, removedOn]]) : new Map(), ...extra }, settings), store);
+
+      const cycle = (secondAdded: string) => {
+        const added = step(start(), 1, listedOn('2026-10-30'));
+        expect(ids(added.notify)).toEqual([`${CVE}#kev:2026-10-30`]);
+        expect(step(added.store, 2, listedOn('2026-10-30')).notify).toEqual([]);
+        const removed = step(added.store, 3, vulnData([]), '2026-10-31');
+        expect(ids(removed.notify)).toEqual([`${CVE}#kev-removed:2026-10-31`]);
+        expect(step(removed.store, 4, vulnData([]), '2026-10-31').notify).toEqual([]);
+        const readded = step(removed.store, 5, listedOn(secondAdded));
+        expect(ids(readded.notify)).toEqual([`${CVE}#kev:${secondAdded}`]);
+        expect(step(readded.store, 6, listedOn(secondAdded)).notify).toEqual([]);
+        return readded.store;
+      };
+
+      it('alerts on every listing and removal, once each', () => {
+        const store = cycle('2026-11-05');
+        const again = step(store, 7, vulnData([]), '2026-11-10');
+        expect(ids(again.notify)).toEqual([`${CVE}#kev-removed:2026-11-10`]);
+        const rows = feedMatches(input({ rules: [watched], vulns: vulnData([]) }, settings), again.store);
+        expect(rows.filter(r => r.itemId.includes('#kev:')).map(r => r.title)).toEqual([`${CVE}: added to CISA KEV`, `${CVE}: added to CISA KEV`]);
+        expect(rows.find(r => r.itemId.includes('#kev-removed:'))!.title).toBe(`${CVE}: removed from CISA KEV`);
+      });
+
+      it('alerts on a re-addition that keeps its original date', () => {
+        cycle('2026-10-30');
+      });
+
+      it('is not blocked by records stored without a date', () => {
+        const store = start();
+        store.rules['watched-cves'].handled = { [`${CVE}#kev`]: NOW.toISOString(), [`${CVE}#kev-removed`]: NOW.toISOString() };
+        const added = step(store, 1, listedOn('2026-11-05'));
+        expect(ids(added.notify)).toEqual([`${CVE}#kev:2026-11-05`]);
+        expect(ids(step(added.store, 2, vulnData([]), '2026-11-10').notify)).toEqual([`${CVE}#kev-removed:2026-11-10`]);
+      });
     });
 
     it('gives each new article its own event', () => {
@@ -282,7 +323,7 @@ describe('runAlertCheck', () => {
       const { store } = runAlertCheck(input({ rules: [r], vulns: vulnData([]) }, s), base);
       const both = vulnData([kev(CVE, 'Acme', 'Router', { cvss: 9.1 }), kev(LOW, 'Acme', 'Printer', { cvss: 5 })]);
       const next = runAlertCheck(input({ rules: [r], vulns: both, now: later(HOUR) }, s), store);
-      expect(ids(next.notify)).toEqual([`${CVE}#kev`]);
+      expect(ids(next.notify)).toEqual([`${CVE}#kev:2026-10-01`]);
     });
 
     it('a duplicate of Watched CVEs plus CVSS ≥ 8 fires on a KEV listing of a listed CVE', () => {
@@ -295,7 +336,7 @@ describe('runAlertCheck', () => {
       const { store } = runAlertCheck(input({ rules: [r], vulns: vulnData([]) }, s), base);
       const listed = vulnData([kev(CVE, 'Acme', 'Router', { cvss: 9 }), kev(OTHER, 'Acme', 'Switch', { cvss: 9 })]);
       const next = runAlertCheck(input({ rules: [r], vulns: listed, now: later(HOUR) }, s), store);
-      expect(ids(next.notify)).toEqual([`${CVE}#kev`]);
+      expect(ids(next.notify)).toEqual([`${CVE}#kev:2026-10-01`]);
     });
   });
 
@@ -461,7 +502,7 @@ describe('feedMatches', () => {
     const { store } = runAlertCheck(input({ rules: [watched], vulns: listed }, { watchedCves: [CVE] }), base);
     const rows = feedMatches(input({ rules: [watched], vulns: listed }, { watchedCves: [CVE] }), store);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ itemId: `${CVE}#kev`, ref: CVE, kind: 'vulns', firstMatchedAt: NOW.toISOString() });
+    expect(rows[0]).toMatchObject({ itemId: `${CVE}#kev:2026-10-01`, ref: CVE, kind: 'vulns', firstMatchedAt: NOW.toISOString() });
     expect(rows[0].title).toContain(`${CVE} Acme Router`);
     expect(feedMatches(input({ rules: [watched], vulns: listed }, { watchedCves: [] }), store)).toEqual([]);
   });
