@@ -1,7 +1,7 @@
 import { act, createElement } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { kevRemovedMap, kevRemovedSet, loadKevRemoved, resetKevRemovedCache, useKevRemoved } from './useKevRemoved';
+import { kevRemovedMap, kevRemovedSet, loadKevRemoved, resetKevRemovedCache, useKevRemoved, useKevRemovedState } from './useKevRemoved';
 import { loadThreat, resetThreatCache, useThreat } from './useThreat';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -95,6 +95,18 @@ describe('useKevRemoved', () => {
     vi.stubGlobal('fetch', respond('', 503));
     const { result } = renderHook(() => useKevRemoved());
     await waitFor(() => expect(result.current).toEqual({ version: 1, generatedAt: '', removed: [] }));
+  });
+});
+
+describe('useKevRemovedState', () => {
+  it('tells loading, loaded and unavailable apart', async () => {
+    vi.stubGlobal('fetch', respond('', 503));
+    const failing = renderHook(() => useKevRemovedState());
+    expect(failing.result.current).toEqual({ data: null, failed: false });
+    await waitFor(() => expect(failing.result.current).toEqual({ data: null, failed: true }));
+    vi.stubGlobal('fetch', respond(removed));
+    const ok = renderHook(() => useKevRemovedState());
+    await waitFor(() => expect(ok.result.current).toEqual({ data: removed, failed: false }));
   });
 });
 

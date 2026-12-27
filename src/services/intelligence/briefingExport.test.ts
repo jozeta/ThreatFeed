@@ -45,6 +45,13 @@ describe('KEV deadlines and devices', () => {
     expect(buildWeeklyBriefing([], {}, [], [], now, null, vulns([kev('CVE-2026-1', '2026-12-28')])).kevDue?.count).toBe(1);
   });
 
+  it('counts only the vendors shown, when given the vendor filter', () => {
+    const entries = [kev('CVE-2026-1', '2026-12-28'), { ...kev('CVE-2026-2', '2026-12-28'), vendor: 'Other' }];
+    const filter = { shownVulnVendors: ['V'], hiddenVulnVendors: [] };
+    expect(buildBriefing([], {}, [], [], 24, now, null, vulns(entries), filter).kevDue).toEqual({ count: 1, cves: ['CVE-2026-1'] });
+    expect(buildWeeklyBriefing([], {}, [], [], now, null, vulns(entries), filter).kevDue?.count).toBe(1);
+  });
+
   it('leaves kevDue out when nothing is due or there is no vulnerability data', () => {
     expect(build([kev('CVE-2026-5', '2027-01-20')]).kevDue).toBeUndefined();
     expect(buildBriefing([], {}, [], [], 24, now).kevDue).toBeUndefined();
@@ -56,12 +63,12 @@ describe('KEV deadlines and devices', () => {
       devices: [{ id: 'd', label: '<b>x</b>', tone: 'ok' as const, text: '<b>x</b> · iOS 26.3 — up to date ✓' }],
     };
     const md = briefingToMarkdown(b);
-    expect(md).toContain('Due this week');
+    expect(md).toContain('**Overdue and due this week:**');
     expect(md).toContain('CVE-2026-1');
     expect(md).toContain('## My devices');
     expect(md).toContain('<b>x</b> · iOS 26.3 — up to date ✓');
     const html = briefingToHtml(b);
-    expect(html).toContain('Due this week');
+    expect(html).toContain('Overdue and due this week');
     expect(html).toContain('My devices');
     expect(html).toContain('&lt;b&gt;x&lt;/b&gt; · iOS 26.3');
     expect(html).not.toContain('<b>');
@@ -69,6 +76,6 @@ describe('KEV deadlines and devices', () => {
 
   it('has neither section when there is nothing to show', () => {
     const b = { ...build([]), devices: [] };
-    expect(briefingToMarkdown(b) + briefingToHtml(b)).not.toMatch(/Due this week|My devices/);
+    expect(briefingToMarkdown(b) + briefingToHtml(b)).not.toMatch(/due this week|My devices/i);
   });
 });

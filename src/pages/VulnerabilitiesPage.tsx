@@ -19,7 +19,7 @@ import { useEcosystemAdvisories, useNpmAdvisories } from '../hooks/useNpmAdvisor
 import { canShowTab, ecoFromParam, ecosToLoad } from '../services/npm/npmFilters';
 import { useNpmMatches } from '../hooks/useNpmMatches';
 import { useNpmUnseen } from '../hooks/useNpmUnseen';
-import { useKevRemoved } from '../hooks/useKevRemoved';
+import { useKevRemovedState } from '../hooks/useKevRemoved';
 import { articlesByCve } from './vulns/shared';
 import { AndroidPatchesView, ApplePatchesView, MyDevicesView } from './vulns/PlatformViews';
 import { VulnsUnavailable, vulnsState } from './vulns/VulnsUnavailable';
@@ -71,7 +71,7 @@ export const VulnerabilitiesPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ 
     const filter = { shownVulnVendors: settings.shownVulnVendors, hiddenVulnVendors: settings.hiddenVulnVendors };
     return (vulns?.kev ?? []).filter((k) => vendorVisible(k.vendor, filter));
   }, [vulns, settings.shownVulnVendors, settings.hiddenVulnVendors]);
-  const removedData = useKevRemoved();
+  const { data: removedData, failed: kevRemovedFailed } = useKevRemovedState();
   const kevRemoved = useMemo(() => {
     const filter = { shownVulnVendors: settings.shownVulnVendors, hiddenVulnVendors: settings.hiddenVulnVendors };
     return removedData && { ...removedData, removed: removedData.removed.filter((e) => vendorVisible(e.vendor, filter)) };
@@ -135,7 +135,7 @@ export const VulnerabilitiesPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ 
         <span ref={ink.inkRef} className="tab-ink" aria-hidden="true" />
       </div>
 
-      {tab === 'kev' && (vulns?.kev.length ? <KevTab kev={kev} kevRemoved={kevRemoved} hiddenVendorCount={hiddenVendorCount} news={news} exploits={vulns.exploits ?? {}} cweNames={vulns.cweNames ?? {}} stackKeywords={settings.stackKeywords} onOpenCve={openCve} /> : noVulns('The CISA KEV catalog'))}
+      {tab === 'kev' && (vulns?.kev.length ? <KevTab kev={kev} kevRemoved={kevRemoved} kevRemovedFailed={kevRemovedFailed} hiddenVendorCount={hiddenVendorCount} news={news} exploits={vulns.exploits ?? {}} cweNames={vulns.cweNames ?? {}} stackKeywords={settings.stackKeywords} onOpenCve={openCve} /> : noVulns('The CISA KEV catalog'))}
       {tab === 'new' && (vulns?.nvd ? <NewCvesTab stats={vulns.nvd} notable={vulns.notable} kevIds={kevIds} news={news} exploits={vulns.exploits ?? {}} cweNames={vulns.cweNames ?? {}} onOpenCve={openCve} /> : noVulns('NVD data'))}
       {tab === 'patch' && <PatchTuesdayView stackKeywords={settings.stackKeywords} onOpenCve={openCve} noData={noData('Patch Tuesday data')} />}
       {tab === 'apple' && <ApplePatchesView kevIds={kevIds} kevLoaded={!!vulns} onOpenCve={openCve} onOpenDevices={() => setTab('devices')} noData={noData('Apple security release data')} />}

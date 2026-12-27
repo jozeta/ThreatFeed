@@ -50,6 +50,7 @@ const inStack = (k: KevEntry, keywords: string[]) => {
 interface KevTabProps {
   kev: KevEntry[]; // newest first, hidden vendors already removed
   kevRemoved: KevRemovedData | null; // hidden vendors already removed
+  kevRemovedFailed?: boolean; // without kevRemoved: it couldn't be loaded, rather than not yet
   hiddenVendorCount: number;
   news: Map<string, Article[]>;
   exploits: Record<string, ExploitInfo>;
@@ -58,7 +59,7 @@ interface KevTabProps {
   onOpenCve: (cve: string) => void;
 }
 
-export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, hiddenVendorCount, news, exploits, cweNames, stackKeywords, onOpenCve }) => {
+export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, kevRemovedFailed, hiddenVendorCount, news, exploits, cweNames, stackKeywords, onOpenCve }) => {
   // Filters live in the URL (#/vulns/kev?kevVendor=…&min=7) so a filtered view can be bookmarked or shared;
   // ?vendor= is the vendor panel, which can open over any page
   const [daysParam, setDaysParam] = useHashParam('days', '90');
@@ -134,6 +135,8 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, hiddenVendorCou
   }, [kevRemoved, vendor, product, platform, query, flagsParam, stackKeywords, triage]);
 
   const today = localDayKey(new Date());
+  // The header's threat level counts the whole catalog; these lists leave out vendors hidden in Settings
+  const vendorScope = hiddenVendorCount ? ' (shown vendors)' : '';
   const since = days ? localDayKey(Date.now() - days * DAY_MS) : '';
   const before = days ? localDayKey(Date.now() - 2 * days * DAY_MS) : '';
   const inRange = useMemo(() => filtered.filter((k) => k.dateAdded >= since), [filtered, since]);
@@ -213,11 +216,11 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, hiddenVendorCou
       </div>
 
       <div className="flex flex-wrap items-center gap-2 -mt-3">
-        <button onClick={() => toggleFlag('exploit')} className={`${chipClass(flags.has('exploit'))} tap-44`} title="Metasploit module, Nuclei template, proof-of-concept code on GitHub or an Exploit-DB entry">Public exploit</button>
-        <button onClick={() => toggleFlag('remote')} className={`${chipClass(flags.has('remote'))} tap-44`} title="CVSS: network attack vector, no privileges, no user interaction">Remote · no login · no click</button>
-        <button onClick={() => toggleFlag('auto')} className={`${chipClass(flags.has('auto'))} tap-44`} title="CISA SSVC: exploitation can be automated">Automatable</button>
+        <button onClick={() => toggleFlag('exploit')} aria-pressed={flags.has('exploit')} className={`${chipClass(flags.has('exploit'))} tap-44`} title="Metasploit module, Nuclei template, proof-of-concept code on GitHub or an Exploit-DB entry">Public exploit</button>
+        <button onClick={() => toggleFlag('remote')} aria-pressed={flags.has('remote')} className={`${chipClass(flags.has('remote'))} tap-44`} title="CVSS: network attack vector, no privileges, no user interaction">Remote · no login · no click</button>
+        <button onClick={() => toggleFlag('auto')} aria-pressed={flags.has('auto')} className={`${chipClass(flags.has('auto'))} tap-44`} title="CISA SSVC: exploitation can be automated">Automatable</button>
         {stackKeywords.length > 0 && (
-          <button onClick={() => toggleFlag('stack')} className={`${chipClass(flags.has('stack'))} tap-44`} title="Matches your My Stack products (vendor, product or NVD's affected products)">My stack</button>
+          <button onClick={() => toggleFlag('stack')} aria-pressed={flags.has('stack')} className={`${chipClass(flags.has('stack'))} tap-44`} title="Matches your My Stack products (vendor, product or NVD's affected products)">My stack</button>
         )}
         <button onClick={() => toggleFlag('untriaged')} aria-pressed={flags.has('untriaged')} className={`${chipClass(flags.has('untriaged'))} tap-44`} title="CVEs you haven't set a triage status on">Not triaged</button>
         <span className="mx-1 text-theme-border">|</span>
@@ -246,8 +249,8 @@ export const KevTab: React.FC<KevTabProps> = ({ kev, kevRemoved, hiddenVendorCou
         { label: 'Due in 14 days', value: dueSoon, note: 'federal remediation deadline' },
       ]} />
 
-      <KevChangeStrip kev={filtered} removed={removed} now={nowMinute} onOpenCve={onOpenCve} />
-      <KevDueSoon kev={filtered} today={today} onOpenCve={onOpenCve} />
+      <KevChangeStrip kev={filtered} removed={removed} removedFailed={kevRemovedFailed} scope={vendorScope} now={nowMinute} onOpenCve={onOpenCve} />
+      <KevDueSoon kev={filtered} scope={vendorScope} today={today} onOpenCve={onOpenCve} />
 
       <div className="p-4 rounded-lg bg-theme-surface border border-theme-border">
         <SectionTitle>Added to KEV per month (last 24 months)</SectionTitle>

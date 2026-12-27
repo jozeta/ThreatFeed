@@ -50,7 +50,7 @@ const Section: React.FC<{ icon: React.ReactNode; title: string; count?: number; 
 );
 
 const DEVICE_TONE: Record<DeviceTone, string> = {
-  urgent: 'text-rose-600 dark:text-rose-400 font-bold',
+  urgent: 'text-rose-700 dark:text-rose-400 font-bold',
   behind: 'text-amber-700 dark:text-amber-400',
   ok: 'text-emerald-700 dark:text-emerald-400',
   unknown: 'text-theme-text-muted',
@@ -69,17 +69,18 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
   const [copied, setCopied] = useState(false);
   const [copiedRich, setCopiedRich] = useState(false);
 
-  const platforms = usePlatforms().data;
+  const { data: platforms, error: platformsError } = usePlatforms();
   const devices = useMemo(
     () => deviceBriefingLines(settings.myDevices, platforms, new Set((vulns?.kev ?? []).map((k) => k.cve))),
     [settings.myDevices, platforms, vulns]
   );
 
+  const { shownVulnVendors, hiddenVulnVendors } = settings;
   const built = useMemo(
     () => weekly
-      ? buildWeeklyBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, Date.now(), incidents, vulns)
-      : buildBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, Date.now(), incidents, vulns),
-    [weekly, articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, incidents, vulns]
+      ? buildWeeklyBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, Date.now(), incidents, vulns, { shownVulnVendors, hiddenVulnVendors })
+      : buildBriefing(articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, Date.now(), incidents, vulns, { shownVulnVendors, hiddenVulnVendors }),
+    [weekly, articles, cveIntel, settings.watchlistKeywords, settings.stackKeywords, windowHours, incidents, vulns, shownVulnVendors, hiddenVulnVendors]
   );
   const briefing: Briefing = { ...built, devices };
 
@@ -278,11 +279,11 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
           </Section>
 
           {briefing.kevDue && (
-            <Section icon={<CalendarClock className="w-4 h-4 text-rose-500" />} title="Due this week" count={briefing.kevDue.count}>
+            <Section icon={<CalendarClock className="w-4 h-4 text-rose-500" />} title="Overdue and due this week" count={briefing.kevDue.count}>
               <p className="text-xs font-serif text-theme-text">CISA's deadline for these KEV entries is within 7 days or has passed:</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono">
                 {briefing.kevDue.cves.map((cve) => (
-                  <a key={cve} href={buildHash('vulnerabilities', 'kev', new URLSearchParams({ cve }))} className="font-bold text-theme-accent hover:underline">{cve}</a>
+                  <a key={cve} href={buildHash('vulnerabilities', 'kev', new URLSearchParams({ cve }))} className="tap-44 font-bold text-accent-readable hover:underline">{cve}</a>
                 ))}
                 {briefing.kevDue.count > briefing.kevDue.cves.length && <span className="text-theme-text-muted">+{briefing.kevDue.count - briefing.kevDue.cves.length} more</span>}
               </p>
@@ -293,11 +294,14 @@ export const BriefingPage: React.FC<BriefingPageProps> = ({ onOpenArticle, onSea
             {settings.myDevices.length === 0
               ? <Empty text="No saved devices. Add them under Vulnerabilities → My devices to see whether they are behind on security updates." />
               : !platforms
-                ? <Empty text="Platform data arrives with the server snapshot." />
+                ? <Empty text={platformsError ? "Couldn't load platform data; device status unavailable." : 'Loading platform data…'} />
                 : (
-                  <ul className="divide-y divide-theme-border/60">
-                    {devices.map((d) => <li key={d.id} className={`py-2 text-xs font-mono break-words ${DEVICE_TONE[d.tone]}`}>{d.text}</li>)}
-                  </ul>
+                  <>
+                    {!vulns && <Empty text="KEV not loaded: exploited counts may be low" />}
+                    <ul className="divide-y divide-theme-border/60">
+                      {devices.map((d) => <li key={d.id} className={`py-2 text-xs font-mono break-words ${DEVICE_TONE[d.tone]}`}>{d.text}</li>)}
+                    </ul>
+                  </>
                 )}
           </Section>
         </div>

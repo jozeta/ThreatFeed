@@ -37,19 +37,25 @@ export function loadKevRemoved(snapshotKey?: string): Promise<KevRemovedData> {
   return request;
 }
 
-/** The KEV removals; null while loading, empty when the file can't be loaded */
-export function useKevRemoved(): KevRemovedData | null {
+/** The KEV removals, telling "still loading" (no data) from "couldn't be loaded" (`failed`) */
+export function useKevRemovedState(): { data: KevRemovedData | null; failed: boolean } {
   const { snapshotGeneratedAt } = useFeeds();
-  const [data, setData] = useState<KevRemovedData | null>(null);
+  const [state, setState] = useState<{ data: KevRemovedData | null; failed: boolean }>({ data: null, failed: false });
   useEffect(() => {
     let active = true;
     loadKevRemoved(snapshotGeneratedAt ?? undefined).then(
-      d => { if (active) setData(d); },
-      () => { if (active) setData(EMPTY); },
+      data => { if (active) setState({ data, failed: false }); },
+      () => { if (active) setState({ data: null, failed: true }); },
     );
     return () => { active = false; };
   }, [snapshotGeneratedAt]);
-  return data;
+  return state;
+}
+
+/** The KEV removals; null while loading, empty when the file can't be loaded */
+export function useKevRemoved(): KevRemovedData | null {
+  const { data, failed } = useKevRemovedState();
+  return failed ? EMPTY : data;
 }
 
 /** The CVE IDs CISA has taken out of KEV */

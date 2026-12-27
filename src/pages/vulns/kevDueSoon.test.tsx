@@ -88,8 +88,16 @@ describe('KevChangeStrip', () => {
     expect(onOpen).toHaveBeenCalledWith('CVE-2026-0001');
   });
 
-  it('has no toggle when nothing was removed', async () => {
+  it('does not claim zero removals while they are loading or unavailable', async () => {
     const host = await render(<KevChangeStrip kev={[]} removed={null} now={now} onOpenCve={() => {}} />);
+    expect(host.textContent).toContain('+0 added / removals loading…');
+    await act(async () => root!.render(<KevChangeStrip kev={[]} removed={null} removedFailed now={now} onOpenCve={() => {}} />));
+    expect(host.textContent).toContain('+0 added / removals unavailable');
+    expect(host.textContent).not.toContain('−0');
+  });
+
+  it('has no toggle when nothing was removed', async () => {
+    const host = await render(<KevChangeStrip kev={[]} removed={{ ...removed, removed: [] }} now={now} onOpenCve={() => {}} />);
     expect(host.textContent).toContain('Last 7 days: +0 added / −0 removed');
     expect(host.querySelector('button')).toBeNull();
   });
@@ -116,6 +124,24 @@ describe('CvePanel', () => {
     await render(panel(loaded([entry('CVE-2026-0002', '2027-01-01')])));
     expect(document.body.textContent).toContain('Added to KEV');
     expect(document.body.textContent).not.toContain('Removed from KEV');
+  });
+});
+
+describe('KevTab with vendors hidden', () => {
+  const tab = (hidden: number) => (
+    <KevTab kev={[entry('CVE-2026-1', localDayKey(Date.now()))]} kevRemoved={null} hiddenVendorCount={hidden}
+      news={new Map()} exploits={{}} cweNames={{}} stackKeywords={[]} onOpenCve={() => {}} />
+  );
+
+  it('says the weekly strip and due list cover the shown vendors', async () => {
+    const host = await render(tab(3));
+    expect(host.textContent).toContain('Last 7 days (shown vendors):');
+    expect(host.textContent).toContain('Due soon (shown vendors)');
+  });
+
+  it('says nothing about it when no vendor is hidden', async () => {
+    const host = await render(tab(0));
+    expect(host.textContent).not.toContain('(shown vendors)');
   });
 });
 

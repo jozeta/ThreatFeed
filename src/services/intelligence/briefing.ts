@@ -7,6 +7,7 @@ import { stackMatches } from './stack';
 import { computeTrending, TrendingEntity } from './trending';
 import { ransomwareVictims } from './ransomware';
 import { safeHttpUrl } from '../rss/sanitizer';
+import { VendorFilterSettings, vendorVisible } from './vendorFilter';
 import { kevDeadlines } from './kevDeadlines';
 import { localDayKey } from '../../utils/date';
 import type { DeviceLine } from '../deviceBriefing';
@@ -63,7 +64,8 @@ export function buildBriefing(
   windowHours = 24,
   now = Date.now(),
   incidents: IncidentData | null = null, // structured leak-site victims + HIBP breaches from the snapshot
-  vulns: VulnData | null = null // KEV catalog, critical NVD CVEs, GitHub advisories
+  vulns: VulnData | null = null, // KEV catalog, critical NVD CVEs, GitHub advisories
+  vendors?: VendorFilterSettings // for the deadlines: vendors hidden in Settings are left out, as on the KEV tab
 ): Briefing {
   const since = now - windowHours * HOUR_MS;
   const inWindow = articles.filter(a => new Date(a.publishedAt).getTime() >= since);
@@ -124,7 +126,7 @@ export function buildBriefing(
     .sort((a, b) => b.sources - a.sources || rank(b) - rank(a) || time(b) - time(a))
     .slice(0, 15);
 
-  const deadlines = kevDeadlines(vulns?.kev ?? [], localDayKey(now));
+  const deadlines = kevDeadlines((vulns?.kev ?? []).filter(k => !vendors || vendorVisible(k.vendor, vendors)), localDayKey(now));
   const due = [...deadlines.overdue, ...deadlines.thisWeek];
 
   return {
@@ -154,9 +156,10 @@ export function buildWeeklyBriefing(
   stackKeywords: string[],
   now = Date.now(),
   incidents: IncidentData | null = null,
-  vulns: VulnData | null = null
+  vulns: VulnData | null = null,
+  vendors?: VendorFilterSettings
 ): Briefing {
-  return { ...buildBriefing(articles, cveIntel, watchlistKeywords, stackKeywords, 7 * 24, now, incidents, vulns), span: 'week' };
+  return { ...buildBriefing(articles, cveIntel, watchlistKeywords, stackKeywords, 7 * 24, now, incidents, vulns, vendors), span: 'week' };
 }
 
 const briefingTitle = (b: Briefing) => `ThreatFeed ${b.span === 'week' ? 'Weekly' : 'Daily'} Briefing`;
@@ -184,7 +187,7 @@ export function briefingToMarkdown(b: Briefing): string {
     out.push('');
   };
 
-  if (b.kevDue) out.push(`**Due this week:** ${kevDueText(b.kevDue)}`, '');
+  if (b.kevDue) out.push(`**Overdue and due this week:** ${kevDueText(b.kevDue)}`, '');
   if (b.devices?.length) out.push('## My devices', '', ...b.devices.map(d => `- ${d.text}`), '');
 
   if (b.span === 'week') storyList('Most-Covered Stories', b.corroborated);
@@ -261,7 +264,7 @@ export function briefingToHtml(b: Briefing): string {
 
   const date = new Date(b.generatedAt).toUTCString();
   const body: string[] = [
-    b.kevDue ? `<p><strong>Due this week:</strong> ${e(kevDueText(b.kevDue))}</p>` : '',
+    b.kevDue ? `<p><strong>Overdue and due this week:</strong> ${e(kevDueText(b.kevDue))}</p>` : '',
     section('My devices', (b.devices ?? []).map(d => e(d.text))),
     b.span === 'week' ? section('Most-Covered Stories', stories(b.corroborated)) : '',
     section('Critical & High Severity', stories(b.topStories, s => (s.cluster.primaryArticle.cves?.length ? ` · ${e(s.cluster.primaryArticle.cves.slice(0, 3).join(', '))}` : ''))),
