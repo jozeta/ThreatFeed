@@ -4,7 +4,7 @@ import { createRoot, Root } from 'react-dom/client';
 
 // The panels only need these to render; no network
 vi.mock('../context/FeedContext', () => ({ useFeeds: () => ({ articles: [] }) }));
-vi.mock('../context/SettingsContext', () => ({ useSettings: () => ({ settings: { stackKeywords: [], hiddenVulnVendors: [], watchedCves: [] }, updateSettings() {} }) }));
+vi.mock('../context/SettingsContext', () => ({ useSettings: () => ({ settings: { stackKeywords: [], hiddenVulnVendors: [], watchedCves: [], cveTriage: {} }, updateSettings() {} }) }));
 const ACTORS = {
   actors: [{ id: 'G0007', name: 'APT28', aliases: [], description: '', techniques: [], software: [], url: 'https://attack.mitre.org/groups/G0007/' }],
   malware: [],

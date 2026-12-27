@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Article, KevRemovedData, MsrcData, VulnData, OpenArticle } from '../../types';
+import { Article, CveTriage, KevRemovedData, MsrcData, VulnData, OpenArticle } from '../../types';
 import type { CveSignals, PlatformData } from '../../types/signals';
 import { exploitedSources, firstSeenExploited, kevLagDays } from '../../services/intelligence/exploited';
 import { buildCveTimeline } from '../../services/intelligence/cveTimeline';
@@ -15,6 +15,7 @@ import { formatRelativeTime } from '../../utils/date';
 import { SectionTitle } from '../incidents/shared';
 import { CweChip, EpssValue, ExploitBadges, SsvcBadge, vectorText } from './shared';
 import { PanelCloseButton, SidePanel } from '../../components/Common/SidePanel';
+import { TriageControl } from './TriageControl';
 import { ExternalLink, Skull, Star } from 'lucide-react';
 
 interface CvePanelProps {
@@ -27,12 +28,14 @@ interface CvePanelProps {
   news: Article[]; // articles mentioning this CVE, newest first
   watched: boolean;
   onToggleWatch: () => void;
+  triage?: CveTriage; // the active triage status
+  onTriage?: (next: CveTriage) => void; // without it, no status control
   onOpenArticle: OpenArticle;
   onClose: () => void;
 }
 
 /** Everything the app knows about one CVE: KEV entry, CVSS, EPSS, advisories and news coverage. */
-export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, signals = null, platforms = null, msrc = null, kevRemoved = null, news, watched, onToggleWatch, onOpenArticle, onClose }) => {
+export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, signals = null, platforms = null, msrc = null, kevRemoved = null, news, watched, onToggleWatch, triage, onTriage, onOpenArticle, onClose }) => {
   const kev = vulns?.kev.find((k) => k.cve === cve);
   const removedFromKev = !vulns || kev ? undefined : kevRemoved?.removed.find((r) => r.cve === cve);
   const nvd = vulns?.notable.find((r) => r.id === cve);
@@ -128,6 +131,8 @@ export const CvePanel: React.FC<CvePanelProps> = ({ cve, vulns, signals = null, 
           <PanelCloseButton />
         </div>
       </div>
+
+      {onTriage && <TriageControl key={cve} cve={cve} triage={triage} onChange={onTriage} />}
 
       {description === undefined
         ? <p className="text-xs font-mono text-theme-text-muted animate-pulse">Loading description from NVD…</p>

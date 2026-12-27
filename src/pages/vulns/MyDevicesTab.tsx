@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, MonitorSmartphone, Trash2 } from 'lucide-react';
-import type { MyDevice } from '../../types';
+import type { CveTriage, MyDevice } from '../../types';
+import { activeTriage } from '../../services/triage';
+import { TriageChip } from './TriageChip';
 import type { PlatformData } from '../../types/signals';
 import { useSettings } from '../../context/SettingsContext';
 import { checkAndroid, checkApple, DevicePlatform, isPixelLabel, MAX_DEVICES, normalizeDeviceVersion, PLATFORM_LABEL } from '../../services/deviceCheck';
@@ -23,19 +25,22 @@ const StatusLine: React.FC<{ ok: boolean; children: React.ReactNode }> = ({ ok, 
   </p>
 );
 
+type TriageMap = Record<string, CveTriage>;
+const NO_TRIAGE: TriageMap = {};
+
 const More: React.FC<{ n: number }> = ({ n }) => (n > 0 ? <li className="self-center text-xs font-mono text-theme-text-muted">+{n} more</li> : null);
 
 /** The result of the check for one device */
-export const DeviceResult: React.FC<{ platform: DevicePlatform; label: string; version: string; data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded?: boolean; onOpenCve: (cve: string) => void }> = ({ platform, label, version, data, kevIds, kevLoaded = true, onOpenCve }) => {
-  if (platform === 'android') return <AndroidResult label={label} version={version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} onOpenCve={onOpenCve} />;
-  return <AppleResult platform={platform} version={version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} onOpenCve={onOpenCve} />;
+export const DeviceResult: React.FC<{ platform: DevicePlatform; label: string; version: string; data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded?: boolean; triage?: TriageMap; onOpenCve: (cve: string) => void }> = ({ platform, label, version, data, kevIds, kevLoaded = true, triage = NO_TRIAGE, onOpenCve }) => {
+  if (platform === 'android') return <AndroidResult label={label} version={version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} triage={triage} onOpenCve={onOpenCve} />;
+  return <AppleResult platform={platform} version={version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} triage={triage} onOpenCve={onOpenCve} />;
 };
 
 const KevNotLoaded: React.FC = () => (
   <p className="text-[11px] font-mono text-theme-text-muted">CISA KEV not loaded yet, so only Apple's own exploited notes are counted.</p>
 );
 
-const AppleResult: React.FC<{ platform: 'ios' | 'macos'; version: string; data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded: boolean; onOpenCve: (cve: string) => void }> = ({ platform, version, data, kevIds, kevLoaded, onOpenCve }) => {
+const AppleResult: React.FC<{ platform: 'ios' | 'macos'; version: string; data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded: boolean; triage: TriageMap; onOpenCve: (cve: string) => void }> = ({ platform, version, data, kevIds, kevLoaded, triage, onOpenCve }) => {
   const r = useMemo(() => checkApple(data.apple, platform, version, kevIds), [data.apple, platform, version, kevIds]);
   const os = OS_NAME[platform];
   const line = version.trim().replace(/^[a-z]+\s+/i, '').split('.')[0];
@@ -76,7 +81,7 @@ const AppleResult: React.FC<{ platform: 'ios' | 'macos'; version: string; data: 
           <ul className="flex flex-wrap gap-2">
             {r.exploited.slice(0, SHOWN_CVES).map((x) => (
               <PlatformCveChip key={x.cve} cve={x.cve} onOpenCve={onOpenCve} note={`fixed in ${x.fixedIn}`} strong>
-                {x.apple && <AppleExploitedBadge />}{x.kev && <KevBadge />}
+                {x.apple && <AppleExploitedBadge />}{x.kev && <KevBadge />}<TriageChip triage={activeTriage(triage, x.cve)} />
               </PlatformCveChip>
             ))}
             <More n={r.exploited.length - SHOWN_CVES} />
@@ -90,7 +95,7 @@ const AppleResult: React.FC<{ platform: 'ios' | 'macos'; version: string; data: 
   );
 };
 
-const AndroidResult: React.FC<{ label: string; version: string; data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded: boolean; onOpenCve: (cve: string) => void }> = ({ label, version, data, kevIds, kevLoaded, onOpenCve }) => {
+const AndroidResult: React.FC<{ label: string; version: string; data: PlatformData; kevIds: ReadonlySet<string>; kevLoaded: boolean; triage: TriageMap; onOpenCve: (cve: string) => void }> = ({ label, version, data, kevIds, kevLoaded, triage, onOpenCve }) => {
   const pixel = isPixelLabel(label);
   const r = useMemo(() => checkAndroid(data.android, version, kevIds, pixel), [data.android, version, kevIds, pixel]);
   if (r.status === 'invalid') return <p className="text-xs font-mono text-theme-text-muted">Enter the security patch level as YYYY-MM-DD or YYYY-MM (Settings → About phone → Android version).</p>;
@@ -109,7 +114,7 @@ const AndroidResult: React.FC<{ label: string; version: string; data: PlatformDa
           <p className="mb-1.5 text-[11px] font-mono font-bold uppercase text-rose-600 dark:text-rose-400">In CISA KEV and missing ({r.exploited.length})</p>
           <ul className="flex flex-wrap gap-2">
             {r.exploited.slice(0, SHOWN_CVES).map((c) => (
-              <PlatformCveChip key={c.id} cve={c.id} onOpenCve={onOpenCve} note={`fixed in ${c.spl}`} strong><KevBadge /></PlatformCveChip>
+              <PlatformCveChip key={c.id} cve={c.id} onOpenCve={onOpenCve} note={`fixed in ${c.spl}`} strong><KevBadge /><TriageChip triage={activeTriage(triage, c.id)} /></PlatformCveChip>
             ))}
             <More n={r.exploited.length - SHOWN_CVES} />
           </ul>
@@ -206,7 +211,7 @@ export const MyDevicesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<st
       </form>
       <div className="-mt-3 space-y-3">
         {previewEol && <p className="text-[11px] font-mono text-theme-text-muted flex items-center gap-1.5">{previewEol.label} <EolChip entry={previewEol} /></p>}
-        {version.trim() && <DeviceResult platform={platform} label={label} version={version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} onOpenCve={onOpenCve} />}
+        {version.trim() && <DeviceResult platform={platform} label={label} version={version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} triage={settings.cveTriage} onOpenCve={onOpenCve} />}
       </div>
 
       <div>
@@ -234,7 +239,7 @@ export const MyDevicesTab: React.FC<{ data: PlatformData; kevIds: ReadonlySet<st
                   <button type="submit" disabled={!normalizeDeviceVersion(d.platform, editVersion)} className={`${buttonClass} bg-theme-accent text-white border-theme-accent disabled:opacity-50`}>Save</button>
                 </form>
               )}
-              <DeviceResult platform={d.platform} label={d.label} version={d.version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} onOpenCve={onOpenCve} />
+              <DeviceResult platform={d.platform} label={d.label} version={d.version} data={data} kevIds={kevIds} kevLoaded={kevLoaded} triage={settings.cveTriage} onOpenCve={onOpenCve} />
             </li>
           ))}
         </ul>
