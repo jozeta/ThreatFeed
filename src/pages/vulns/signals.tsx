@@ -125,11 +125,12 @@ export const CveTimelineList: React.FC<{ events: TimelineEvent[]; onOpenArticle:
         <span className={`absolute -left-[5px] top-1 w-2.5 h-2.5 rounded-full ${DOT[e.kind]}`} aria-hidden="true" />
         <span className="text-theme-text-muted mr-2 tabular-nums">{e.date}</span>
         {e.url ? (
-          <a href={e.url} target="_blank" rel="noopener noreferrer" className="tap-44 !justify-start text-theme-text hover:text-theme-accent hover:underline">{e.label}</a>
+          <a href={e.url} target="_blank" rel="noopener noreferrer" className="tap-44 !justify-start !items-start text-theme-text hover:text-theme-accent hover:underline">{e.label}</a>
         ) : <span className="text-theme-text">{e.label}</span>}
         {e.detail && (
+          // .tap-44 makes the button an inline-flex box on touch: the wrapper keeps it on its own line
           e.articleId
-            ? <button onClick={() => onOpenArticle(e.articleId!)} className="tap-44 !justify-start block text-left font-serif text-theme-text-muted hover:text-theme-accent">{e.detail}</button>
+            ? <div><button onClick={() => onOpenArticle(e.articleId!)} className="tap-44 !justify-start block text-left font-serif text-theme-text-muted hover:text-theme-accent">{e.detail}</button></div>
             : <span className="block font-serif text-theme-text-muted">{e.detail}</span>
         )}
       </li>

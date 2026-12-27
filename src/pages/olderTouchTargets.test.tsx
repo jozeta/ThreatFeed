@@ -54,6 +54,7 @@ const { WatchingTab } = await import('./vulns/WatchingTab');
 const { KevTab } = await import('./vulns/KevTab');
 const { CvePanel } = await import('./vulns/CvePanel');
 const { CweChip } = await import('./vulns/shared');
+const { CveTimelineList } = await import('./vulns/signals');
 const { ThumbnailArticle } = await import('../components/ArticleCard/ThumbnailArticle');
 const { HeroArticle } = await import('../components/ArticleCard/HeroArticle');
 const { BannerArticle } = await import('../components/ArticleCard/BannerArticle');
@@ -140,6 +141,16 @@ describe('44 px touch targets on the remaining small controls', () => {
     const headlines = [...document.body.querySelectorAll('button')].filter((b) => b.textContent === 'A headline');
     expect(headlines).toHaveLength(2);
     for (const b of headlines) has(b, 'tap-44', '!justify-start', 'text-left');
+  });
+
+  it('CVE timeline: the headline stays on its own line and the label on the dot', async () => {
+    const events = [{ kind: 'news' as const, date: '2026-10-01', label: 'First report', url: 'https://example.com/a', detail: 'A headline', articleId: 'a' }];
+    const host = await render(<CveTimelineList events={events} onOpenArticle={() => {}} />);
+    // .tap-44 turns the button into an inline-flex box on touch, so a block element around it starts the line
+    const detail = button(host, 'A headline')!;
+    expect(detail.parentElement!.tagName).toBe('DIV');
+    expect(detail.parentElement!.childElementCount).toBe(1);
+    has(host.querySelector('a'), 'tap-44', '!justify-start', '!items-start');
   });
 
   it('Watching tab: unwatch button and CVE input', async () => {
