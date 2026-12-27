@@ -17,6 +17,7 @@ const OS_NAME: Record<MyDevice['platform'], string> = { ios: 'iOS', macos: 'macO
 interface Standing {
   tone: DeviceTone;
   unsupported?: boolean; // no releases for the device's major version in the data
+  noData?: string; // the OS the data has no releases for at all
   exploited: number;
   fixedIn: string; // the newest release (or patch level) that fixes a missing exploited CVE
   missing: number; // CVEs fixed since
@@ -39,6 +40,7 @@ function standing(d: MyDevice, data: PlatformData, kevIds: ReadonlySet<string>):
   }
   const r = checkApple(data.apple, d.platform, d.version, kevIds);
   if (r.status === 'invalid') return { ...none, tone: 'unknown' };
+  if (r.status === 'no-data') return { ...none, tone: 'unknown', noData: OS_NAME[d.platform] };
   if (r.status === 'unknown-line') return { ...none, tone: 'behind', unsupported: true };
   return {
     tone: r.exploited.length ? 'urgent' : r.status === 'behind' ? 'behind' : 'ok',
@@ -50,6 +52,7 @@ function standing(d: MyDevice, data: PlatformData, kevIds: ReadonlySet<string>):
 }
 
 function describeStanding(s: Standing): string {
+  if (s.noData) return `no release data for ${s.noData}`;
   if (s.unsupported) return 'no security updates for this version in 2 years: likely unsupported';
   if (s.tone === 'urgent') return `${s.exploited} exploited CVE${s.exploited === 1 ? '' : 's'} fixed in ${s.fixedIn}: update`;
   if (s.tone === 'behind' && !s.missing) return `update available (${s.latest})`;

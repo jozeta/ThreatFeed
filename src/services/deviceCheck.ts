@@ -50,7 +50,8 @@ export interface MissingExploited {
 }
 
 export interface AppleCheck {
-  status: 'invalid' | 'up-to-date' | 'behind' | 'unknown-line'; // unknown-line: no releases for that major version in the data
+  // unknown-line: no releases for that major version in the data; no-data: none for the OS at all
+  status: 'invalid' | 'up-to-date' | 'behind' | 'unknown-line' | 'no-data';
   missing: AppleRelease[]; // releases of the same major version after the device's, oldest first
   exploited: MissingExploited[];
   totalCves: number; // distinct CVEs fixed in `missing`
@@ -74,7 +75,7 @@ export function checkApple(releases: AppleRelease[], platform: 'ios' | 'macos', 
       return true;
     })
     .sort((a, b) => compareParsed(a.v, b.v));
-  if (!parsed.length) return { ...empty, status: 'unknown-line' };
+  if (!parsed.length) return { ...empty, status: 'no-data' };
 
   const major = mine.parts[0];
   const line = parsed.filter(x => x.v.parts[0] === major);

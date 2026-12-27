@@ -78,6 +78,11 @@ describe('checkApple', () => {
     expect(checkApple(apple, 'macos', '26.7.3', kev)).toMatchObject({ status: 'behind', exploited: [{ cve: 'CVE-2026-0099', fixedIn: '26.7.4', apple: true, kev: false }] });
   });
 
+  it('tells an OS without any releases apart from a version line without them', () => {
+    expect(checkApple([], 'ios', '26.1', kev).status).toBe('no-data');
+    expect(checkApple(apple.filter(r => r.os !== 'macOS'), 'macos', '26.1', kev).status).toBe('no-data');
+  });
+
   it('says when it has no releases for that line, and when the version is invalid', () => {
     expect(checkApple(apple, 'ios', '15.8', kev).status).toBe('unknown-line');
     expect(checkApple(apple, 'ios', '28.0', kev).status).toBe('up-to-date');

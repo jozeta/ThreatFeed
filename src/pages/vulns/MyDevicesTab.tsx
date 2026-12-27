@@ -45,6 +45,7 @@ const AppleResult: React.FC<{ platform: 'ios' | 'macos'; version: string; data: 
   const os = OS_NAME[platform];
   const line = version.trim().replace(/^[a-z]+\s+/i, '').split('.')[0];
   if (r.status === 'invalid') return <p className="text-xs font-mono text-theme-text-muted">Enter a version like 26.7.2 ({platform === 'ios' ? 'Settings → General → About' : 'Apple menu → About This Mac'}).</p>;
+  if (r.status === 'no-data') return <p className="text-xs font-mono text-theme-text-muted">No release data for {os}.</p>;
   const newer = r.newerMajor && (
     <p className="text-xs font-serif text-theme-text-muted">
       Apple fully protects only the newest major version: {r.newerMajor.name} is out. Older versions get some, not all, of its fixes.

@@ -40,6 +40,12 @@ describe('deviceBriefingLines', () => {
     expect(line(device('12.0'))).toMatchObject({ tone: 'behind', text: 'Phone · iOS 12.0 — no security updates for this version in 2 years: likely unsupported' });
   });
 
+  it('says there is no release data, not unsupported, when the data has none for the OS', () => {
+    const data = { ...platforms, apple: platforms.apple.filter(r => r.os === 'iOS') };
+    expect(line(device('26.0', 'macos', 'Mac'), [], data)).toMatchObject({ tone: 'unknown', text: 'Mac · macOS 26.0 — no release data for macOS' });
+    expect(line(device('26.1'), [], { ...platforms, apple: [] })).toMatchObject({ tone: 'unknown', text: 'Phone · iOS 26.1 — no release data for iOS' });
+  });
+
   it('is unknown for a version that does not read', () => {
     expect(line(device('latest'))).toMatchObject({ tone: 'unknown', text: 'Phone · iOS latest — version not recognised' });
   });
