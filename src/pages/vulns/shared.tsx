@@ -86,7 +86,7 @@ export const CweChip: React.FC<{ cwe: string; name?: string }> = ({ cwe, name })
 );
 
 export const CveButton: React.FC<{ cve: string; onOpen: (cve: string) => void; className?: string }> = ({ cve, onOpen, className = '' }) => (
-  <button onClick={() => onOpen(cve)} className={`font-mono font-bold text-theme-accent hover:underline whitespace-nowrap ${className}`}>{cve}</button>
+  <button onClick={() => onOpen(cve)} className={`tap-44 font-mono font-bold text-theme-accent hover:underline whitespace-nowrap ${className}`}>{cve}</button>
 );
 
 /** Compact markers for public exploit code: Metasploit module, Nuclei template, GitHub PoCs, Exploit-DB entries (`edb`) */

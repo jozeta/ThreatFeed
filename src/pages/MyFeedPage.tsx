@@ -131,15 +131,15 @@ const SavedMatch: React.FC<{ article: Article; onOpen: () => void }> = ({ articl
     className={`lift-flat group cursor-pointer flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-3 px-4 py-3 border-b border-theme-border hover:bg-theme-surface/80 ${article.read ? 'opacity-80' : 'font-medium'}`}
   >
     <h3 className="min-w-0 lg:flex-grow break-words font-serif text-sm sm:text-base text-theme-text group-hover:text-theme-accent transition-colors">{article.title}</h3>
-    <div className="flex items-center justify-between gap-3 lg:flex-shrink-0">
+    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3 lg:flex-shrink-0">
       <div className="flex items-center gap-2 min-w-0 font-mono text-xs text-theme-text-muted">
         {!article.read && <span className="w-2 h-2 rounded-full bg-theme-accent flex-shrink-0" />}
         <time className="flex-shrink-0">{formatRelativeTime(article.publishedAt)}</time>
         <SeverityBadge severity={article.severity} score={article.severityScore} />
         <span className="truncate">{article.sourceName}</span>
       </div>
-      <div className="flex-shrink-0">
-        <ArticleActions article={article} compact onOpenReader={onOpen} />
+      <div className="flex-shrink-0 ml-auto">
+        <ArticleActions article={article} compact touch onOpenReader={onOpen} />
       </div>
     </div>
   </article>

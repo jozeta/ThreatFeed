@@ -31,7 +31,7 @@ export const ListArticle: React.FC<ListArticleProps> = ({
   return (
     <article
       onClick={onOpen}
-      className={`lift-flat group cursor-pointer flex items-center justify-between gap-3 px-4 py-3 border-b border-theme-border/60 hover:bg-theme-surface/80 ${
+      className={`lift-flat group cursor-pointer flex flex-wrap sm:[@media(pointer:fine)]:flex-nowrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3 px-4 py-3 border-b border-theme-border/60 hover:bg-theme-surface/80 ${
         article.read ? 'opacity-80' : 'opacity-100 font-medium'
       }`}
     >
@@ -85,8 +85,9 @@ export const ListArticle: React.FC<ListArticleProps> = ({
       </div>
 
       {/* Actions */}
-      <div className="flex-shrink-0">
-        <ArticleActions article={article} compact onOpenReader={onOpen} />
+      {/* Five 44 px buttons would leave a phone or tablet no room for the headline: their own line there */}
+      <div className="flex-shrink-0 flex justify-end w-full sm:[@media(pointer:fine)]:w-auto lg:w-auto">
+        <ArticleActions article={article} compact touch onOpenReader={onOpen} />
       </div>
     </article>
   );

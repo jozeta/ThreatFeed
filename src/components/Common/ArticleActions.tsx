@@ -7,11 +7,13 @@ interface ArticleActionsProps {
   article: Article;
   onOpenReader?: () => void;
   compact?: boolean;
+  touch?: boolean; // 44 px buttons on phones and touch screens (list rows; cards are too narrow for five)
 }
 
-export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenReader, compact = false }) => {
+export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenReader, compact = false, touch = false }) => {
   const { toggleBookmark, toggleRead } = useFeeds();
   const [copied, setCopied] = useState(false);
+  const tap = touch ? 'tap-44 ' : '';
 
   const handleShare = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -59,7 +61,7 @@ export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenR
         onClick={handleToggleRead}
         title={article.read ? 'Mark as unread' : 'Mark as read'}
         aria-label={article.read ? 'Mark as unread' : 'Mark as read'}
-        className={`p-1.5 rounded hover:bg-theme-card transition-colors ${
+        className={`${tap}p-1.5 rounded hover:bg-theme-card transition-colors ${
           article.read ? 'text-theme-text-muted hover:text-theme-text' : 'text-theme-accent font-medium'
         }`}
       >
@@ -71,7 +73,7 @@ export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenR
         onClick={handleBookmark}
         title={article.bookmarked ? 'Remove bookmark' : 'Bookmark article'}
         aria-label={article.bookmarked ? 'Remove bookmark' : 'Bookmark article'}
-        className={`p-1.5 rounded hover:bg-theme-card transition-colors ${
+        className={`${tap}p-1.5 rounded hover:bg-theme-card transition-colors ${
           article.bookmarked ? 'text-theme-accent fill-current' : 'text-theme-text-muted hover:text-theme-text'
         }`}
       >
@@ -83,7 +85,7 @@ export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenR
         onClick={handleShare}
         title={copied ? 'Link copied!' : 'Share article'}
         aria-label="Share article"
-        className="p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors relative"
+        className={`${tap}p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors relative`}
       >
         {copied ? (
           <span className="text-[10px] font-mono text-emerald-500 font-bold px-1">COPIED</span>
@@ -97,7 +99,7 @@ export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenR
         onClick={handleExternalOpen}
         title="Open original website"
         aria-label="Open original website"
-        className="p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors"
+        className={`${tap}p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-text transition-colors`}
       >
         <ExternalLink className="w-3.5 h-3.5" />
       </button>
@@ -111,7 +113,7 @@ export const ArticleActions: React.FC<ArticleActionsProps> = ({ article, onOpenR
           }}
           title="Open in Reader view"
           aria-label="Open in Reader view"
-          className="p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-accent transition-colors ml-auto flex items-center gap-1 font-mono text-[11px]"
+          className={`${tap}p-1.5 rounded hover:bg-theme-card text-theme-text-muted hover:text-theme-accent transition-colors ml-auto flex items-center gap-1 font-mono text-[11px]`}
         >
           <Eye className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">READ</span>
