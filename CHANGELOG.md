@@ -6,6 +6,17 @@ The project has no tagged releases yet, so changes before 1.0.1 are grouped by d
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-27
+
+- Threat level in the header (Normal / Elevated / High / Severe) from the last 7 days of KEV additions and zero-days on Apple, Android, Chrome and Microsoft, computed by the data job (`threat.json`); its popover shows the counts, the recent zero-days and the rules. Also in the TV footer
+- KEV federal due dates: a "Due this week" list on the KEV tab and in the Briefing (Markdown and HTML exports too); the TV `kevDue` panel was already there
+- KEV removals: the data job records CVEs CISA drops from the catalog (`kev-removed.json`, kept 90 days; a run that would remove more than 25 entries or shrink the catalog below 90% is ignored). The KEV tab shows what changed, the CVE panel says when a CVE was removed, and Watching alerts only on a confirmed removal
+- Per-CVE triage: Not affected / Investigating / Patched / Exploited here with an optional note, on KEV, Watching and My devices rows and in the CVE panel; a "Not triaged" filter on KEV and Watching. Synced through Gist (with deletions) and kept in backups
+- My devices in the Briefing: each saved device with how many exploited fixes it is missing, or that it is up to date or likely unsupported
+- Saved searches show how many new stories matched since you last opened them, on their chips and in a new Saved searches section of My Feed (the seen times stay on this device)
+- Zero-days per year: a card on Vulnerabilities → Exploit prediction counting exploited CVEs per year for Apple, Android, Chrome and Microsoft, with this year's list; says when its data is still loading or incomplete. A "Zero-days this year" TV panel
+- Security workflow: Semgrep, gitleaks, npm audit and dependency review on pushes and pull requests (actions pinned to commit SHAs); a threat model in SECURITY.md
+
 ## 1.1.2 - 2026-12-26
 
 - Privacy & Policy is off by default; installs whose category list is still the 1.1.1 default move to it (settings defaults step 4)

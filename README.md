@@ -12,7 +12,16 @@ Inspired by the editorial elegance, typography, and usability of **Newsify for i
 </tr>
 </table>
 
-Version: **1.1.2**
+Version: **1.2.0**
+
+## What's new in 1.2.0
+
+- **Threat level** in the header: Normal, Elevated, High or Severe, based on how many CVEs CISA added to KEV and how many zero-days hit Apple, Android, Chrome and Microsoft in the last 7 days. Tap it for the numbers and the rules.
+- **KEV due dates and removals**: a "Due this week" list on the KEV tab and in the Briefing, and a note when CISA removes a CVE from the catalog (Watching alerts you only when the removal is confirmed).
+- **Triage CVEs**: mark a CVE Not affected, Investigating, Patched or Exploited here, with a note, and filter KEV and Watching to the ones you haven't triaged. Synced with Gist and kept in backups.
+- **Your devices in the Briefing**: each saved device says how many exploited fixes it is missing.
+- **Saved searches with counts**: each saved search shows how many new stories matched since you last opened it, also in a new section of My Feed.
+- **Zero-days per year** for Apple, Android, Chrome and Microsoft on the Exploit prediction tab, and on the TV wall.
 
 ## What's new in 1.1.2
 
