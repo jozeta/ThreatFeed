@@ -22,9 +22,9 @@ export const ClusterModal: React.FC<ClusterModalProps> = ({
   const allArticles = [cluster.primaryArticle, ...cluster.relatedArticles];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div className="fixed inset-0 z-50 flex items-center justify-center modal-safe modal-backdrop">
       <div
-        className="glass-modal rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden text-theme-text"
+        className="glass-modal rounded-xl max-w-2xl w-full max-h-[85vh] modal-safe-h [--modal-max-h:85vh] flex flex-col overflow-hidden text-theme-text"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

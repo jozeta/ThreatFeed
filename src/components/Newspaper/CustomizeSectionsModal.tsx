@@ -62,9 +62,9 @@ export const CustomizeSectionsModal: React.FC<CustomizeSectionsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div className="fixed inset-0 z-50 flex items-center justify-center modal-safe modal-backdrop">
       <div
-        className="glass-modal rounded-xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden text-theme-text"
+        className="glass-modal rounded-xl max-w-xl w-full max-h-[85vh] modal-safe-h [--modal-max-h:85vh] flex flex-col overflow-hidden text-theme-text"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -84,7 +84,8 @@ export const CustomizeSectionsModal: React.FC<CustomizeSectionsModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-theme-text-muted hover:text-theme-text hover:bg-theme-surface transition-colors"
+            aria-label="Close"
+            className="tap-44 p-1 rounded-lg text-theme-text-muted hover:text-theme-text hover:bg-theme-surface transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -106,7 +107,7 @@ export const CustomizeSectionsModal: React.FC<CustomizeSectionsModalProps> = ({
           <button
             type="button"
             onClick={() => updateSetting('sectionsEnabled', !(settings.sectionsEnabled !== false))}
-            className={`px-3 py-1.5 rounded-lg font-mono text-xs font-bold transition-all flex-shrink-0 ${
+            className={`min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 px-3 py-1.5 rounded-lg font-mono text-xs font-bold transition-all flex-shrink-0 ${
               settings.sectionsEnabled !== false
                 ? 'bg-theme-accent text-on-accent shadow-sm'
                 : 'bg-theme-card text-theme-text-muted border border-theme-border hover:text-theme-text'
@@ -160,7 +161,7 @@ export const CustomizeSectionsModal: React.FC<CustomizeSectionsModalProps> = ({
                   type="text"
                   value={section.title}
                   onChange={(e) => handleTitleChange(section.id, e.target.value)}
-                  className="w-full bg-transparent font-medium text-sm text-theme-text border-b border-transparent hover:border-theme-border focus:border-theme-accent focus:outline-none transition-colors px-1 py-0.5"
+                  className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-transparent font-medium text-sm text-theme-text border-b border-transparent hover:border-theme-border focus:border-theme-accent focus:outline-none transition-colors px-1 py-0.5"
                 />
                 <div className="flex items-center gap-2 mt-0.5 px-1 text-[11px] font-mono text-theme-text-muted">
                   {section.minSeverity ? (
@@ -175,7 +176,7 @@ export const CustomizeSectionsModal: React.FC<CustomizeSectionsModalProps> = ({
               <button
                 type="button"
                 onClick={() => handleToggle(section.id)}
-                className={`p-2 rounded-lg transition-colors flex-shrink-0 ${
+                className={`tap-44 p-2 rounded-lg transition-colors flex-shrink-0 ${
                   section.enabled
                     ? 'text-theme-accent bg-theme-accent-subtle hover:bg-theme-accent/20'
                     : 'text-theme-text-muted bg-theme-card hover:text-theme-text'
@@ -193,7 +194,7 @@ export const CustomizeSectionsModal: React.FC<CustomizeSectionsModalProps> = ({
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono text-theme-text-muted hover:text-rose-500 hover:bg-theme-surface transition-colors"
+            className="tap-44 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono text-theme-text-muted hover:text-rose-500 hover:bg-theme-surface transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset to Defaults</span>
@@ -203,14 +204,14 @@ export const CustomizeSectionsModal: React.FC<CustomizeSectionsModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 rounded-lg text-xs font-mono font-medium hover:bg-theme-surface text-theme-text-muted hover:text-theme-text transition-colors"
+              className="tap-44 px-4 py-1.5 rounded-lg text-xs font-mono font-medium hover:bg-theme-surface text-theme-text-muted hover:text-theme-text transition-colors"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-mono font-bold bg-theme-accent text-on-accent hover:opacity-90 shadow-sm transition-all"
+              className="tap-44 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-mono font-bold bg-theme-accent text-on-accent hover:opacity-90 shadow-sm transition-all"
             >
               <Check className="w-3.5 h-3.5" />
               <span>Apply Changes</span>

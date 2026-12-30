@@ -294,7 +294,7 @@ export const MyFeedPage: React.FC<{ onOpenArticle: OpenArticle }> = ({ onOpenArt
       {rows.length === 0 ? (
         <EmptyState
           message="Nothing here yet"
-          subtext={<>Turn on a rule in <a href={buildHash('settings', 'alert-rules')} className="text-theme-accent hover:underline">Settings → Alert Rules</a>. Matches show up here.</>}
+          subtext={<>Turn on a rule in <a href={buildHash('settings', 'alert-rules')} className="text-theme-accent hover:underline tap-44-inline">Settings → Alert Rules</a>. Matches show up here.</>}
         />
       ) : newsLayout !== 'list' ? (
         // The layout views bring their own page padding; cancel ours so the widths line up

@@ -139,7 +139,7 @@ export const AlertRulesSettings: React.FC = () => {
                     <div className="text-xs font-serif text-theme-text-muted">
                       Uses {source.text}: {terms} {rule.builtIn === 'watched-cves' ? 'CVEs' : npm ? 'packages' : 'keywords'}
                       {source.anchor && (
-                        <> · <a href={`#${source.anchor}`} className="text-theme-accent hover:underline" onClick={e => { e.preventDefault(); document.getElementById(source.anchor!)?.scrollIntoView({ behavior: 'smooth' }); }}>edit</a></>
+                        <> · <a href={`#${source.anchor}`} className="text-theme-accent hover:underline tap-44-inline" onClick={e => { e.preventDefault(); document.getElementById(source.anchor!)?.scrollIntoView({ behavior: 'smooth' }); }}>edit</a></>
                       )}
                     </div>
                   )}

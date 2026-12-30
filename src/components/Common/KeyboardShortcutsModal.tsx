@@ -28,8 +28,8 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-[80] overflow-y-auto modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
-      <div className="glass-modal w-full max-w-md rounded-xl p-6 relative">
+    <div className="fixed inset-0 z-[80] overflow-y-auto modal-backdrop flex items-start justify-center modal-safe" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+      <div className="glass-modal w-full max-w-md rounded-xl p-6 relative my-auto">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 text-theme-text-muted hover:text-theme-text"
