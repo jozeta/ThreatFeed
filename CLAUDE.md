@@ -15,6 +15,7 @@ https://jozeta.github.io/ThreatFeed/.
 ```sh
 npm install
 npm run dev          # Vite dev server (without a local snapshot it fetches feeds live via the CORS gateway)
+npm run dev -- --host  # the same, reachable from the local network (it listens on localhost only by default)
 npm test             # vitest + jsdom
 npm run lint         # ESLint: typescript-eslint, React hook rules, no-unsanitized (unsafe DOM sinks)
 npm run build        # tsc && vite build → dist/

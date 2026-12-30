@@ -39,9 +39,9 @@ export default defineConfig({
   base: process.env.GITHUB_PAGES ? '/ThreatFeed/' : '/',
   plugins: [react(), contentSecurityPolicy()],
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
+  // Only this machine can reach the dev server; `npm run dev -- --host` opens it to the local network (to try it on a phone)
   server: {
     port: 5173,
-    host: true
   },
   test: {
     environment: 'jsdom',

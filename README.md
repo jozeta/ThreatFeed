@@ -300,8 +300,11 @@ Five RSS 2.0 feeds are published by the scheduled snapshot job, so you can follo
 # Install dependencies
 npm install
 
-# Start development server
+# Start development server (only this computer can open it)
 npm run dev
+
+# ...or open it to your local network, to try it on a phone
+npm run dev -- --host
 
 # Build production static website (dist/)
 npm run build
