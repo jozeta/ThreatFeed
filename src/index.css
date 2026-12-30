@@ -1134,6 +1134,10 @@ body::before {
   padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
     max(1rem, env(safe-area-inset-left));
 }
-.modal-safe > .modal-safe-h {
-  max-height: min(var(--modal-max-h), calc(100dvh - max(1rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom))));
+/* Only where dvh is known: with var() an unknown unit fails at computed-value time and would drop the cap to none,
+   so older browsers keep the dialog's own max-h-[..vh] */
+@supports (height: 100dvh) {
+  .modal-safe > .modal-safe-h {
+    max-height: min(var(--modal-max-h), calc(100dvh - max(1rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom))));
+  }
 }

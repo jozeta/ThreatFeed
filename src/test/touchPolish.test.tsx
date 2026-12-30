@@ -427,6 +427,14 @@ describe('safe areas of TV mode and centred dialogs', () => {
     expect(height).toMatch(/min\(var\(--modal-max-h\), calc\(100dvh - max\(1rem, env\(safe-area-inset-top\)\) - max\(1rem, env\(safe-area-inset-bottom\)\)\)\)/);
   });
 
+  it('browsers without dvh keep the dialog\'s own vh cap', () => {
+    // var() makes an unsupported 100dvh fail only at computed-value time, which would drop max-height to none
+    const at = css.indexOf('.modal-safe > .modal-safe-h {');
+    const supports = css.lastIndexOf('@supports (height: 100dvh)', at);
+    expect(supports).toBeGreaterThan(-1);
+    expect(css.slice(supports, at)).not.toMatch(/\n\}/); // no closing brace between the @supports and the rule
+  });
+
   it('every centred overlay uses it, and every capped dialog its height', () => {
     const overlays = Object.entries(sources).filter(([file]) => !file.includes('.test.'))
       .flatMap(([file, text]) => (text.match(/<div[^>]*className="fixed inset-0[^"]*items-(center|start)[^"]*"/g) ?? []).map((tag) => `${file}: ${tag}`));
