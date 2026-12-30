@@ -298,6 +298,26 @@ describe('runAlertCheck', () => {
         expect(ids(readded.notify)).toEqual([`${CVE}#kev:2026-10-30`]);
         expect(step(readded.store, 6, listed).notify).toEqual([]);
       });
+
+      it.each(rules)('%s alerts once when the CVE is unwatched while removed, watched again, then restored', (_name, r) => {
+        const step = (store: AlertStore, hours: number, vulns: VulnData, removedOn?: string, watchedCves = [CVE]) =>
+          runAlertCheck(input({ rules: [r], vulns, epss, now: later(hours * HOUR), kevRemoved: removedOn ? new Map([[CVE, removedOn]]) : new Map() }, { watchedCves }), store);
+        const baseline = step({ ...emptyAlertStore(NOW), watch: { [CVE]: { kev: false, epss: 0.02, articleIds: [] } } }, 0, vulnData([]));
+        const added = step(baseline.store, 1, listed);
+        expect(ids(added.notify)).toEqual([`${CVE}#kev:2026-10-30`]);
+        const removed = step(added.store, 2, vulnData([]), '2026-10-31');
+        expect(removed.notify).toEqual([]);
+        const unwatched = step(removed.store, 3, vulnData([]), '2026-10-31', []);
+        expect(unwatched.store.watch[CVE]).toBeUndefined();
+        const rewatched = step(unwatched.store, 4, vulnData([]), '2026-10-31');
+        expect(rewatched.notify).toEqual([]);
+        const restored = step(rewatched.store, 5, listed);
+        expect(ids(restored.notify)).toEqual([`${CVE}#kev:2026-10-30`]);
+        // Reloads (the same data again, the stored state as saved) never repeat it
+        const reload = step(JSON.parse(JSON.stringify(restored.store)), 6, listed);
+        expect(reload.notify).toEqual([]);
+        expect(step(reload.store, 30, listed).notify).toEqual([]);
+      });
     });
 
     describe('records stored by 1.2.0', () => {
