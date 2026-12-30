@@ -4,7 +4,7 @@ import { useEffect, type RefObject } from 'react';
  * Sets data-fade on a sideways-scrolling row to the side(s) it continues past: "start", "end", "both" or "none"
  * (.fade-overflow-x in index.css). Checked on scroll and on size changes, and again when `content` changes.
  */
-export function useOverflowFade(ref: RefObject<HTMLElement>, content: unknown) {
+export function useOverflowFade(ref: RefObject<HTMLElement | null>, content: unknown) {
   useEffect(() => {
     const row = ref.current;
     if (!row) return;
