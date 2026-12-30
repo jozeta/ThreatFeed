@@ -842,7 +842,7 @@ export const SettingsPage: React.FC = () => {
             <p className="text-xs font-serif text-theme-text-muted mb-2.5">
               Ignore dispatches older than this cutoff. Default: not older than 30 days. Saved bookmarks are always preserved.
             </p>
-            <div className="grid grid-cols-6 gap-1.5">
+            <div className="grid grid-cols-6 gap-1.5 max-sm:gap-1">
               {[
                 { val: 7, label: '7d' },
                 { val: 14, label: '14d' },

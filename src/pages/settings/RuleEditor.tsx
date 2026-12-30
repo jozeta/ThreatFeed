@@ -92,7 +92,7 @@ export const RuleEditor: React.FC<RuleEditorProps> = ({ rule, isNew, kindLocked,
       <div className="flex flex-wrap items-center gap-3">
         <input
           aria-label="Rule name"
-          className="flex-1 min-w-[12rem] bg-theme-bg border border-theme-border rounded px-2 py-1.5 text-sm font-serif text-theme-text focus:outline-none focus:border-theme-accent"
+          className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 flex-1 min-w-[12rem] bg-theme-bg border border-theme-border rounded px-2 py-1.5 text-sm font-serif text-theme-text focus:outline-none focus:border-theme-accent"
           value={name}
           onChange={e => setName(e.target.value)}
           placeholder="Rule name"

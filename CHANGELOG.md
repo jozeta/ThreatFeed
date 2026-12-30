@@ -6,6 +6,15 @@ The project has no tagged releases yet, so changes before 1.0.1 are grouped by d
 
 ## Unreleased
 
+## 1.2.2 - 2026-12-30
+
+- Touch: 44 px tap targets in the Customize sections dialog, the source add, edit and monitor dialogs, the alert rule editor and TV and dashboard mode, and for the in-sentence "Settings → Alert Rules" and "edit" links; desktop with a mouse is unchanged
+- Safe areas: TV and dashboard mode and centred dialogs keep clear of the iPhone notch, home indicator and rounded corners; dialogs taller than the screen scroll from their top
+- The feed debugger dialog is centred (it sat 12 px low and could run past the bottom of short screens)
+- Alerts: a CVE you stopped watching while it was out of KEV and then watched again now alerts once when CISA restores it
+- Security: the dev server listens on this machine only (`npm run dev -- --host` opens it to the local network); every GitHub Action is pinned to a commit SHA
+- Dependencies: React 19, typescript-eslint 8.79.0, minimatch 11.0.31 (fixes GHSA-p9q2-3w37-w9wr in a build tool)
+
 ## 1.2.1 - 2026-12-27
 
 - Touch: 44 px tap targets on phones and touch screens for the remaining small controls (KEV tab CVE ids, filter and range chips, bar rows, selects and search fields, CVSS slider, CVE panel buttons and links, side panel Close, Ransomware tabs and dropdowns, Watching controls, My Feed rule chips, article actions in lists and cards, the category dropdown); desktop with a mouse is unchanged

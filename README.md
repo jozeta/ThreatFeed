@@ -12,7 +12,14 @@ Inspired by the editorial elegance, typography, and usability of **Newsify for i
 </tr>
 </table>
 
-Version: **1.2.1**
+Version: **1.2.2**
+
+## What's new in 1.2.2
+
+- **Touch screens**: the remaining dialogs (Customize sections, adding and editing sources, the alert rule editor) and TV mode have 44 px tap areas.
+- **iPhone**: TV mode and dialogs keep clear of the notch and home indicator.
+- **Alerts**: a watched CVE that CISA puts back into KEV alerts again, also if you stopped and restarted watching it in between.
+- **Under the hood**: React 19 and updated build tools.
 
 ## What's new in 1.2.1
 
@@ -281,7 +288,7 @@ Five RSS 2.0 feeds are published by the scheduled snapshot job, so you can follo
 
 ## 🛠️ Technology Stack
 
-- **Framework**: React 18 + TypeScript
+- **Framework**: React 19 + TypeScript
 - **Bundler**: Vite
 - **Styling**: Tailwind CSS + Custom CSS Variables + Print Media Queries
 - **Typography**: Newsreader (Editorial Serif) + Inter (Sans-Serif UI) + JetBrains Mono (Code/Threat Indicators), self-hosted (no Google Fonts requests)
@@ -300,8 +307,11 @@ Five RSS 2.0 feeds are published by the scheduled snapshot job, so you can follo
 # Install dependencies
 npm install
 
-# Start development server
+# Start development server (only this computer can open it)
 npm run dev
+
+# ...or open it to your local network, to try it on a phone
+npm run dev -- --host
 
 # Build production static website (dist/)
 npm run build

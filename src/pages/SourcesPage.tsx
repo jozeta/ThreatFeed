@@ -424,7 +424,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
       {/* Add / Edit Feed Modal */}
       {(isAddModalOpen || editingFeed) && (
         <div
-          className="fixed inset-0 z-50 overflow-y-auto modal-backdrop flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 overflow-y-auto modal-backdrop flex items-start justify-center modal-safe"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setIsAddModalOpen(false);
@@ -432,7 +432,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
             }
           }}
         >
-          <div className="glass-modal w-full max-w-lg rounded-xl p-6 relative">
+          <div className="glass-modal w-full max-w-lg rounded-xl p-6 relative my-auto">
             <button
               onClick={() => {
                 setIsAddModalOpen(false);
@@ -465,7 +465,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                   autoFocus
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="e.g. Unit 42 Palo Alto"
-                  className="w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent"
+                  className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent"
                 />
               </div>
 
@@ -476,7 +476,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                   value={formUrl}
                   onChange={(e) => setFormUrl(e.target.value)}
                   placeholder="https://example.com/rss.xml"
-                  className="w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent"
+                  className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent"
                 />
               </div>
 
@@ -507,7 +507,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                   value={formTags}
                   onChange={(e) => setFormTags(e.target.value)}
                   placeholder="e.g. exploit, zero-day, reverse-engineering"
-                  className="w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent"
+                  className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent"
                 />
               </div>
 
@@ -536,12 +536,12 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
       {/* Add Keyword Monitor Modal */}
       {isMonitorModalOpen && (
         <div
-          className="fixed inset-0 z-50 overflow-y-auto modal-backdrop flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 overflow-y-auto modal-backdrop flex items-start justify-center modal-safe"
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsMonitorModalOpen(false);
           }}
         >
-          <div className="glass-modal w-full max-w-lg rounded-xl p-6 relative">
+          <div className="glass-modal w-full max-w-lg rounded-xl p-6 relative my-auto">
             <button
               onClick={() => setIsMonitorModalOpen(false)}
               className="tap-44 gap-1 absolute top-4 right-4 text-theme-text-muted hover:text-theme-text"
@@ -569,7 +569,7 @@ export const SourcesPage: React.FC<SourcesPageProps> = ({ onSelectFeed }) => {
                   autoFocus
                   onChange={(e) => setMonitorQueryText(e.target.value)}
                   placeholder='e.g. "Acme Corp" OR acme.com breach'
-                  className="w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent"
+                  className="min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent"
                 />
               </div>
 

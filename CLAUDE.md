@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ThreatFeed ("Security Intelligence Daily") is a client-side-only security news reader: it
 aggregates curated RSS/Atom feeds and presents them as a digital newspaper, with CVE/KEV/EPSS
 enrichment, ransomware, actor and incident views, TV/dashboard modes and a printable broadsheet.
-React 18 + TypeScript + Vite + Tailwind, IndexedDB (`idb`), DOMPurify, MiniSearch, PWA. Live at
+React 19 + TypeScript + Vite + Tailwind, IndexedDB (`idb`), DOMPurify, MiniSearch, PWA. Live at
 https://jozeta.github.io/ThreatFeed/.
 
 ## Commands
@@ -15,6 +15,7 @@ https://jozeta.github.io/ThreatFeed/.
 ```sh
 npm install
 npm run dev          # Vite dev server (without a local snapshot it fetches feeds live via the CORS gateway)
+npm run dev -- --host  # the same, reachable from the local network (it listens on localhost only by default)
 npm test             # vitest + jsdom
 npm run lint         # ESLint: typescript-eslint, React hook rules, no-unsanitized (unsafe DOM sinks)
 npm run build        # tsc && vite build → dist/

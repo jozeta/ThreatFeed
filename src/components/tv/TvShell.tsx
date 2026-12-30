@@ -69,7 +69,7 @@ export default function TvShell({ kind, page, sub = '' }: { kind: TvKind; page: 
         type="button"
         onClick={exitTv}
         aria-label="Exit TV mode"
-        className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full transition-opacity duration-500 hover:!opacity-100 focus-visible:!opacity-100"
+        className="tv-exit tap-44 absolute w-8 h-8 flex items-center justify-center rounded-full transition-opacity duration-500 hover:!opacity-100 focus-visible:!opacity-100"
         style={{ color: '#e7ebf0', background: 'rgba(255,255,255,0.08)', opacity: idle ? 0 : 0.35 }}
       >
         <X className="w-4 h-4" />

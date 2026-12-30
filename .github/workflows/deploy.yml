@@ -22,8 +22,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -31,28 +31,28 @@ jobs:
       - run: npm run lint
       - run: npm test
       # A second copy of the trends history (the published trends.json is the first), for runs that can't read it
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/trends.json
           key: trends-${{ github.run_id }}
           restore-keys: trends-
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/stats.json
           key: stats-${{ github.run_id }}
           restore-keys: stats-
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/cve-signals.json
           key: cve-signals-${{ github.run_id }}
           restore-keys: cve-signals-
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/kev-removed.json
           key: kev-removed-${{ github.run_id }}
           restore-keys: kev-removed-
       # A second copy of the published RSS feeds and their ledger, for runs that can't read the published ones
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/feeds/
           key: feeds-${{ github.run_id }}
@@ -264,7 +264,7 @@ jobs:
         run: mkdir -p .cache && cp public/data/trends.json .cache/trends.json
       # One cache entry per run is expected: restore picks the newest (trends- prefix) and GitHub evicts
       # entries not used for 7 days, so they don't pile up
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: hashFiles('public/data/trends.json') != ''
         with:
           path: .cache/trends.json
@@ -272,7 +272,7 @@ jobs:
       - name: Copy the stats history for the cache
         if: hashFiles('public/data/stats.json') != ''
         run: mkdir -p .cache && cp public/data/stats.json .cache/stats.json
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: hashFiles('public/data/stats.json') != ''
         with:
           path: .cache/stats.json
@@ -280,7 +280,7 @@ jobs:
       - name: Copy the CVE signals for the cache
         if: hashFiles('public/data/cve-signals.json') != ''
         run: mkdir -p .cache && cp public/data/cve-signals.json .cache/cve-signals.json
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: hashFiles('public/data/cve-signals.json') != ''
         with:
           path: .cache/cve-signals.json
@@ -288,7 +288,7 @@ jobs:
       - name: Copy the KEV removals for the cache
         if: hashFiles('public/data/kev-removed.json') != ''
         run: mkdir -p .cache && cp public/data/kev-removed.json .cache/kev-removed.json
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: hashFiles('public/data/kev-removed.json') != ''
         with:
           path: .cache/kev-removed.json
@@ -296,7 +296,7 @@ jobs:
       - name: Copy the RSS feeds for the cache
         if: hashFiles('public/data/feeds/seen.json') != ''
         run: mkdir -p .cache/feeds && cp public/data/feeds/seen.json public/data/feeds/*.xml .cache/feeds/
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: hashFiles('public/data/feeds/seen.json') != ''
         with:
           path: .cache/feeds/
@@ -304,7 +304,7 @@ jobs:
       - run: npm run build
         env:
           GITHUB_PAGES: 'true'
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
 
@@ -319,4 +319,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

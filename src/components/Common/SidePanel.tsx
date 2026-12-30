@@ -53,7 +53,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({ open = true, onClose, titl
   const [closing, setClosing] = useState(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   // Plays the exit, then hides; `notify` for closes the panel starts itself (the parent then unmounts it)

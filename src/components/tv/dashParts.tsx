@@ -22,7 +22,7 @@ export const flagOf = (code: string) =>
   /^[A-Za-z]{2}$/.test(code) ? String.fromCodePoint(...[...code.toUpperCase()].map(c => 0x1f1e6 + c.charCodeAt(0) - 65)) : '';
 
 /** How many whole equal-height rows fit in the box; the first row is measured */
-function useFit(total: number): [React.RefObject<HTMLDivElement>, number] {
+function useFit(total: number): [React.RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(total);
   useLayoutEffect(() => {

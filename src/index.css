@@ -201,6 +201,20 @@ body {
       position: absolute;
       inset: -14px 0;
     }
+    /* Links inside a sentence: an unseen box of at least 44 x 44 px centred on the link takes the tap; the sentence
+       keeps its look and line height */
+    :where(.tap-44-inline) {
+      position: relative;
+    }
+    .tap-44-inline::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
   }
 }
 
@@ -805,9 +819,10 @@ button.tag-chip {
   inset: 0;
   display: grid;
   gap: 1.2vmin;
-  padding: 2vmin;
-  /* room under the tiles for the page counter */
-  padding-bottom: calc(1.2vmin + max(0.7rem, 0.9vw) * 1.25);
+  /* clear of the notch and rounded corners (env() is 0 elsewhere); room under the tiles for the page counter, which
+     sits above the home indicator */
+  padding: max(2vmin, env(safe-area-inset-top)) max(2vmin, env(safe-area-inset-right))
+    calc(1.2vmin + max(0.7rem, 0.9vw) * 1.25 + env(safe-area-inset-bottom)) max(2vmin, env(safe-area-inset-left));
 }
 .tv-tile {
   --s: 1; /* type scale: Small grid 0.8, the 2x2 hero 1.25 */
@@ -914,8 +929,8 @@ button.tag-chip {
 /* Bottom-right line of a TV screen: "Updated 14:05" (amber after 1 h, red after 3 h), then the page counter; sits in the walls' bottom padding */
 .tv-footer {
   position: absolute;
-  right: 2vmin;
-  bottom: 0.6vmin;
+  right: max(2vmin, env(safe-area-inset-right));
+  bottom: calc(0.6vmin + env(safe-area-inset-bottom));
   display: flex;
   gap: 1.6vw;
   font-size: max(0.7rem, 0.9vw);
@@ -924,6 +939,11 @@ button.tag-chip {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
+}
+/* The exit button in the top-right corner, below the notch or status bar */
+.tv-exit {
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
 }
 .tv-fresh[data-level='amber'] { color: #f59e0b; }
 .tv-fresh[data-level='red'] { color: #ef4444; }
@@ -1107,3 +1127,17 @@ body::before {
 }
 .modal-backdrop > .glass-modal > header { padding-top: max(0.75rem, env(safe-area-inset-top)); }
 .modal-backdrop > .glass-modal > footer { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+/* Centred dialogs: the overlay's 1rem padding keeps them clear of the notch, home indicator and rounded corners, and one
+   with its own height cap (modal-safe-h, the cap in --modal-max-h) also fits the visible height between them. Where
+   the insets are 0, the cap is the same as before (100dvh - 2rem is more than 85vh from 214 px up, than 90vh from 320 px up) */
+.modal-safe {
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+}
+/* Only where dvh is known: with var() an unknown unit fails at computed-value time and would drop the cap to none,
+   so older browsers keep the dialog's own max-h-[..vh] */
+@supports (height: 100dvh) {
+  .modal-safe > .modal-safe-h {
+    max-height: min(var(--modal-max-h), calc(100dvh - max(1rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom))));
+  }
+}

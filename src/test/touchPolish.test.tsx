@@ -47,6 +47,11 @@ const { BookmarksPage } = await import('../pages/BookmarksPage');
 const { VulnerabilitiesPage } = await import('../pages/VulnerabilitiesPage');
 const { ActorPanelHost } = await import('../components/EntityPanelHosts');
 
+// Vitest hands CSS imports over empty, ?raw included, so the stylesheet is read from disk (the app's tsconfig has no Node types)
+// @ts-expect-error -- node:fs has no types here
+const { readFileSync } = (await import('node:fs')) as { readFileSync: (path: string, encoding: 'utf8') => string };
+const INDEX_CSS = readFileSync(`${(globalThis as unknown as { process: { cwd: () => string } }).process.cwd()}/src/index.css`, 'utf8');
+
 let root: Root | null = null;
 async function render(el: React.ReactElement) {
   const host = document.createElement('div');
@@ -360,5 +365,125 @@ describe('an unseen hit box never reaches past its own place', () => {
   it('the saved search field keeps its text clear of the 44 px clear button', () => {
     const page = sources['../pages/BookmarksPage.tsx'];
     expect(page).toMatch(/\[@media\(pointer:coarse\)\]:pr-14/);
+  });
+});
+
+describe('dialogs and TV mode on touch screens', () => {
+  const TOUCH_CLASS = /(^| )(tap-44|tap-44-tall|min-h-\[44px\])( |$)/;
+  const bare = (root: Element) =>
+    [...root.querySelectorAll('button, a[href], input:not([type="checkbox"]):not([type="file"]), select, textarea')]
+      .filter((el) => !TOUCH_CLASS.test(el.getAttribute('class') ?? ''))
+      .map((el) => el.outerHTML.slice(0, 120));
+
+  it('Customize sections: every control', async () => {
+    const { CustomizeSectionsModal } = await import('../components/Newspaper/CustomizeSectionsModal');
+    await render(<CustomizeSectionsModal isOpen onClose={() => {}} />);
+    const modal = document.body.querySelector('.glass-modal')!;
+    expect(modal.querySelectorAll('input').length).toBeGreaterThan(3);
+    expect(bare(modal)).toEqual([]);
+  });
+
+  it('source add and keyword monitor dialogs: every control', async () => {
+    const host = await render(<SourcesPage onSelectFeed={() => {}} />);
+    for (const open of [/Add Custom Feed/, /Monitor/]) {
+      await act(async () => buttonsWith(host, open)[0].click());
+      const modal = host.querySelector('.glass-modal')!;
+      expect(modal.querySelectorAll('input').length).toBeGreaterThan(0);
+      expect(bare(modal)).toEqual([]);
+      await act(async () => buttonsWith(modal, /Cancel/)[0].click());
+    }
+  });
+
+  it('alert rule editor: every control, nested groups included', async () => {
+    const { RuleEditor } = await import('../pages/settings/RuleEditor');
+    const draft = { id: 'r', name: '', kind: 'news', enabled: true, notify: false, root: { op: 'all', items: [] }, createdAt: '', updatedAt: '' } as const;
+    const host = await render(<RuleEditor rule={draft as never} isNew lists={{ watchlistKeywords: [], stackKeywords: [], watchedCves: [] }}
+      onSave={() => {}} onCancel={() => {}} preview={() => 0} onDuplicate={() => {}} requestNotify={async () => true} />);
+    await act(async () => buttonsWith(host, /\+ group/)[0].click());
+    expect(host.querySelector('input[aria-label="Rule name"]')).not.toBeNull();
+    expect(bare(host)).toEqual([]);
+  });
+
+  it('the TV exit button', () => {
+    const shell = (import.meta.glob('../components/tv/TvShell.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['../components/tv/TvShell.tsx'];
+    const exit = shell.match(/<button[^>]*aria-label="Exit TV mode"[^>]*>/s)![0];
+    expect(exit).toMatch(/\btap-44\b/);
+  });
+});
+
+describe('safe areas of TV mode and centred dialogs', () => {
+  const css = INDEX_CSS;
+  const rule = (selector: string) => {
+    const at = css.indexOf(`${selector} {`);
+    expect(at, selector).toBeGreaterThan(-1);
+    return css.slice(at, css.indexOf('}', at));
+  };
+  const sources = import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+  it('a centred dialog keeps clear of every inset, and fits the visible height', () => {
+    const pad = rule('.modal-safe');
+    for (const side of ['top', 'right', 'bottom', 'left']) expect(pad).toContain(`max(1rem, env(safe-area-inset-${side}))`);
+    const height = rule('.modal-safe > .modal-safe-h');
+    expect(height).toMatch(/min\(var\(--modal-max-h\), calc\(100dvh - max\(1rem, env\(safe-area-inset-top\)\) - max\(1rem, env\(safe-area-inset-bottom\)\)\)\)/);
+  });
+
+  it('browsers without dvh keep the dialog\'s own vh cap', () => {
+    // var() makes an unsupported 100dvh fail only at computed-value time, which would drop max-height to none
+    const at = css.indexOf('.modal-safe > .modal-safe-h {');
+    const supports = css.lastIndexOf('@supports (height: 100dvh)', at);
+    expect(supports).toBeGreaterThan(-1);
+    expect(css.slice(supports, at)).not.toMatch(/\n\}/); // no closing brace between the @supports and the rule
+  });
+
+  it('every centred overlay uses it, and every capped dialog its height', () => {
+    const overlays = Object.entries(sources).filter(([file]) => !file.includes('.test.'))
+      .flatMap(([file, text]) => (text.match(/<div[^>]*className="fixed inset-0[^"]*items-(center|start)[^"]*"/g) ?? []).map((tag) => `${file}: ${tag}`));
+    expect(overlays.length).toBeGreaterThanOrEqual(6);
+    expect(overlays.filter((o) => !/\bmodal-safe\b/.test(o) || /\bp-4\b/.test(o))).toEqual([]);
+    const capped = Object.entries(sources).filter(([file]) => !file.includes('.test.'))
+      .flatMap(([file, text]) => (text.match(/className="glass-modal[^"]*max-h-\[[^"]*"/g) ?? []).map((tag) => `${file}: ${tag}`));
+    expect(capped.length).toBeGreaterThanOrEqual(3);
+    expect(capped.filter((c) => !/\bmodal-safe-h\b/.test(c) || !/\[--modal-max-h:\d+vh\]/.test(c))).toEqual([]);
+  });
+
+  it('a scrolling dialog taller than the screen starts at its top, instead of overflowing both edges', () => {
+    const scrolling = Object.entries(sources).filter(([file]) => !file.includes('.test.'))
+      .flatMap(([file, text]) => [...text.matchAll(/className="fixed inset-0[^"]*overflow-y-auto[^"]*modal-safe[^"]*"[^<]*<div className="glass-modal[^"]*"/g)].map((m) => `${file}: ${m[0]}`));
+    expect(scrolling.length).toBe(3);
+    expect(scrolling.filter((s) => /items-center/.test(s) || !/glass-modal[^"]*\bmy-auto\b/.test(s))).toEqual([]);
+  });
+
+  it('the feed debugger overlay starts at the top of the screen: its page spaces its children', () => {
+    expect(sources['../pages/FeedHealthPage.tsx']).toMatch(/<div className="fixed inset-0 z-50 !mt-0 [^"]*modal-safe/);
+  });
+
+  it('TV mode: the walls, the footer and the exit button', () => {
+    const wall = rule('.tv-wall');
+    for (const side of ['top', 'right', 'bottom', 'left']) expect(wall).toContain(`env(safe-area-inset-${side})`);
+    const footer = rule('.tv-footer');
+    expect(footer).toContain('env(safe-area-inset-right)');
+    expect(footer).toContain('env(safe-area-inset-bottom)');
+    const exit = rule('.tv-exit');
+    expect(exit).toContain('env(safe-area-inset-top)');
+    expect(exit).toContain('env(safe-area-inset-right)');
+    expect(sources['../components/tv/TvShell.tsx']).toMatch(/aria-label="Exit TV mode"\s+className="tv-exit /);
+  });
+});
+
+describe('links inside a sentence', () => {
+  const sources = import.meta.glob(['../pages/MyFeedPage.tsx', '../pages/settings/AlertRulesSettings.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  const css = INDEX_CSS;
+
+  it('get an unseen 44 px box on touch, and keep their look', () => {
+    expect(sources['../pages/MyFeedPage.tsx']).toMatch(/<a href=\{buildHash\('settings', 'alert-rules'\)\} className="[^"]*\btap-44-inline\b/);
+    expect(sources['../pages/settings/AlertRulesSettings.tsx']).toMatch(/<a href=\{`#\$\{source\.anchor\}`\} className="[^"]*\btap-44-inline\b"[^\n]*>edit<\/a>/);
+    const box = css.slice(css.indexOf('.tap-44-inline::after'));
+    expect(box.slice(0, box.indexOf('}'))).toMatch(/width: max\(100%, 44px\);[\s\S]*height: max\(100%, 44px\);/);
+  });
+
+  it('the article-age choices are 44 px wide on a phone', async () => {
+    const host = await render(<SettingsPage />);
+    const grid = buttonsWith(host, /^14d$/)[0].parentElement!;
+    has([grid], 'grid-cols-6', 'max-sm:gap-1');
   });
 });

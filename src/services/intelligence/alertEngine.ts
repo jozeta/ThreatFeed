@@ -243,6 +243,9 @@ function watchEvents(input: CheckInput, vulns: VulnData, before: Record<string, 
         }
       }
     }
+    // A confirmed removal first seen as a baseline (the CVE was watched, or watched again, after it left KEV) has no
+    // removal event, but earlier listing records may still be held: mark it, so a restore with the old date alerts
+    if (!removedAt && !state.kev && removedSet.has(cve)) removedAt = input.now.toISOString();
     events.set(cve, list);
     // Every watched CVE moves on, not only the changed ones; unwatched ones are dropped. Article IDs accumulate,
     // so an article missing from one check (a partial or empty list) isn't an event when it comes back.

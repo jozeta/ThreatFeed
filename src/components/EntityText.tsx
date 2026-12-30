@@ -50,7 +50,7 @@ export const EntityText: React.FC<{ text: string; context?: string; self?: Entit
  * Links the names in rendered HTML (the reader's sanitized article) once it is in the DOM, and again when the
  * entity list arrives; `html` is what the container was given, so new content is linked too
  */
-export function useLinkedHtml(ref: React.RefObject<HTMLElement>, html: string | undefined) {
+export function useLinkedHtml(ref: React.RefObject<HTMLElement | null>, html: string | undefined) {
   const matcher = useEntityMatcher();
   useEffect(() => {
     if (ref.current) linkifyHtmlTextNodes(ref.current, matcher);
